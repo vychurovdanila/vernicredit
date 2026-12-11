@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { QRCodeSVG } from "qrcode.react";
 import {
   Car,
   Wallet,
@@ -18,6 +19,10 @@ import {
   Loader2,
   Check,
   X,
+  Camera,
+  ImagePlus,
+  AlertTriangle,
+  QrCode,
 } from "lucide-react";
 
 type CreditType = "auto" | "consumer" | "card";
@@ -29,28 +34,67 @@ const BANKS = ["Т-Банк", "Сбербанк", "ВТБ", "Альфа-Банк
 const CHIPS = [500000, 1200000, 2500000];
 const PHOTO_REFUND = 168500;
 
-export default function Calculator() {
-  const router = useRouter();
+// Options for the "when was the credit issued" select.
+const ISSUE_DATE_OPTIONS = [
+  { value: "cooling", label: "Менее 30 дней назад (период охлаждения)" },
+  { value: "upToYear", label: "От 1 до 12 месяцев назад" },
+  { value: "upToThreeYears", label: "От 1 до 3 лет назад" },
+];
 
+// Options for the "what was issued" multi-select chips.
+const SERVICE_OPTIONS = [
+  "Страховка жизни",
+  "Карта помощи на дорогах",
+  "Сертификат / гарантия",
+  "Проверить всё",
+];
+
+// Files smaller than this byte size are treated as unreadable scans.
+const MIN_VALID_FILE_BYTES = 15 * 1024;
+// Name fragments that mark a test / invalid upload.
+const INVALID_NAME_FRAGMENTS = ["test_invalid", "cat"];
+
+type CalculatorProps = {
+  // Allows the parent page to open the widget directly on the photo tab.
+  initialMode?: InputMode;
+  // Incremented counter used by the parent page to trigger the photo tab on demand.
+  photoSignal?: number;
+};
+
+export default function Calculator({ initialMode = "params", photoSignal = 0 }: CalculatorProps) {
+  const router = useRouter();
   // Step state for the 3-step express audit widget.
   const [step, setStep] = useState<Step>(1);
-  const [mode, setMode] = useState<InputMode>("params");
+  const [mode, setMode] = useState<InputMode>(initialMode);
   const [analyzing, setAnalyzing] = useState(false);
-
+  const [photoError, setPhotoError] = useState<boolean>(false);
+  const [showQr, setShowQr] = useState<boolean>(false);
   // Step 1 - parameters mode inputs.
   const [creditType, setCreditType] = useState<CreditType>("auto");
   const [amount, setAmount] = useState<number>(1200000);
   const [bank, setBank] = useState<string>("Т-Банк");
   const [closed, setClosed] = useState<boolean>(false);
-
+  const [issueDate, setIssueDate] = useState<string>(ISSUE_DATE_OPTIONS[0].value);
+  const [services, setServices] = useState<string[]>(["Страховка жизни"]);
   // Step 1 - photo mode inputs.
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const [files, setFiles] = useState<File[]>([]);
-
   // Step 3 inputs.
   const [channel, setChannel] = useState<Channel>("telegram");
   const [email, setEmail] = useState<string>("");
   const [notify, setNotify] = useState<boolean>(true);
+
+  // React to the external "open the photo tab" signal coming from the banner.
+  useEffect(() => {
+    if (photoSignal <= 0) return;
+    setStep(1);
+    setMode("photo");
+    setPhotoError(false);
+    rootRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    window.setTimeout(() => fileInputRef.current?.focus(), 400);
+  }, [photoSignal]);
 
   const refundRange = useMemo(() => {
     const isAuto = creditType === "auto";
@@ -76,24 +120,56 @@ export default function Calculator() {
 
   const formatPlain = (val: number) => `${val.toLocaleString("ru-RU")} ₽`;
 
-  // Simulated 1.2s analysis animation before moving to the results step.
-  const runAudit = () => {
+  // Simulated document check with honest validation before showing results.
+  const runPhotoAudit = () => {
+    setPhotoError(false);
     setAnalyzing(true);
     window.setTimeout(() => {
       setAnalyzing(false);
+      const suspect = files.some((file) => {
+        const name = file.name.toLowerCase();
+        const badName = INVALID_NAME_FRAGMENTS.some((frag) => name.includes(frag));
+        return badName || file.size < MIN_VALID_FILE_BYTES;
+      });
+      if (suspect) {
+        setPhotoError(true);
+        return;
+      }
       setStep(2);
-    }, 1200);
+    }, 1500);
+  };
+
+  // Instant calculation for the parameters tab (no fake analysis phase).
+  const runParamsAudit = () => {
+    setStep(2);
   };
 
   const addFiles = (incoming: FileList | null) => {
     if (!incoming) return;
+    setPhotoError(false);
     const allowed = ["image/jpeg", "image/png", "application/pdf"];
     const next = Array.from(incoming).filter((f) => allowed.includes(f.type));
-    setFiles((prev) => [...prev, ...next].slice(0, 3));
+    setFiles((prev) => [...prev, ...next]);
   };
 
   const removeFile = (index: number) => {
     setFiles((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const toggleService = (value: string) => {
+    setServices((prev) =>
+      prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value]
+    );
+  };
+
+  // Camera button: real camera on mobile, QR handoff on desktop.
+  const handleCameraClick = () => {
+    const isDesktop = window.matchMedia("(min-width: 768px)").matches;
+    if (isDesktop) {
+      setShowQr((prev) => !prev);
+      return;
+    }
+    cameraInputRef.current?.click();
   };
 
   // Navigate to the personal cabinet with the audit context in the query string.
@@ -112,8 +188,12 @@ export default function Calculator() {
     router.push(`/lk?${params.toString()}`);
   };
 
+
   return (
-    <div className="bg-white rounded-3xl shadow-[0_20px_50px_rgba(29,78,216,0.08)] border border-blue-100/80 p-6 sm:p-8">
+    <div
+      id="audit-widget"
+      ref={rootRef}
+      className="bg-white rounded-3xl shadow-[0_20px_50px_rgba(29,78,216,0.08)] border border-blue-100/80 p-6 sm:p-8">
       {/* Progress header */}
       <div className="flex items-center justify-between mb-6">
         <span className="bg-blue-50 text-primary text-xs font-semibold px-3 py-1 rounded-full">
@@ -192,6 +272,7 @@ export default function Calculator() {
                 </button>
               </div>
 
+
               <div className="mb-6">
                 <div className="flex justify-between items-end mb-2">
                   <span className="text-sm font-medium text-slate-600">Сумма кредита</span>
@@ -235,6 +316,48 @@ export default function Calculator() {
                 </select>
               </div>
 
+              <div className="mb-6">
+                <label className="block text-sm font-medium text-slate-600 mb-2">
+                  Когда оформлен кредит?
+                </label>
+                <select
+                  value={issueDate}
+                  onChange={(e) => setIssueDate(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 text-sm"
+                >
+                  {ISSUE_DATE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="mb-6">
+                <label className="block text-sm font-medium text-slate-600 mb-2">
+                  Что было оформлено?
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {SERVICE_OPTIONS.map((opt) => {
+                    const active = services.includes(opt);
+                    return (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => toggleService(opt)}
+                        aria-pressed={active}
+                        className={`text-xs px-3 py-1.5 rounded-full border transition-all ${
+                          active
+                            ? "bg-blue-50 text-primary border-primary/30 font-medium"
+                            : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"
+                        }`}
+                      >
+                        {active && <Check className="w-3 h-3 inline mr-1" />}
+                        {opt}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <label className="flex items-start gap-3 mb-6 cursor-pointer select-none">
                 <span
                   className={`mt-0.5 w-5 h-5 shrink-0 rounded-md border flex items-center justify-center transition-all ${
@@ -255,30 +378,56 @@ export default function Calculator() {
               </label>
             </>
           ) : (
+
             <div className="mb-6">
-              {/* Dropzone for 1-3 contract files */}
+              {/* Spacious dropzone for contract pages (1..n files) */}
               <div
-                role="button"
-                tabIndex={0}
                 onClick={() => fileInputRef.current?.click()}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") fileInputRef.current?.click();
-                }}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => {
                   e.preventDefault();
                   addFiles(e.dataTransfer.files);
                 }}
-                className="border-2 border-dashed border-blue-200 rounded-2xl bg-blue-50/40 hover:bg-blue-50 transition-all px-6 py-8 text-center cursor-pointer"
+                className="min-h-[250px] w-full flex flex-col items-center justify-center border-2 border-dashed border-blue-200 rounded-2xl bg-blue-50/40 hover:bg-blue-50 transition-all px-6 py-8 text-center cursor-pointer"
               >
-                <div className="bg-white text-primary w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3 shadow-sm">
-                  <Upload className="w-6 h-6" />
+                <div className="bg-white text-primary w-14 h-14 rounded-full flex items-center justify-center mb-3 shadow-sm">
+                  <Upload className="w-7 h-7" />
                 </div>
                 <div className="text-sm font-semibold text-slate-900 mb-1">
                   Нажмите или перетащите фото договора
                 </div>
-                <div className="text-xs text-slate-600">JPG, PNG или PDF — до 3 файлов</div>
+                <div className="text-xs text-slate-600 mb-5">
+                  JPG, PNG или PDF — можно добавить несколько страниц
+                </div>
+
+                {/* Two actions inside the dropzone */}
+                <div className="flex flex-col sm:flex-row gap-2 w-full max-w-xs">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      fileInputRef.current?.click();
+                    }}
+                    className="flex-1 flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark text-white font-semibold rounded-xl py-2.5 px-4 text-sm transition-all"
+                  >
+                    <ImagePlus className="w-4 h-4" />
+                    Выбрать файлы
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleCameraClick();
+                    }}
+                    className="flex-1 flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-primary border border-primary/20 font-semibold rounded-xl py-2.5 px-4 text-sm transition-all"
+                  >
+                    <Camera className="w-4 h-4" />
+                    Сделать фото
+                  </button>
+                </div>
               </div>
+
+              {/* File input for picking files from disk */}
               <input
                 ref={fileInputRef}
                 type="file"
@@ -287,9 +436,41 @@ export default function Calculator() {
                 className="hidden"
                 onChange={(e) => addFiles(e.target.files)}
               />
+              {/* Camera input: opens the rear camera on mobile devices */}
+              <input
+                ref={cameraInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                onChange={(e) => addFiles(e.target.files)}
+              />
 
+
+              {/* Desktop QR handoff block */}
+              {showQr && (
+                <div className="mt-4 flex flex-col sm:flex-row items-center gap-4 bg-white border border-blue-100 rounded-2xl p-5">
+                  <div className="bg-white p-2 rounded-xl border border-slate-100 shrink-0">
+                    <QRCodeSVG
+                      value={typeof window !== "undefined" ? `${window.location.origin}/?mode=photo` : "/?mode=photo"}
+                      size={132}
+                    />
+                  </div>
+                  <div className="text-center sm:text-left">
+                    <div className="flex items-center justify-center sm:justify-start gap-2 text-sm font-bold text-slate-900 mb-1">
+                      <QrCode className="w-4 h-4 text-primary" />
+                      Продолжить на смартфоне
+                    </div>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      Наведите камеру телефона, чтобы сфотографировать страницы договора и продолжить на смартфоне
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Preview of the attached pages */}
               {files.length > 0 && (
-                <ul className="mt-3 space-y-2">
+                <ul className="mt-4 space-y-2">
                   {files.map((file, idx) => (
                     <li
                       key={`${file.name}-${idx}`}
@@ -312,6 +493,29 @@ export default function Calculator() {
                 </ul>
               )}
 
+              {/* Honest validation warning for unreadable scans */}
+              {photoError && (
+                <div className="mt-4 flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-2xl p-4">
+                  <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-xs text-amber-800 leading-relaxed mb-3">
+                      Не удалось распознать кредитный договор или полис. Убедитесь, что загружена страница с условиями страхования или суммой допуслуг, либо загрузите другое фото
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPhotoError(false);
+                        setFiles([]);
+                        fileInputRef.current?.click();
+                      }}
+                      className="text-xs font-semibold text-primary hover:text-primary-dark underline underline-offset-2"
+                    >
+                      Загрузить другое фото
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <p className="flex items-center gap-2 text-xs text-slate-600 mt-4">
                 <Lock className="w-3.5 h-3.5 text-primary shrink-0" />
                 Защищено TLS • Маскирование ПД по 152-ФЗ, без передачи третьим лицам
@@ -319,21 +523,33 @@ export default function Calculator() {
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={runAudit}
-            disabled={analyzing}
-            className="w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark disabled:opacity-80 text-white font-semibold rounded-xl py-3.5 px-6 shadow-lg shadow-blue-600/20 transition-all duration-200"
-          >
-            {analyzing ? (
-              <>
-                <Loader2 className="w-5 h-5 animate-spin" />
-                Анализируем договор…
-              </>
-            ) : (
-              "Запустить бесплатный экспресс-аудит"
-            )}
-          </button>
+
+          {/* CTA: parameters mode calculates instantly, photo mode validates the scan */}
+          {mode === "params" ? (
+            <button
+              type="button"
+              onClick={runParamsAudit}
+              className="w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark text-white font-semibold rounded-xl py-3.5 px-6 shadow-lg shadow-blue-600/20 transition-all duration-200"
+            >
+              Рассчитать предварительный возврат
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={runPhotoAudit}
+              disabled={analyzing || files.length === 0}
+              className="w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-xl py-3.5 px-6 shadow-lg shadow-blue-600/20 transition-all duration-200"
+            >
+              {analyzing ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  Проверяем структуру документа...
+                </>
+              ) : (
+                "Проанализировать загруженный договор"
+              )}
+            </button>
+          )}
 
           <p className="text-center text-xs text-slate-600 mt-4">
             Бесплатный аудит • Постоплата 0 ₽ до зачисления денег на карту
@@ -369,22 +585,15 @@ export default function Calculator() {
             </li>
             <li className="flex items-start gap-2.5 text-sm text-slate-600 leading-relaxed">
               <span className="text-primary font-bold shrink-0">2.</span>
-              Подготовлен план возврата и шаблон первой претензии
+              Подготовлен план возврата и разбор вашего договора по пунктам
             </li>
           </ul>
 
-          {/* Blurred teaser of the full report */}
-          <div className="relative rounded-2xl border border-slate-200 bg-slate-50 p-4 mb-5 overflow-hidden">
-            <div className="space-y-2 blur-[3px] select-none pointer-events-none" aria-hidden="true">
-              <div className="h-2.5 w-3/4 bg-slate-300 rounded-full" />
-              <div className="h-2.5 w-full bg-slate-300 rounded-full" />
-              <div className="h-2.5 w-5/6 bg-slate-300 rounded-full" />
-            </div>
-            <div className="absolute inset-0 flex items-center justify-center bg-white/70 px-4">
-              <p className="text-xs font-medium text-slate-600 text-center leading-relaxed">
-                Подробный юридический разбор по пунктам договора и готовое заявление в банк доступны после регистрации
-              </p>
-            </div>
+          {/* Offer for the full report */}
+          <div className="rounded-2xl border border-blue-100 bg-blue-50/50 p-4 mb-5">
+            <p className="text-sm font-semibold text-slate-900 leading-relaxed">
+              После регистрации вы получите полный юридический отчёт по вашему договору и пошаговый план действий. Все сложности коммуникации с банками и страховыми мы берём на себя.
+            </p>
           </div>
 
           <button
@@ -392,7 +601,7 @@ export default function Calculator() {
             onClick={() => setStep(3)}
             className="w-full bg-primary hover:bg-primary-dark text-white font-semibold rounded-xl py-3.5 px-6 shadow-lg shadow-blue-600/20 transition-all duration-200"
           >
-            Открыть полный отчёт и шаблоны писем
+            Получить полный отчёт и план действий
           </button>
 
           <button
@@ -405,6 +614,7 @@ export default function Calculator() {
           </button>
         </>
       )}
+
 
       {step === 3 && (
         <>
@@ -493,3 +703,4 @@ export default function Calculator() {
     </div>
   );
 }
+

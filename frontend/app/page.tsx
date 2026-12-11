@@ -1,7 +1,10 @@
 "use client";
 
 import Calculator from "@/components/Calculator";
-import { useState } from "react";
+import CaseModal from "@/components/CaseModal";
+import { CASES } from "@/src/data/cases";
+import type { CaseItem } from "@/src/data/cases";
+import { useCallback, useState } from "react";
 import {
   ShieldCheck,
   HeartPulse,
@@ -9,6 +12,12 @@ import {
   FileLock2,
   Archive,
   ChevronDown,
+  ArrowRight,
+  Repeat,
+  FileWarning,
+  Gavel,
+  Landmark,
+  Clock,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -56,6 +65,16 @@ const FAQ_ITEMS = [
 
 export default function HomePage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  // Incremented when the blue banner asks the widget to open the photo tab.
+  const [photoSignal, setPhotoSignal] = useState<number>(0);
+  // Currently opened case for the modal (null keeps the modal closed).
+  const [activeCase, setActiveCase] = useState<CaseItem | null>(null);
+
+  // Scrolls to the audit widget and switches it to the photo tab.
+  const openPhotoAudit = useCallback(() => {
+    document.getElementById("audit-widget")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setPhotoSignal((n) => n + 1);
+  }, []);
 
   return (
     <div className="bg-[#F4F7FB] text-slate-900 min-h-screen font-sans">
@@ -121,7 +140,7 @@ export default function HomePage() {
           </div>
 
           <div className="lg:col-span-5 w-full max-w-md mx-auto lg:max-w-none">
-            <Calculator />
+            <Calculator photoSignal={photoSignal} />
           </div>
         </div>
       </section>
@@ -179,16 +198,60 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* Persistence Section */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+        <div className="text-center max-w-3xl mx-auto mb-12">
+          <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+            Почему 70% людей сдаются — а наши клиенты получают деньги
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-7 space-y-5">
+            <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
+              Банки намеренно присылают шаблонные отказы на первые обращения. Расчёт простой: человек получит отписку, опустит руки и больше не вернётся. Именно на этом этапе сдаётся большинство заёмщиков — и теряет деньги, которые мог вернуть.
+            </p>
+            <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
+              Главное — <span className="font-semibold text-slate-900">настойчивость</span>, знание 353-ФЗ и юридически грамотные досудебные претензии, апелляции и жалобы финансовому уполномоченному. Шаблонный отказ — это не конец, а лишь первый этап переписки.
+            </p>
+            <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
+              Мы берём на себя всю логику переписки на каждом этапе: от первой претензии до повторных обращений, апелляций и жалоб в вышестоящие инстанции. Вам не нужно разбираться в юридических тонкостях — мы доводим дело до зачисления денег.
+            </p>
+          </div>
+
+          <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {[
+              { icon: FileWarning, title: "Шаблонный отказ", text: "Банк рассчитывает, что после отписки вы сдадитесь. Это только начало." },
+              { icon: Repeat, title: "Повторное обращение", text: "Готовим апелляцию с правовым обоснованием и расчётом суммы." },
+              { icon: Gavel, title: "Досудебная претензия", text: "Юридически грамотные требования по 353-ФЗ, которые нельзя проигнорировать." },
+              { icon: Landmark, title: "Жалоба финуполномоченному", text: "Подключаем финансового уполномоченного, когда банк упорствует." },
+            ].map(({ icon: Icon, title, text }, idx) => (
+              <div key={idx} className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all">
+                <div className="bg-blue-50 text-primary w-10 h-10 rounded-xl flex items-center justify-center mb-3">
+                  <Icon className="w-5 h-5" />
+                </div>
+                <h3 className="font-bold text-slate-900 mb-1.5 text-sm">{title}</h3>
+                <p className="text-xs text-slate-600 leading-relaxed">{text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Blue Banner */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="bg-gradient-to-r from-[#1D4ED8] to-[#2563EB] text-white rounded-3xl p-8 sm:p-12 shadow-xl shadow-blue-600/10 flex flex-col lg:flex-row items-center justify-between gap-8">
           <div className="space-y-4 max-w-2xl text-center lg:text-left">
-            <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Загрузите договор на бесплатный аудит за 2 минуты</h3>
-            <p className="text-blue-100 text-sm sm:text-base leading-relaxed">Наш AI-алгоритм выявит незаконные переплаты и подготовит комплект документов для возврата.</p>
+            <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Получите подробный аудит вашего кредита за 15 мин</h3>
+            <p className="text-blue-100 text-sm sm:text-base leading-relaxed">Наши специалисты рассчитают реальную сумму возврата и составят пошаговый план действий.</p>
           </div>
-          <Link href="/lk" className="bg-white text-primary hover:bg-blue-50 font-bold px-8 py-4 rounded-xl shadow-md transition-all shrink-0">
-            Начать бесплатный аудит
-          </Link>
+          <button
+            type="button"
+            onClick={openPhotoAudit}
+            className="bg-white text-primary hover:bg-blue-50 font-bold px-8 py-4 rounded-xl shadow-md transition-all shrink-0"
+          >
+            Загрузить договор
+          </button>
         </div>
       </section>
 
@@ -204,22 +267,33 @@ export default function HomePage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {[
-            { bank: "Т-Банк Автокредит", money: "+184 000 ₽", desc: "Вернули плату за дополнительное страхование жизни и здоровья по автокредиту.", days: "12 дней" },
-            { bank: "Сбербанк Потребкредит", money: "+96 500 ₽", desc: "Взыскали комиссию за пакет дополнительных услуг и страховых премий.", days: "9 дней" },
-            { bank: "ВТБ Автокредит", money: "+240 000 ₽", desc: "Успешно возвращена навязанная карта помощи на дорогах и опционное страхование.", days: "14 дней" }
-          ].map((item, idx) => (
-            <div key={idx} className="bg-white rounded-3xl p-6 border border-blue-100/60 shadow-sm hover:shadow-md transition-all">
+          {CASES.map((item) => (
+            <button
+              key={item.slug}
+              type="button"
+              onClick={() => setActiveCase(item)}
+              className="text-left bg-white rounded-3xl p-6 border border-blue-100/60 shadow-sm hover:shadow-md transition-all flex flex-col"
+            >
               <div className="flex justify-between items-start mb-6">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-400">{item.bank}</span>
-                <span className="bg-blue-50 text-primary text-xs font-extrabold px-3 py-1 rounded-full">{item.money}</span>
+                <span className="bg-blue-50 text-primary text-xs font-extrabold px-3 py-1 rounded-full">{item.amountReturned}</span>
               </div>
-              <p className="text-slate-600 text-sm mb-4 leading-relaxed">{item.desc}</p>
-              <div className="text-xs font-bold text-slate-600">Срок возврата: {item.days}</div>
-            </div>
+              <p className="text-slate-600 text-sm mb-4 leading-relaxed">{item.summary}</p>
+              <div className="mt-auto flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-600 flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5" /> Срок возврата: {item.days}
+                </span>
+                <span className="inline-flex items-center gap-1 text-sm font-semibold text-primary group-hover:gap-2 transition-all">
+                  История <ArrowRight className="w-4 h-4" />
+                </span>
+              </div>
+            </button>
           ))}
         </div>
       </section>
+
+      {/* Case modal */}
+      <CaseModal item={activeCase} onClose={() => setActiveCase(null)} />
 
       {/* FAQ Section */}
       <section id="faq" className="max-w-3xl mx-auto px-4 sm:px-6 py-12 lg:py-16">

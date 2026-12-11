@@ -1,9 +1,186 @@
+import Calculator from "@/components/Calculator";
+import { ShieldCheck } from "lucide-react";
+import Link from "next/link";
+
 export default function HomePage() {
   return (
-    <main className="flex min-h-screen items-center justify-center p-8">
-      <h1 className="text-2xl font-semibold">
-        Vernicredit - Landing page (under construction)
-      </h1>
-    </main>
+    <div className="bg-[#F4F7FB] text-slate-900 min-h-screen font-sans">
+      {/* Header */}
+      <header className="sticky top-0 z-50 bg-white/90 backdrop-blur border-b border-slate-200/60 transition-all">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="bg-primary text-white p-1.5 rounded-lg">
+              <ShieldCheck className="w-6 h-6" />
+            </div>
+            <span className="text-xl font-bold tracking-tight text-slate-900">Vernicredit</span>
+          </div>
+          <nav className="hidden md:flex items-center gap-8">
+            <a href="#how-it-works" className="text-sm font-medium text-slate-600 hover:text-primary transition-colors">Как это работает</a>
+            <a href="#cases" className="text-sm font-medium text-slate-600 hover:text-primary transition-colors">Кейсы</a>
+            <a href="#faq" className="text-sm font-medium text-slate-600 hover:text-primary transition-colors">Вопросы</a>
+          </nav>
+          <div className="flex items-center gap-4">
+            <Link href="/lk" className="bg-primary/5 hover:bg-primary/10 text-primary text-sm font-semibold px-5 py-2.5 rounded-full border border-primary/10 transition-all">
+              Личный кабинет
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      {/* Hero Section */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-20">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+          <div className="lg:col-span-7 space-y-8">
+            <div className="inline-flex items-center gap-2 bg-blue-50 border border-blue-100 rounded-full px-4 py-1.5 text-xs font-semibold text-primary">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              Федеральный закон № 353-ФЗ
+            </div>
+
+            <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.1]">
+              Комплексный возврат страховок и переплат по кредитам
+            </h1>
+
+            <p className="text-lg text-slate-600 leading-relaxed max-w-2xl">
+              Получите назад навязанные страховки, скрытые комиссии и лишние переплаты по автокредитам и потребительским кредитам. Вы полностью контролируете переписку с банком.
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5">
+                <div className="text-primary font-bold text-lg mb-1">Работаем по 353-ФЗ</div>
+                <div className="text-xs text-slate-500">Официальное досудебное взыскание услуг</div>
+              </div>
+              <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5">
+                <div className="text-primary font-bold text-lg mb-1">Контроль каждого шага</div>
+                <div className="text-xs text-slate-500">Вы сами управляете процессом отправки писем</div>
+              </div>
+              <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5">
+                <div className="text-primary font-bold text-lg mb-1">Постоплата 0 ₽</div>
+                <div className="text-xs text-slate-500">Комиссия только за результат</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 w-full max-w-md mx-auto lg:max-w-none">
+            <Calculator />
+          </div>
+        </div>
+      </section>
+
+
+      {/* Steps Section */}
+      <section id="how-it-works" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 border-t border-slate-200/50">
+        <div className="text-center max-w-3xl mx-auto mb-16">
+          <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+            Сделаем всё по шагам
+          </h2>
+          <p className="mt-4 text-lg text-slate-600">
+            Процесс полностью прозрачен, автоматизирован и разработан ведущими юристами
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {[
+            { step: "01", title: "Загрузка договора в ЛК", text: "Безопасно прикрепите кредитный договор и полис страхования в Личном кабинете." },
+            { step: "02", title: "Бесплатный AI-аудит", text: "Система мгновенно находит навязанные страховки, скрытые комиссии и неправомерные опции." },
+            { step: "03", title: "Готовая претензия в банк", text: "Сервис автоматически генерирует юридически безупречное заявление для отправки в банк." },
+            { step: "04", title: "Деньги на вашей карте", text: "Банк переводит средства обратно на ваши реквизиты в установленный законом срок." }
+          ].map((item, idx) => (
+            <div key={idx} className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm flex flex-col justify-between hover:shadow-md transition-all">
+              <div>
+                <span className="text-sm font-extrabold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-xl">{item.step}</span>
+                <h3 className="text-lg font-bold text-slate-900 mt-6 mb-2">{item.title}</h3>
+                <p className="text-sm text-slate-500 leading-relaxed">{item.text}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Blue Banner */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="bg-gradient-to-r from-[#1D4ED8] to-[#2563EB] text-white rounded-3xl p-8 sm:p-12 shadow-xl shadow-blue-600/10 flex flex-col lg:flex-row items-center justify-between gap-8">
+          <div className="space-y-4 max-w-2xl text-center lg:text-left">
+            <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Загрузите договор на бесплатный аудит за 2 минуты</h3>
+            <p className="text-blue-100 text-sm sm:text-base leading-relaxed">Наш AI-алгоритм выявит незаконные переплаты и подготовит комплект документов для возврата.</p>
+          </div>
+          <Link href="/lk" className="bg-white text-primary hover:bg-blue-50 font-bold px-8 py-4 rounded-xl shadow-md transition-all shrink-0">
+            Начать бесплатный аудит
+          </Link>
+        </div>
+      </section>
+
+      {/* Cases Section */}
+      <section id="cases" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
+        <div className="text-center max-w-3xl mx-auto mb-16">
+          <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+            Реальные возвраты клиентов
+          </h2>
+          <p className="mt-4 text-lg text-slate-600">
+            Реальные результаты работы нашей системы за последний месяц
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          {[
+            { bank: "Т-Банк Автокредит", money: "+184 000 ₽", desc: "Вернули плату за дополнительное страхование жизни и здоровья по автокредиту.", days: "12 дней" },
+            { bank: "Сбербанк Потребкредит", money: "+96 500 ₽", desc: "Взыскали комиссию за пакет дополнительных услуг и страховых премий.", days: "9 дней" },
+            { bank: "ВТБ Автокредит", money: "+240 000 ₽", desc: "Успешно возвращена навязанная карта помощи на дорогах и опционное страхование.", days: "14 дней" }
+          ].map((item, idx) => (
+            <div key={idx} className="bg-white rounded-3xl p-6 border border-blue-100/60 shadow-sm hover:shadow-md transition-all">
+              <div className="flex justify-between items-start mb-6">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-400">{item.bank}</span>
+                <span className="bg-blue-50 text-primary text-xs font-extrabold px-3 py-1 rounded-full">{item.money}</span>
+              </div>
+              <p className="text-slate-600 text-sm mb-4 leading-relaxed">{item.desc}</p>
+              <div className="text-xs font-bold text-slate-500">Срок возврата: {item.days}</div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* FAQ Section */}
+      <section id="faq" className="max-w-3xl mx-auto px-4 sm:px-6 py-16 md:py-24">
+        <div className="text-center mb-12">
+          <h2 className="text-3xl font-extrabold tracking-tight text-slate-900">
+            Частые вопросы
+          </h2>
+        </div>
+
+        <div className="space-y-4">
+          {[
+            { q: "Законно ли возвращать страховку?", a: "Да, в соответствии с Федеральным законом № 353-ФЗ «О потребительском кредите» вы имеете полное право отказаться от большинства страховок в течение «периода охлаждения» или пропорционально вернуть часть премии при досрочном погашении кредита." },
+            { q: "Повысит ли банк процентную ставку?", a: "Это зависит от условий вашего договора. Наш бесплатный AI-аудит детально проверит договор и предупредит вас, если отказ от страховки несет в себе риски повышения процентной ставки." },
+            { q: "Сколько стоят ваши услуги?", a: "Мы работаем по системе постоплаты. Бесплатный аудит и генерация документов — 0 ₽. Наша комиссия выплачивается только в случае успешного возврата средств на вашу карту." },
+            { q: "Нужно ли идти в суд?", a: "Более 90% дел успешно решаются на досудебной стадии благодаря профессионально подготовленным претензиям в банк или страховую компанию через наш сервис." }
+          ].map((item, idx) => (
+            <div key={idx} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+              <h4 className="font-bold text-base text-slate-900 mb-2">{item.q}</h4>
+              <p className="text-sm text-slate-500 leading-relaxed">{item.a}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="bg-white border-t border-slate-200/60 py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="flex items-center gap-2">
+            <div className="bg-primary text-white p-1.5 rounded-lg">
+              <ShieldCheck className="w-5 h-5" />
+            </div>
+            <span className="text-lg font-bold tracking-tight text-slate-900">Vernicredit</span>
+          </div>
+          <p className="text-xs text-slate-400 text-center max-w-md leading-relaxed md:text-left">
+            © {new Date().getFullYear()} Vernicredit. Все права защищены. Сервис предоставляет информационно-консультационные услуги в рамках ФЗ № 353.
+          </p>
+          <div className="flex gap-6 text-xs text-slate-500 font-medium">
+            <Link href="/lk" className="hover:text-primary transition-colors">Личный кабинет</Link>
+            <a href="#" className="hover:text-primary transition-colors">Пользовательское соглашение</a>
+          </div>
+        </div>
+      </footer>
+    </div>
   );
 }
+
+

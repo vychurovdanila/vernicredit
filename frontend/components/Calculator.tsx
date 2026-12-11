@@ -41,13 +41,35 @@ const ISSUE_DATE_OPTIONS = [
   { value: "upToThreeYears", label: "От 1 до 3 лет назад" },
 ];
 
-// Options for the "what was issued" multi-select chips.
-const SERVICE_OPTIONS = [
-  "Страховка жизни",
-  "Карта помощи на дорогах",
-  "Сертификат / гарантия",
-  "Проверить всё",
-];
+// Credit-specific options for the "what was issued" multi-select chips.
+// The list changes with the selected credit type so the wording matches the product.
+const SERVICE_OPTIONS_BY_TYPE: Record<CreditType, string[]> = {
+  auto: [
+    "Страхование жизни",
+    "Карта помощи на дорогах",
+    "Сертификат / продлённая гарантия",
+    "Проверить всё",
+  ],
+  consumer: [
+    "Страхование жизни и здоровья",
+    "Пакет «Снижение ставки» / СМС",
+    "Сертификат телемедицины / юриста",
+    "Проверить всё",
+  ],
+  card: [
+    "Финансовая защита задолженности",
+    "СМС-пакеты и платные подписки",
+    "Страхование от потери работы",
+    "Проверить всё",
+  ],
+};
+
+// Default pre-selected service chip for each credit type.
+const DEFAULT_SERVICE_BY_TYPE: Record<CreditType, string> = {
+  auto: "Страхование жизни",
+  consumer: "Страхование жизни и здоровья",
+  card: "Финансовая защита задолженности",
+};
 
 // Files smaller than this byte size are treated as unreadable scans.
 const MIN_VALID_FILE_BYTES = 15 * 1024;
@@ -75,7 +97,8 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
   const [bank, setBank] = useState<string>("Т-Банк");
   const [closed, setClosed] = useState<boolean>(false);
   const [issueDate, setIssueDate] = useState<string>(ISSUE_DATE_OPTIONS[0].value);
-  const [services, setServices] = useState<string[]>(["Страховка жизни"]);
+  // Pre-selected service chip depends on the default credit type.
+  const [services, setServices] = useState<string[]>([DEFAULT_SERVICE_BY_TYPE.auto]);
   // Step 1 - photo mode inputs.
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -95,6 +118,12 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
     rootRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     window.setTimeout(() => fileInputRef.current?.focus(), 400);
   }, [photoSignal]);
+
+  // Service chips shown for the currently selected credit type.
+  const activeServiceOptions = useMemo(
+    () => SERVICE_OPTIONS_BY_TYPE[creditType],
+    [creditType]
+  );
 
   const refundRange = useMemo(() => {
     const isAuto = creditType === "auto";
@@ -160,6 +189,13 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
     setServices((prev) =>
       prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value]
     );
+  };
+
+  // Switching the credit type resets the selected service chips to the new defaults.
+  const selectCreditType = (next: CreditType) => {
+    if (next === creditType) return;
+    setCreditType(next);
+    setServices([DEFAULT_SERVICE_BY_TYPE[next]]);
   };
 
   // Camera button: real camera on mobile, QR handoff on desktop.
@@ -242,7 +278,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
               <div className="grid grid-cols-3 gap-2 mb-6">
                 <button
                   type="button"
-                  onClick={() => setCreditType("auto")}
+                  onClick={() => selectCreditType("auto")}
                   className={`flex flex-col items-center gap-1.5 py-3 px-2 text-xs font-semibold transition-all ${
                     creditType === "auto" ? "bg-primary text-white rounded-xl shadow-md shadow-blue-600/10" : "bg-slate-50 text-slate-600 rounded-xl hover:bg-slate-100"
                   }`}
@@ -252,7 +288,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                 </button>
                 <button
                   type="button"
-                  onClick={() => setCreditType("consumer")}
+                  onClick={() => selectCreditType("consumer")}
                   className={`flex flex-col items-center gap-1.5 py-3 px-2 text-xs font-semibold transition-all ${
                     creditType === "consumer" ? "bg-primary text-white rounded-xl shadow-md shadow-blue-600/10" : "bg-slate-50 text-slate-600 rounded-xl hover:bg-slate-100"
                   }`}
@@ -262,7 +298,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                 </button>
                 <button
                   type="button"
-                  onClick={() => setCreditType("card")}
+                  onClick={() => selectCreditType("card")}
                   className={`flex flex-col items-center gap-1.5 py-3 px-2 text-xs font-semibold transition-all ${
                     creditType === "card" ? "bg-primary text-white rounded-xl shadow-md shadow-blue-600/10" : "bg-slate-50 text-slate-600 rounded-xl hover:bg-slate-100"
                   }`}
@@ -336,7 +372,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                   Что было оформлено?
                 </label>
                 <div className="flex flex-wrap gap-2">
-                  {SERVICE_OPTIONS.map((opt) => {
+                  {activeServiceOptions.map((opt) => {
                     const active = services.includes(opt);
                     return (
                       <button
@@ -559,9 +595,12 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
 
       {step === 2 && (
         <>
+          {/* Step 2 badge text depends on how the input was provided. */}
           <div className="inline-flex items-center gap-2 bg-emerald-50 border border-emerald-100 text-emerald-700 text-xs font-semibold px-3 py-1.5 rounded-full mb-5">
             <CheckCircle2 className="w-4 h-4" />
-            Аудит завершён • Высокий шанс возврата (94%)
+            {mode === "photo"
+              ? "Первичный анализ фото выполнен • Найдены основания по 353-ФЗ"
+              : "Предварительный расчёт готов • Высокий потенциал возврата"}
           </div>
 
           <div className="bg-gradient-to-r from-blue-50 to-indigo-50/70 border border-blue-100 rounded-2xl p-5 mb-5">
@@ -581,18 +620,22 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
           <ul className="space-y-3 mb-5">
             <li className="flex items-start gap-2.5 text-sm text-slate-600 leading-relaxed">
               <span className="text-primary font-bold shrink-0">1.</span>
-              Навязанная услуга / страховка подпадает под 353-ФЗ
+              {mode === "photo"
+                ? "В загруженных страницах обнаружены признаки навязанных услуг или страхования"
+                : "Выбранные услуги и страховки подпадают под возврат по 353-ФЗ"}
             </li>
             <li className="flex items-start gap-2.5 text-sm text-slate-600 leading-relaxed">
               <span className="text-primary font-bold shrink-0">2.</span>
-              Подготовлен план возврата и разбор вашего договора по пунктам
+              {mode === "photo"
+                ? "Полный разбор договора и пошаговый план возврата подготовим после перехода в ЛК или чат с менеджером"
+                : "Для точного расчёта суммы и плана действий загрузите договор в Личном кабинете или отправьте менеджеру в Telegram"}
             </li>
           </ul>
 
-          {/* Offer for the full report */}
+          {/* Offer for the full report (shared for both modes). */}
           <div className="rounded-2xl border border-blue-100 bg-blue-50/50 p-4 mb-5">
             <p className="text-sm font-semibold text-slate-900 leading-relaxed">
-              После регистрации вы получите полный юридический отчёт по вашему договору и пошаговый план действий. Все сложности коммуникации с банками и страховыми мы берём на себя.
+              Перейдите в Личный кабинет или откройте чат с менеджером в Telegram, чтобы получить полный отчёт, точный расчёт суммы и порядок действий. Там вы сможете загрузить все страницы договора и получить необходимые материалы.
             </p>
           </div>
 
@@ -601,7 +644,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
             onClick={() => setStep(3)}
             className="w-full bg-primary hover:bg-primary-dark text-white font-semibold rounded-xl py-3.5 px-6 shadow-lg shadow-blue-600/20 transition-all duration-200"
           >
-            Получить полный отчёт и план действий
+            Получить полный отчёт и порядок действий
           </button>
 
           <button
@@ -628,7 +671,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
           </button>
 
           <h3 className="text-lg font-bold text-slate-900 leading-snug mb-5">
-            Куда прислать полный отчёт и готовые письма в банк?
+            Где вам удобнее получить полный отчёт, точный расчёт и связь с менеджером?
           </h3>
 
           {/* Channel 1: Telegram */}
@@ -641,9 +684,9 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
               <Send className="w-5 h-5" />
             </span>
             <span>
-              <span className="block font-semibold text-sm">Продолжить через Telegram</span>
+              <span className="block font-semibold text-sm">Перейти в Telegram в чат с менеджером</span>
               <span className="block text-xs text-blue-50 mt-0.5 leading-relaxed">
-                Мгновенный чат с экспертом и уведомления о статусе
+                Быстрая связь, передача фото договора и уведомления по делу
               </span>
             </span>
           </button>
@@ -654,7 +697,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
               <span className="bg-blue-50 text-primary w-8 h-8 rounded-lg flex items-center justify-center shrink-0">
                 <Mail className="w-4 h-4" />
               </span>
-              <span className="font-semibold text-sm text-slate-900">Зарегистрироваться по Email</span>
+              <span className="font-semibold text-sm text-slate-900">Открыть Личный кабинет по Email</span>
             </div>
             <input
               type="email"
@@ -669,7 +712,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
               disabled={!email.trim()}
               className="w-full bg-primary hover:bg-primary-dark disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-xl py-3 px-6 transition-all duration-200"
             >
-              Получить доступ в ЛК
+              Перейти в Личный кабинет
             </button>
           </div>
 

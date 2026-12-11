@@ -114,7 +114,7 @@ export default function HomePage() {
             </h1>
 
             <p className="text-lg text-slate-600 leading-relaxed max-w-2xl">
-              Бесплатный аудит кредитного договора за 15 минут. Вы отправляете готовые письма в банк по нашей инструкции и оплачиваете комиссию только после зачисления денег на вашу карту.
+              Узнайте предварительную сумму за 30 секунд. Подробный аудит договора и план возврата подготовим за 15 минут — оплата комиссии только после зачисления денег на карту.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -182,10 +182,10 @@ export default function HomePage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {[
-            { step: "01", title: "Загрузка договора в ЛК", text: "Безопасно прикрепите кредитный договор и полис страхования в Личном кабинете." },
-            { step: "02", title: "Бесплатный AI-аудит", text: "Система мгновенно находит навязанные страховки, скрытые комиссии и неправомерные опции." },
-            { step: "03", title: "Пошаговые письма в банк", text: "Подготовим точную претензию под ваш банк и будем вести переписку на каждом этапе до выплаты." },
-            { step: "04", title: "Деньги на вашей карте", text: "Банк переводит средства обратно на ваши реквизиты в установленный законом срок." }
+            { step: "01", title: "Экспресс-аудит на сайте", text: "Укажите параметры кредита или загрузите фото договора, чтобы сразу оценить потенциал возврата." },
+            { step: "02", title: "Анализ договора и чат с менеджером", text: "Перейдите в Личный кабинет или Telegram: загрузите страницы договора, а эксперт проверит условия и даст точный расчёт." },
+            { step: "03", title: "Пошаговые письма и стратегия", text: "Получите готовый порядок действий и юридически грамотные обращения под каждый ответ банка или страховой." },
+            { step: "04", title: "Законное решение и деньги на карте", text: "Доводим переписку до официального решения, после чего банк переводит средства на ваши реквизиты." }
           ].map((item, idx) => (
             <div key={idx} className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm flex flex-col justify-between hover:shadow-md transition-all">
               <div>
@@ -243,7 +243,7 @@ export default function HomePage() {
         <div className="bg-gradient-to-r from-[#1D4ED8] to-[#2563EB] text-white rounded-3xl p-8 sm:p-12 shadow-xl shadow-blue-600/10 flex flex-col lg:flex-row items-center justify-between gap-8">
           <div className="space-y-4 max-w-2xl text-center lg:text-left">
             <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Получите подробный аудит вашего кредита за 15 мин</h3>
-            <p className="text-blue-100 text-sm sm:text-base leading-relaxed">Наши специалисты рассчитают реальную сумму возврата и составят пошаговый план действий.</p>
+            <p className="text-blue-100 text-sm sm:text-base leading-relaxed">Загрузите страницы договора, и наши специалисты рассчитают реальную сумму возврата и составят пошаговый план действий.</p>
           </div>
           <button
             type="button"

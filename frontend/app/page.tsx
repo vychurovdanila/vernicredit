@@ -1,8 +1,62 @@
+"use client";
+
 import Calculator from "@/components/Calculator";
-import { ShieldCheck } from "lucide-react";
+import { useState } from "react";
+import {
+  ShieldCheck,
+  HeartPulse,
+  MapPinned,
+  FileLock2,
+  Archive,
+  ChevronDown,
+} from "lucide-react";
 import Link from "next/link";
 
+const REFUND_CATEGORIES = [
+  {
+    icon: HeartPulse,
+    title: "Страхование жизни и здоровья",
+    text: "Возврат полной стоимости в период охлаждения (30 дней) или пропорционально остатку срока при досрочном погашении.",
+  },
+  {
+    icon: MapPinned,
+    title: "Карты помощи на дорогах",
+    text: "Техпомощь, эвакуация, юридические сертификаты автосалонов — возвращаются без влияния на ставку по кредиту.",
+  },
+  {
+    icon: FileLock2,
+    title: "Независимые гарантии и опции",
+    text: "Скрытые комиссии за снижение ставки, СМС-пакеты и навязанные сервисные контракты.",
+  },
+  {
+    icon: Archive,
+    title: "Закрытые кредиты (до 3 лет)",
+    text: "Проверяем архивные договоры по автокредитам и потребительским кредитам, даже если вы давно всё выплатили.",
+  },
+];
+
+const FAQ_ITEMS = [
+  {
+    q: "Законно ли возвращать страховку?",
+    a: "Да, в соответствии с Федеральным законом № 353-ФЗ «О потребительском кредите» вы имеете полное право отказаться от большинства страховок в течение «периода охлаждения» или пропорционально вернуть часть премии при досрочном погашении кредита.",
+  },
+  {
+    q: "Повысит ли банк процентную ставку?",
+    a: "Отключение навязанных допуслуг (карты помощи на дорогах, сертификаты) по 353-ФЗ не влияет на ставку. Если страховка прописана в договоре как условие скидки, наш бесплатный аудит заранее покажет расчёт выгоды до подачи заявления.",
+  },
+  {
+    q: "Сколько стоят ваши услуги?",
+    a: "Мы работаем по системе постоплаты. Бесплатный аудит и генерация документов — 0 ₽. Наша комиссия выплачивается только в случае успешного возврата средств на вашу карту.",
+  },
+  {
+    q: "Нужно ли идти в суд?",
+    a: "Более 90% дел успешно решаются на досудебной стадии благодаря профессионально подготовленным претензиям в банк или страховую компанию через наш сервис.",
+  },
+];
+
 export default function HomePage() {
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+
   return (
     <div className="bg-[#F4F7FB] text-slate-900 min-h-screen font-sans">
       {/* Header */}
@@ -33,15 +87,15 @@ export default function HomePage() {
           <div className="lg:col-span-7 space-y-8">
             <div className="inline-flex items-center gap-2 bg-blue-50 border border-blue-100 rounded-full px-4 py-1.5 text-xs font-semibold text-primary">
               <ShieldCheck className="w-3.5 h-3.5" />
-              Федеральный закон № 353-ФЗ
+              353-ФЗ • Действующие и закрытые кредиты до 3 лет
             </div>
 
             <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.1]">
-              Комплексный возврат страховок и переплат по кредитам
+              Верните до 450 000 ₽ за навязанные страховки и допуслуги по кредиту
             </h1>
 
             <p className="text-lg text-slate-600 leading-relaxed max-w-2xl">
-              Получите назад навязанные страховки, скрытые комиссии и лишние переплаты по автокредитам и потребительским кредитам. Вы полностью контролируете переписку с банком.
+              Бесплатный аудит кредитного договора за 15 минут. Вы отправляете готовые письма в банк по нашей инструкции и оплачиваете комиссию только после зачисления денег на вашу карту.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -66,6 +120,29 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* Refund Categories Section */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16">
+        <div className="text-center max-w-3xl mx-auto mb-10">
+          <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+            Какие переплаты мы возвращаем
+          </h2>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {REFUND_CATEGORIES.map(({ icon: Icon, title, text }, idx) => (
+            <div
+              key={idx}
+              className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition-all"
+            >
+              <div className="bg-blue-50 text-primary w-10 h-10 rounded-xl flex items-center justify-center mb-4">
+                <Icon className="w-5 h-5" />
+              </div>
+              <h3 className="text-base font-bold text-slate-900 mb-2">{title}</h3>
+              <p className="text-sm text-slate-500 leading-relaxed">{text}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
 
       {/* Steps Section */}
       <section id="how-it-works" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 border-t border-slate-200/50">
@@ -82,7 +159,7 @@ export default function HomePage() {
           {[
             { step: "01", title: "Загрузка договора в ЛК", text: "Безопасно прикрепите кредитный договор и полис страхования в Личном кабинете." },
             { step: "02", title: "Бесплатный AI-аудит", text: "Система мгновенно находит навязанные страховки, скрытые комиссии и неправомерные опции." },
-            { step: "03", title: "Готовая претензия в банк", text: "Сервис автоматически генерирует юридически безупречное заявление для отправки в банк." },
+            { step: "03", title: "Пошаговые письма в банк", text: "Подготовим точную претензию под ваш банк и будем вести переписку на каждом этапе до выплаты." },
             { step: "04", title: "Деньги на вашей карте", text: "Банк переводит средства обратно на ваши реквизиты в установленный законом срок." }
           ].map((item, idx) => (
             <div key={idx} className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm flex flex-col justify-between hover:shadow-md transition-all">
@@ -147,17 +224,32 @@ export default function HomePage() {
         </div>
 
         <div className="space-y-4">
-          {[
-            { q: "Законно ли возвращать страховку?", a: "Да, в соответствии с Федеральным законом № 353-ФЗ «О потребительском кредите» вы имеете полное право отказаться от большинства страховок в течение «периода охлаждения» или пропорционально вернуть часть премии при досрочном погашении кредита." },
-            { q: "Повысит ли банк процентную ставку?", a: "Это зависит от условий вашего договора. Наш бесплатный AI-аудит детально проверит договор и предупредит вас, если отказ от страховки несет в себе риски повышения процентной ставки." },
-            { q: "Сколько стоят ваши услуги?", a: "Мы работаем по системе постоплаты. Бесплатный аудит и генерация документов — 0 ₽. Наша комиссия выплачивается только в случае успешного возврата средств на вашу карту." },
-            { q: "Нужно ли идти в суд?", a: "Более 90% дел успешно решаются на досудебной стадии благодаря профессионально подготовленным претензиям в банк или страховую компанию через наш сервис." }
-          ].map((item, idx) => (
-            <div key={idx} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
-              <h4 className="font-bold text-base text-slate-900 mb-2">{item.q}</h4>
-              <p className="text-sm text-slate-500 leading-relaxed">{item.a}</p>
-            </div>
-          ))}
+          {FAQ_ITEMS.map((item, idx) => {
+            const isOpen = openFaq === idx;
+            return (
+              <div
+                key={idx}
+                className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden"
+              >
+                <button
+                  type="button"
+                  onClick={() => setOpenFaq(isOpen ? null : idx)}
+                  aria-expanded={isOpen}
+                  className="w-full flex items-center justify-between gap-4 text-left p-6"
+                >
+                  <h4 className="font-bold text-base text-slate-900">{item.q}</h4>
+                  <ChevronDown
+                    className={`w-5 h-5 shrink-0 text-primary transition-transform duration-200 ${
+                      isOpen ? "rotate-180" : "rotate-0"
+                    }`}
+                  />
+                </button>
+                {isOpen && (
+                  <p className="text-sm text-slate-500 leading-relaxed px-6 pb-6">{item.a}</p>
+                )}
+              </div>
+            );
+          })}
         </div>
       </section>
 
@@ -173,9 +265,10 @@ export default function HomePage() {
           <p className="text-xs text-slate-400 text-center max-w-md leading-relaxed md:text-left">
             © {new Date().getFullYear()} Vernicredit. Все права защищены. Сервис предоставляет информационно-консультационные услуги в рамках ФЗ № 353.
           </p>
-          <div className="flex gap-6 text-xs text-slate-500 font-medium">
+          <div className="flex flex-wrap justify-center gap-6 text-xs text-slate-500 font-medium">
             <Link href="/lk" className="hover:text-primary transition-colors">Личный кабинет</Link>
-            <a href="#" className="hover:text-primary transition-colors">Пользовательское соглашение</a>
+            <a href="#" className="hover:text-primary transition-colors">Публичная оферта</a>
+            <a href="#" className="hover:text-primary transition-colors">Политика обработки ПД (152-ФЗ)</a>
           </div>
         </div>
       </footer>

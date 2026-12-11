@@ -131,14 +131,14 @@ export default function Calculator() {
       </div>
 
       <a
-        href="/lk"
+        href={`/lk?type=${creditType}&amount=${amount}&bank=${bank}`}
         className="block w-full text-center bg-primary hover:bg-primary-dark text-white font-semibold rounded-xl py-3.5 px-6 shadow-lg shadow-blue-600/20 transition-all duration-200"
       >
         Начать бесплатный аудит
       </a>
 
       <p className="text-center text-xs text-slate-500 mt-4">
-        0 ₽ предоплаты • Оплата комиссии только после возврата денег
+        Бесплатный аудит • Постоплата 0 ₽ до зачисления денег на карту
       </p>
     </div>
   );

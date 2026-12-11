@@ -35,30 +35,31 @@ const CHIPS = [500000, 1200000, 2500000];
 const PHOTO_REFUND = 168500;
 
 // Options for the "when was the credit issued" select.
+// The first option is intentionally short so it never gets clipped on mobile.
 const ISSUE_DATE_OPTIONS = [
-  { value: "cooling", label: "Менее 30 дней назад (период охлаждения)" },
-  { value: "upToYear", label: "От 1 до 12 месяцев назад" },
-  { value: "upToThreeYears", label: "От 1 до 3 лет назад" },
+  { value: "cooling", label: "До 30 дней (период охлаждения)" },
+  { value: "upToYear", label: "От 1 до 12 месяцев" },
+  { value: "upToThreeYears", label: "От 1 до 3 лет" },
 ];
 
 // Credit-specific options for the "what was issued" multi-select chips.
 // The list changes with the selected credit type so the wording matches the product.
 const SERVICE_OPTIONS_BY_TYPE: Record<CreditType, string[]> = {
   auto: [
-    "Страхование жизни",
+    "Страховка жизни",
     "Карта помощи на дорогах",
-    "Сертификат / продлённая гарантия",
+    "Продлённая гарантия",
     "Проверить всё",
   ],
   consumer: [
-    "Страхование жизни и здоровья",
-    "Пакет «Снижение ставки» / СМС",
-    "Сертификат телемедицины / юриста",
+    "Страховка жизни",
+    "Снижение ставки / СМС",
+    "Сертификат юриста / медицины",
     "Проверить всё",
   ],
   card: [
-    "Финансовая защита задолженности",
-    "СМС-пакеты и платные подписки",
+    "Финансовая защита",
+    "СМС и платные подписки",
     "Страхование от потери работы",
     "Проверить всё",
   ],
@@ -66,9 +67,9 @@ const SERVICE_OPTIONS_BY_TYPE: Record<CreditType, string[]> = {
 
 // Default pre-selected service chip for each credit type.
 const DEFAULT_SERVICE_BY_TYPE: Record<CreditType, string> = {
-  auto: "Страхование жизни",
-  consumer: "Страхование жизни и здоровья",
-  card: "Финансовая защита задолженности",
+  auto: "Страховка жизни",
+  consumer: "Страховка жизни",
+  card: "Финансовая защита",
 };
 
 // Files smaller than this byte size are treated as unreadable scans.
@@ -229,9 +230,9 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
     <div
       id="audit-widget"
       ref={rootRef}
-      className="bg-white rounded-3xl shadow-[0_20px_50px_rgba(29,78,216,0.08)] border border-blue-100/80 p-6 sm:p-8">
+      className="bg-white rounded-2xl sm:rounded-3xl shadow-[0_20px_50px_rgba(29,78,216,0.08)] border border-blue-100/80 p-4 sm:p-6 lg:p-7">
       {/* Progress header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-3 sm:mb-4">
         <span className="bg-blue-50 text-primary text-xs font-semibold px-3 py-1 rounded-full">
           Экспресс-аудит за 30 секунд
         </span>
@@ -250,7 +251,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
       {step === 1 && (
         <>
           {/* Mode switch: parameters vs contract photo */}
-          <div className="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl mb-6">
+          <div className="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl mb-3 sm:mb-4">
             <button
               type="button"
               onClick={() => setMode("params")}
@@ -275,11 +276,11 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
 
           {mode === "params" ? (
             <>
-              <div className="grid grid-cols-3 gap-2 mb-6">
+              <div className="grid grid-cols-3 gap-2 mb-3 sm:mb-4">
                 <button
                   type="button"
                   onClick={() => selectCreditType("auto")}
-                  className={`flex flex-col items-center gap-1.5 py-3 px-2 text-xs font-semibold transition-all ${
+                  className={`flex flex-col items-center gap-1 py-2 px-2 text-xs font-semibold transition-all ${
                     creditType === "auto" ? "bg-primary text-white rounded-xl shadow-md shadow-blue-600/10" : "bg-slate-50 text-slate-600 rounded-xl hover:bg-slate-100"
                   }`}
                 >
@@ -289,7 +290,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                 <button
                   type="button"
                   onClick={() => selectCreditType("consumer")}
-                  className={`flex flex-col items-center gap-1.5 py-3 px-2 text-xs font-semibold transition-all ${
+                  className={`flex flex-col items-center gap-1 py-2 px-2 text-xs font-semibold transition-all ${
                     creditType === "consumer" ? "bg-primary text-white rounded-xl shadow-md shadow-blue-600/10" : "bg-slate-50 text-slate-600 rounded-xl hover:bg-slate-100"
                   }`}
                 >
@@ -299,7 +300,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                 <button
                   type="button"
                   onClick={() => selectCreditType("card")}
-                  className={`flex flex-col items-center gap-1.5 py-3 px-2 text-xs font-semibold transition-all ${
+                  className={`flex flex-col items-center gap-1 py-2 px-2 text-xs font-semibold transition-all ${
                     creditType === "card" ? "bg-primary text-white rounded-xl shadow-md shadow-blue-600/10" : "bg-slate-50 text-slate-600 rounded-xl hover:bg-slate-100"
                   }`}
                 >
@@ -309,10 +310,10 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
               </div>
 
 
-              <div className="mb-6">
+              <div className="mb-3 sm:mb-4">
                 <div className="flex justify-between items-end mb-2">
                   <span className="text-sm font-medium text-slate-600">Сумма кредита</span>
-                  <span className="text-2xl font-bold text-slate-900">{formatPlain(amount)}</span>
+                  <span className="text-xl sm:text-2xl font-bold text-slate-900">{formatPlain(amount)}</span>
                 </div>
                 <input
                   type="range"
@@ -321,7 +322,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                   step={50000}
                   value={amount}
                   onChange={(e) => setAmount(Number(e.target.value))}
-                  className="w-full h-2 bg-blue-100 rounded-lg appearance-none cursor-pointer accent-primary mb-4"
+                  className="w-full h-2 bg-blue-100 rounded-lg appearance-none cursor-pointer accent-primary mb-3"
                 />
                 <div className="flex gap-2 overflow-x-auto pb-1">
                   {CHIPS.map((val) => (
@@ -329,7 +330,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                       key={val}
                       type="button"
                       onClick={() => setAmount(val)}
-                      className={`text-xs px-3 py-1.5 rounded-full border transition-all shrink-0 ${
+                      className={`text-xs px-2.5 py-1 rounded-full border transition-all shrink-0 ${
                         amount === val ? "bg-blue-50 text-primary border-primary/30 font-medium" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"
                       }`}
                     >
@@ -339,12 +340,12 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                 </div>
               </div>
 
-              <div className="mb-6">
+              <div className="mb-3 sm:mb-4">
                 <label className="block text-sm font-medium text-slate-600 mb-2">Банк</label>
                 <select
                   value={bank}
                   onChange={(e) => setBank(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 text-sm"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 text-sm"
                 >
                   {BANKS.map((b) => (
                     <option key={b} value={b}>{b}</option>
@@ -352,14 +353,14 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                 </select>
               </div>
 
-              <div className="mb-6">
+              <div className="mb-3 sm:mb-4">
                 <label className="block text-sm font-medium text-slate-600 mb-2">
                   Когда оформлен кредит?
                 </label>
                 <select
                   value={issueDate}
                   onChange={(e) => setIssueDate(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 text-sm"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-3 pr-9 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 text-sm truncate"
                 >
                   {ISSUE_DATE_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -367,7 +368,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                 </select>
               </div>
 
-              <div className="mb-6">
+              <div className="mb-3 sm:mb-4">
                 <label className="block text-sm font-medium text-slate-600 mb-2">
                   Что было оформлено?
                 </label>
@@ -380,7 +381,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                         type="button"
                         onClick={() => toggleService(opt)}
                         aria-pressed={active}
-                        className={`text-xs px-3 py-1.5 rounded-full border transition-all ${
+                        className={`text-xs px-2.5 py-1.5 leading-tight rounded-full border transition-all ${
                           active
                             ? "bg-blue-50 text-primary border-primary/30 font-medium"
                             : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"
@@ -394,7 +395,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                 </div>
               </div>
 
-              <label className="flex items-start gap-3 mb-6 cursor-pointer select-none">
+              <label className="flex items-start gap-3 mb-3 sm:mb-4 cursor-pointer select-none">
                 <span
                   className={`mt-0.5 w-5 h-5 shrink-0 rounded-md border flex items-center justify-center transition-all ${
                     closed ? "bg-primary border-primary text-white" : "bg-white border-slate-300"
@@ -587,7 +588,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
             </button>
           )}
 
-          <p className="text-center text-xs text-slate-600 mt-4">
+          <p className="text-[11px] sm:text-xs text-center leading-snug text-slate-500 pt-1">
             Бесплатный аудит • Постоплата 0 ₽ до зачисления денег на карту
           </p>
         </>

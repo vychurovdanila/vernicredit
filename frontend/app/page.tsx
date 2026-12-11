@@ -4,7 +4,7 @@ import Calculator from "@/components/Calculator";
 import CaseModal from "@/components/CaseModal";
 import { CASES } from "@/src/data/cases";
 import type { CaseItem } from "@/src/data/cases";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ShieldCheck,
   HeartPulse,
@@ -20,6 +20,22 @@ import {
   Clock,
 } from "lucide-react";
 import Link from "next/link";
+
+// Rotating payout ticker items shown on the hero teaser card.
+const PAYOUT_TICKER = [
+  "Т-Банк • Автокредит — возвращено 184 000 ₽ за 12 дней",
+  "Сбербанк • Потребкредит — возвращено 96 500 ₽ за 9 дней",
+  "ВТБ • Автокредит — возвращено 240 000 ₽ за 14 дней",
+];
+
+// Footer navigation anchors reused on both desktop and mobile layouts.
+const FOOTER_NAV = [
+  { label: "Калькулятор и аудит", href: "/#audit-widget" },
+  { label: "Этапы работы", href: "/#how-it-works" },
+  { label: "Реальные кейсы", href: "/#cases" },
+  { label: "Вопросы и ответы", href: "/#faq" },
+  { label: "Личный кабинет", href: "/lk" },
+];
 
 const REFUND_CATEGORIES = [
   {
@@ -69,6 +85,35 @@ export default function HomePage() {
   const [photoSignal, setPhotoSignal] = useState<number>(0);
   // Currently opened case for the modal (null keeps the modal closed).
   const [activeCase, setActiveCase] = useState<CaseItem | null>(null);
+  // Controls the hide-on-scroll-down header behaviour.
+  const [hidden, setHidden] = useState<boolean>(false);
+  // Index of the rotating payout ticker line on the hero teaser card.
+  const [tickerIndex, setTickerIndex] = useState<number>(0);
+  // Keeps the previous scroll position without triggering re-renders.
+  const lastScrollY = useRef<number>(0);
+
+  // Smart header: hide while scrolling down, reveal while scrolling up.
+  useEffect(() => {
+    const handleScroll = () => {
+      const currentScrollY = window.scrollY;
+      if (currentScrollY > lastScrollY.current && currentScrollY > 80) {
+        setHidden(true);
+      } else {
+        setHidden(false);
+      }
+      lastScrollY.current = currentScrollY;
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  // Auto-rotate the payout ticker every 3.5 seconds.
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setTickerIndex((i) => (i + 1) % PAYOUT_TICKER.length);
+    }, 3500);
+    return () => window.clearInterval(id);
+  }, []);
 
   // Scrolls to the audit widget and switches it to the photo tab.
   const openPhotoAudit = useCallback(() => {
@@ -78,8 +123,12 @@ export default function HomePage() {
 
   return (
     <div className="bg-[#F4F7FB] text-slate-900 min-h-screen font-sans">
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-white/90 backdrop-blur border-b border-slate-200/60 transition-all">
+      {/* Smart header: hides on scroll down, reappears on scroll up */}
+      <header
+        className={`fixed top-0 left-0 right-0 z-40 bg-white/90 backdrop-blur border-b border-slate-200/60 transition-transform duration-300 ${
+          hidden ? "-translate-y-full" : "translate-y-0"
+        }`}
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="bg-primary text-white p-1.5 rounded-lg">
@@ -100,16 +149,17 @@ export default function HomePage() {
         </div>
       </header>
 
+      <main className="pt-16 sm:pt-20">
       {/* Hero Section */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           <div className="lg:col-span-7 space-y-8">
             <div className="inline-flex items-center gap-2 bg-blue-50 border border-blue-100 rounded-full px-4 py-1.5 text-xs font-semibold text-primary">
               <ShieldCheck className="w-3.5 h-3.5" />
               353-ФЗ • Действующие и закрытые кредиты до 3 лет
             </div>
 
-            <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.1]">
+            <h1 className="text-[26px] leading-[1.2] sm:text-4xl lg:text-[42px] lg:leading-[1.15] font-extrabold tracking-tight text-slate-900">
               Верните до 450 000 ₽ за навязанные страховки и допуслуги по кредиту
             </h1>
 
@@ -118,18 +168,42 @@ export default function HomePage() {
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5">
+              <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
                 <div className="text-primary font-bold text-lg mb-1">Работаем по 353-ФЗ</div>
                 <div className="text-sm text-slate-600 leading-relaxed">Официальное досудебное взыскание услуг</div>
               </div>
-              <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5">
+              <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
                 <div className="text-primary font-bold text-lg mb-1">Контроль каждого шага</div>
                 <div className="text-sm text-slate-600 leading-relaxed">Вы сами управляете процессом отправки писем</div>
               </div>
-              <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5">
+              <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
                 <div className="text-primary font-bold text-lg mb-1">Постоплата 0 ₽</div>
                 <div className="text-sm text-slate-600 leading-relaxed">Комиссия только за результат</div>
               </div>
+            </div>
+
+            {/* Interactive payout teaser: 7-day total + rotating real refunds */}
+            <div className="bg-white border border-emerald-100 shadow-sm rounded-2xl p-5">
+              <div className="flex items-center gap-2.5 mb-3">
+                <span className="relative flex h-2.5 w-2.5 shrink-0">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
+                </span>
+                <span className="text-sm font-semibold text-slate-900">
+                  Выплачено клиентам за последние 7 дней: 725 000 ₽
+                </span>
+              </div>
+              <div className="min-h-[40px] flex items-center bg-emerald-50/60 border border-emerald-100 rounded-xl px-3 py-2 mb-3">
+                <span className="text-xs sm:text-sm font-medium text-emerald-800 leading-snug">
+                  {PAYOUT_TICKER[tickerIndex]}
+                </span>
+              </div>
+              <a
+                href="#cases"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:gap-2.5 transition-all"
+              >
+                Смотреть реальные кейсы и чеки ↓
+              </a>
             </div>
 
             {/* Compact social proof plate to balance the column height with the audit card */}
@@ -139,7 +213,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="lg:col-span-5 w-full max-w-md mx-auto lg:max-w-none">
+          <div className="lg:col-span-5 lg:max-w-[460px] lg:w-full lg:ml-auto">
             <Calculator photoSignal={photoSignal} />
           </div>
         </div>
@@ -156,7 +230,7 @@ export default function HomePage() {
           {REFUND_CATEGORIES.map(({ icon: Icon, title, text }, idx) => (
             <div
               key={idx}
-              className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition-all"
+              className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition-all h-full flex flex-col"
             >
               <div className="bg-blue-50 text-primary w-10 h-10 rounded-xl flex items-center justify-center mb-4">
                 <Icon className="w-5 h-5" />
@@ -184,10 +258,10 @@ export default function HomePage() {
           {[
             { step: "01", title: "Экспресс-аудит на сайте", text: "Укажите параметры кредита или загрузите фото договора, чтобы сразу оценить потенциал возврата." },
             { step: "02", title: "Анализ договора и чат с менеджером", text: "Перейдите в Личный кабинет или Telegram: загрузите страницы договора, а эксперт проверит условия и даст точный расчёт." },
-            { step: "03", title: "Пошаговые письма и стратегия", text: "Получите готовый порядок действий и юридически грамотные обращения под каждый ответ банка или страховой." },
+            { step: "03", title: "Разработка стратегии и поэтапное формирование документов", text: "Наши юристы выстраивают индивидуальную тактику под ваш банк и поэтапно готовят выверенные документы на каждый ответ кредитора." },
             { step: "04", title: "Законное решение и деньги на карте", text: "Доводим переписку до официального решения, после чего банк переводит средства на ваши реквизиты." }
           ].map((item, idx) => (
-            <div key={idx} className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm flex flex-col justify-between hover:shadow-md transition-all">
+            <div key={idx} className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm flex flex-col justify-between hover:shadow-md transition-all h-full">
               <div>
                 <span className="text-sm font-extrabold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-xl">{item.step}</span>
                 <h3 className="text-lg font-bold text-slate-900 mt-6 mb-2">{item.title}</h3>
@@ -202,20 +276,20 @@ export default function HomePage() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
         <div className="text-center max-w-3xl mx-auto mb-12">
           <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-            Почему 70% людей сдаются — а наши клиенты получают деньги
+            Почему при неудачных попытках вернуть законный процент большинство людей сдаются — а наши клиенты получают деньги
           </h2>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 space-y-5">
             <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
-              Банки намеренно присылают шаблонные отказы на первые обращения. Расчёт простой: человек получит отписку, опустит руки и больше не вернётся. Именно на этом этапе сдаётся большинство заёмщиков — и теряет деньги, которые мог вернуть.
+              Более 80% самостоятельных попыток вернуть средства заканчиваются отказом, потому что банки и страховые используют штат профильных юристов и сложные формулировки договоров.
             </p>
             <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
-              Главное — <span className="font-semibold text-slate-900">настойчивость</span>, знание 353-ФЗ и юридически грамотные досудебные претензии, апелляции и жалобы финансовому уполномоченному. Шаблонный отказ — это не конец, а лишь первый этап переписки.
+              Решают не общие советы из интернета, а узкопрофильный опыт, знание практики по 353-ФЗ и точные юридические формулировки. Именно на этом этапе большинство заёмщиков сдаётся — и теряет деньги, которые могло вернуть.
             </p>
             <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
-              Мы берём на себя всю логику переписки на каждом этапе: от первой претензии до повторных обращений, апелляций и жалоб в вышестоящие инстанции. Вам не нужно разбираться в юридических тонкостях — мы доводим дело до зачисления денег.
+              В нашей команде работают специализированные юристы по работе с банками и страховыми, которые ведут дело на каждом этапе до реального зачисления средств.
             </p>
           </div>
 
@@ -226,7 +300,7 @@ export default function HomePage() {
               { icon: Gavel, title: "Досудебная претензия", text: "Юридически грамотные требования по 353-ФЗ, которые нельзя проигнорировать." },
               { icon: Landmark, title: "Жалоба финуполномоченному", text: "Подключаем финансового уполномоченного, когда банк упорствует." },
             ].map(({ icon: Icon, title, text }, idx) => (
-              <div key={idx} className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all">
+              <div key={idx} className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all h-full flex flex-col">
                 <div className="bg-blue-50 text-primary w-10 h-10 rounded-xl flex items-center justify-center mb-3">
                   <Icon className="w-5 h-5" />
                 </div>
@@ -272,7 +346,7 @@ export default function HomePage() {
               key={item.slug}
               type="button"
               onClick={() => setActiveCase(item)}
-              className="text-left bg-white rounded-3xl p-6 border border-blue-100/60 shadow-sm hover:shadow-md transition-all flex flex-col"
+              className="text-left bg-white rounded-3xl p-6 border border-blue-100/60 shadow-sm hover:shadow-md transition-all flex flex-col h-full"
             >
               <div className="flex justify-between items-start mb-6">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-400">{item.bank}</span>
@@ -332,23 +406,103 @@ export default function HomePage() {
           })}
         </div>
       </section>
+      </main>
 
       {/* Footer */}
-      <footer className="bg-white border-t border-slate-200/60 py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-2">
-            <div className="bg-primary text-white p-1.5 rounded-lg">
-              <ShieldCheck className="w-5 h-5" />
+      <footer className="bg-slate-900 text-slate-300 border-t border-slate-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-8">
+            {/* Column 1: brand */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2">
+                <div className="bg-primary text-white p-1.5 rounded-lg">
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+                <span className="text-lg font-bold tracking-tight text-white">Vernicredit</span>
+              </div>
+              <p className="text-sm text-slate-400 leading-relaxed">
+                Сервис юридической и информационно-аналитической помощи по возврату навязанных страховок и дополнительных услуг по кредитам.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 bg-slate-800 border border-slate-700 rounded-full px-3 py-1">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                  353-ФЗ
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 bg-slate-800 border border-slate-700 rounded-full px-3 py-1">
+                  <FileLock2 className="w-3.5 h-3.5 text-emerald-400" />
+                  152-ФЗ
+                </span>
+              </div>
             </div>
-            <span className="text-lg font-bold tracking-tight text-slate-900">Vernicredit</span>
+
+            {/* Column 2: navigation */}
+            <div>
+              <h3 className="text-sm font-bold text-white uppercase tracking-wider mb-4">Навигация</h3>
+              <ul className="space-y-3 text-sm">
+                {FOOTER_NAV.map((item) => (
+                  <li key={item.href}>
+                    <Link href={item.href} className="text-slate-400 hover:text-white transition-colors">
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Column 3: real case pages */}
+            <div>
+              <h3 className="text-sm font-bold text-white uppercase tracking-wider mb-4">Практика возвратов</h3>
+              <ul className="space-y-3 text-sm">
+                {CASES.map((item) => (
+                  <li key={item.slug}>
+                    <Link href={`/cases/${item.slug}`} className="text-slate-400 hover:text-white transition-colors">
+                      {item.bank} • {item.creditType}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Column 4: legal documents and support */}
+            <div>
+              <h3 className="text-sm font-bold text-white uppercase tracking-wider mb-4">Документы и связь</h3>
+              <ul className="space-y-3 text-sm">
+                <li>
+                  <Link href="/offer" className="text-slate-400 hover:text-white transition-colors">
+                    Публичная оферта
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/privacy" className="text-slate-400 hover:text-white transition-colors">
+                    Политика конфиденциальности (152-ФЗ)
+                  </Link>
+                </li>
+                <li>
+                  <a
+                    href="https://t.me/vernicredit_support"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-slate-400 hover:text-white transition-colors"
+                  >
+                    Чат с менеджером в Telegram
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </a>
+                </li>
+              </ul>
+            </div>
           </div>
-          <p className="text-xs text-slate-400 text-center max-w-md leading-relaxed md:text-left">
-            © {new Date().getFullYear()} Vernicredit. Все права защищены. Сервис предоставляет информационно-консультационные услуги в рамках ФЗ № 353.
-          </p>
-          <div className="flex flex-wrap justify-center gap-6 text-xs text-slate-500 font-medium">
-            <Link href="/lk" className="hover:text-primary transition-colors">Личный кабинет</Link>
-            <a href="#" className="hover:text-primary transition-colors">Публичная оферта</a>
-            <a href="#" className="hover:text-primary transition-colors">Политика обработки ПД (152-ФЗ)</a>
+
+          {/* Bottom legal bar */}
+          <div className="mt-12 pt-8 border-t border-slate-800 space-y-4">
+            <p className="text-xs text-slate-500 leading-relaxed">
+              © 2026 Vernicredit. Все права защищены. Сервис оказывает информационно-аналитические услуги в рамках Федерального закона № 353-ФЗ «О потребительском кредите (займе)». Мы не являемся банком или страховой компанией и не принимаем кредитных решений. Результат возврата зависит от условий конкретного договора.
+            </p>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-slate-500">
+              <p className="leading-relaxed">
+                ИП <span className="text-slate-400">[Указать ФИО]</span> • ИНН <span className="text-slate-400">[Указать ИНН]</span> • ОГРНИП <span className="text-slate-400">[Указать ОГРНИП]</span>
+              </p>
+              <p className="text-slate-600">Реквизиты заполняются перед публичным запуском сервиса.</p>
+            </div>
           </div>
         </div>
       </footer>

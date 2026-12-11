@@ -151,15 +151,15 @@ export default function HomePage() {
 
       <main className="pt-16 sm:pt-20">
       {/* Hero Section */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-          <div className="lg:col-span-7 space-y-8">
+      <section className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-16">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
+          <div className="lg:col-span-7 flex flex-col justify-between gap-8 px-1.5 sm:px-0">
             <div className="inline-flex items-center gap-2 bg-blue-50 border border-blue-100 rounded-full px-4 py-1.5 text-xs font-semibold text-primary">
               <ShieldCheck className="w-3.5 h-3.5" />
               353-ФЗ • Действующие и закрытые кредиты до 3 лет
             </div>
 
-            <h1 className="text-[26px] leading-[1.2] sm:text-4xl lg:text-[42px] lg:leading-[1.15] font-extrabold tracking-tight text-slate-900">
+            <h1 className="text-[26px] leading-[1.2] sm:text-4xl lg:text-[42px] lg:leading-[1.15] font-extrabold tracking-tight text-[#0F172A]">
               Верните до 450 000 ₽ за навязанные страховки и допуслуги по кредиту
             </h1>
 
@@ -169,15 +169,15 @@ export default function HomePage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
-                <div className="text-primary font-bold text-lg mb-1">Работаем по 353-ФЗ</div>
+                <div className="text-[#0F172A] font-bold text-lg mb-1">Работаем по 353-ФЗ</div>
                 <div className="text-sm text-slate-600 leading-relaxed">Официальное досудебное взыскание услуг</div>
               </div>
               <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
-                <div className="text-primary font-bold text-lg mb-1">Контроль каждого шага</div>
+                <div className="text-[#0F172A] font-bold text-lg mb-1">Контроль каждого шага</div>
                 <div className="text-sm text-slate-600 leading-relaxed">Вы сами управляете процессом отправки писем</div>
               </div>
               <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
-                <div className="text-primary font-bold text-lg mb-1">Постоплата 0 ₽</div>
+                <div className="text-[#0F172A] font-bold text-lg mb-1">Постоплата 0 ₽</div>
                 <div className="text-sm text-slate-600 leading-relaxed">Комиссия только за результат</div>
               </div>
             </div>
@@ -189,7 +189,7 @@ export default function HomePage() {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
                   <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
                 </span>
-                <span className="text-sm font-semibold text-slate-900">
+                <span className="text-sm font-semibold text-[#0F172A]">
                   Выплачено клиентам за последние 7 дней: 725 000 ₽
                 </span>
               </div>
@@ -213,29 +213,29 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="lg:col-span-5 lg:max-w-[460px] lg:w-full lg:ml-auto">
+          <div className="lg:col-span-5 flex flex-col lg:max-w-[460px] lg:w-full lg:ml-auto">
             <Calculator photoSignal={photoSignal} />
           </div>
         </div>
       </section>
 
       {/* Refund Categories Section */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
         <div className="text-center max-w-3xl mx-auto mb-10">
-          <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+          <h2 className="text-3xl font-extrabold tracking-tight text-[#0F172A] sm:text-4xl">
             Какие переплаты мы возвращаем
           </h2>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
           {REFUND_CATEGORIES.map(({ icon: Icon, title, text }, idx) => (
             <div
               key={idx}
-              className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition-all h-full flex flex-col"
+              className="bg-white rounded-2xl p-6 sm:p-7 border border-slate-100 shadow-sm hover:shadow-md transition-all h-full flex flex-col"
             >
               <div className="bg-blue-50 text-primary w-10 h-10 rounded-xl flex items-center justify-center mb-4">
                 <Icon className="w-5 h-5" />
               </div>
-              <h3 className="text-base font-bold text-slate-900 mb-2">{title}</h3>
+              <h3 className="text-base font-bold text-[#0F172A] mb-2">{title}</h3>
               <p className="text-sm text-slate-600 leading-relaxed">{text}</p>
             </div>
           ))}
@@ -244,27 +244,27 @@ export default function HomePage() {
 
 
       {/* Steps Section */}
-      <section id="how-it-works" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 border-t border-slate-200/50">
+      <section id="how-it-works" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 border-t border-slate-200/50">
         <div className="text-center max-w-3xl mx-auto mb-12">
-          <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+          <h2 className="text-3xl font-extrabold tracking-tight text-[#0F172A] sm:text-4xl">
             Сделаем всё по шагам
           </h2>
           <p className="mt-4 text-lg text-slate-600">
-            Процесс полностью прозрачен, автоматизирован и разработан ведущими юристами
+            Процесс полностью прозрачен, автоматизирован и разработан нашими юристами-практиками
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
           {[
             { step: "01", title: "Экспресс-аудит на сайте", text: "Укажите параметры кредита или загрузите фото договора, чтобы сразу оценить потенциал возврата." },
             { step: "02", title: "Анализ договора и чат с менеджером", text: "Перейдите в Личный кабинет или Telegram: загрузите страницы договора, а эксперт проверит условия и даст точный расчёт." },
             { step: "03", title: "Разработка стратегии и поэтапное формирование документов", text: "Наши юристы выстраивают индивидуальную тактику под ваш банк и поэтапно готовят выверенные документы на каждый ответ кредитора." },
             { step: "04", title: "Законное решение и деньги на карте", text: "Доводим переписку до официального решения, после чего банк переводит средства на ваши реквизиты." }
           ].map((item, idx) => (
-            <div key={idx} className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm flex flex-col justify-between hover:shadow-md transition-all h-full">
+            <div key={idx} className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-100 shadow-sm flex flex-col justify-between hover:shadow-md transition-all h-full">
               <div>
                 <span className="text-sm font-extrabold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-xl">{item.step}</span>
-                <h3 className="text-lg font-bold text-slate-900 mt-6 mb-2">{item.title}</h3>
+                <h3 className="text-lg font-bold text-[#0F172A] mt-6 mb-2">{item.title}</h3>
                 <p className="text-sm text-slate-600 leading-relaxed">{item.text}</p>
               </div>
             </div>
@@ -273,9 +273,9 @@ export default function HomePage() {
       </section>
 
       {/* Persistence Section */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
         <div className="text-center max-w-3xl mx-auto mb-12">
-          <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+          <h2 className="text-3xl font-extrabold tracking-tight text-[#0F172A] sm:text-4xl">
             Почему при неудачных попытках вернуть законный процент большинство людей сдаются — а наши клиенты получают деньги
           </h2>
         </div>
@@ -293,18 +293,18 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6">
             {[
               { icon: FileWarning, title: "Шаблонный отказ", text: "Банк рассчитывает, что после отписки вы сдадитесь. Это только начало." },
               { icon: Repeat, title: "Повторное обращение", text: "Готовим апелляцию с правовым обоснованием и расчётом суммы." },
               { icon: Gavel, title: "Досудебная претензия", text: "Юридически грамотные требования по 353-ФЗ, которые нельзя проигнорировать." },
               { icon: Landmark, title: "Жалоба финуполномоченному", text: "Подключаем финансового уполномоченного, когда банк упорствует." },
             ].map(({ icon: Icon, title, text }, idx) => (
-              <div key={idx} className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all h-full flex flex-col">
+              <div key={idx} className="bg-white rounded-2xl p-6 sm:p-7 border border-slate-100 shadow-sm hover:shadow-md transition-all h-full flex flex-col">
                 <div className="bg-blue-50 text-primary w-10 h-10 rounded-xl flex items-center justify-center mb-3">
                   <Icon className="w-5 h-5" />
                 </div>
-                <h3 className="font-bold text-slate-900 mb-1.5 text-sm">{title}</h3>
+                <h3 className="font-bold text-[#0F172A] mb-1.5 text-sm">{title}</h3>
                 <p className="text-xs text-slate-600 leading-relaxed">{text}</p>
               </div>
             ))}
@@ -330,9 +330,9 @@ export default function HomePage() {
       </section>
 
       {/* Cases Section */}
-      <section id="cases" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+      <section id="cases" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
         <div className="text-center max-w-3xl mx-auto mb-12">
-          <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+          <h2 className="text-3xl font-extrabold tracking-tight text-[#0F172A] sm:text-4xl">
             Реальные возвраты клиентов
           </h2>
           <p className="mt-4 text-lg text-slate-600">
@@ -340,13 +340,13 @@ export default function HomePage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
           {CASES.map((item) => (
             <button
               key={item.slug}
               type="button"
               onClick={() => setActiveCase(item)}
-              className="text-left bg-white rounded-3xl p-6 border border-blue-100/60 shadow-sm hover:shadow-md transition-all flex flex-col h-full"
+              className="text-left bg-white rounded-3xl p-6 sm:p-7 border border-blue-100/60 shadow-sm hover:shadow-md transition-all flex flex-col h-full"
             >
               <div className="flex justify-between items-start mb-6">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-400">{item.bank}</span>
@@ -370,9 +370,9 @@ export default function HomePage() {
       <CaseModal item={activeCase} onClose={() => setActiveCase(null)} />
 
       {/* FAQ Section */}
-      <section id="faq" className="max-w-3xl mx-auto px-4 sm:px-6 py-12 lg:py-16">
+      <section id="faq" className="max-w-3xl mx-auto px-4 sm:px-6 py-14 sm:py-20">
         <div className="text-center mb-12">
-          <h2 className="text-3xl font-extrabold tracking-tight text-slate-900">
+          <h2 className="text-3xl font-extrabold tracking-tight text-[#0F172A]">
             Частые вопросы
           </h2>
         </div>

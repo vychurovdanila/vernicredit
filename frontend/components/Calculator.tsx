@@ -230,7 +230,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
     <div
       id="audit-widget"
       ref={rootRef}
-      className="bg-white rounded-2xl sm:rounded-3xl shadow-[0_20px_50px_rgba(29,78,216,0.08)] border border-blue-100/80 p-4 sm:p-6 lg:p-7">
+      className="h-full flex flex-col justify-between bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-[0_20px_50px_rgba(15,23,42,0.08)] p-5 sm:p-7">
       {/* Progress header */}
       <div className="flex items-center justify-between mb-3 sm:mb-4">
         <span className="bg-blue-50 text-primary text-xs font-semibold px-3 py-1 rounded-full">
@@ -273,6 +273,8 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
               По фото договора
             </button>
           </div>
+
+          <div className="flex-1 flex flex-col justify-between space-y-4 sm:space-y-5">
 
           {mode === "params" ? (
             <>
@@ -416,7 +418,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
             </>
           ) : (
 
-            <div className="mb-6">
+            <div className="mb-6 flex-1 flex flex-col">
               {/* Spacious dropzone for contract pages (1..n files) */}
               <div
                 onClick={() => fileInputRef.current?.click()}
@@ -425,7 +427,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                   e.preventDefault();
                   addFiles(e.dataTransfer.files);
                 }}
-                className="min-h-[250px] w-full flex flex-col items-center justify-center border-2 border-dashed border-blue-200 rounded-2xl bg-blue-50/40 hover:bg-blue-50 transition-all px-6 py-8 text-center cursor-pointer"
+                className="flex-1 min-h-[260px] lg:min-h-[320px] flex flex-col items-center justify-center border-2 border-dashed border-blue-200 rounded-2xl bg-blue-50/40 hover:bg-blue-50 transition-all px-6 py-8 text-center cursor-pointer"
               >
                 <div className="bg-white text-primary w-14 h-14 rounded-full flex items-center justify-center mb-3 shadow-sm">
                   <Upload className="w-7 h-7" />
@@ -561,6 +563,8 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
           )}
 
 
+          </div>
+
           {/* CTA: parameters mode calculates instantly, photo mode validates the scan */}
           {mode === "params" ? (
             <button
@@ -671,7 +675,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
             Назад к результату
           </button>
 
-          <h3 className="text-lg font-bold text-slate-900 leading-snug mb-5">
+          <h3 className="text-lg font-bold text-[#0F172A] leading-snug mb-5">
             Где вам удобнее получить полный отчёт, точный расчёт и связь с менеджером?
           </h3>
 

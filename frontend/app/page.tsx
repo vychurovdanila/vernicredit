@@ -82,7 +82,7 @@ export default function HomePage() {
       </header>
 
       {/* Hero Section */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-20">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
           <div className="lg:col-span-7 space-y-8">
             <div className="inline-flex items-center gap-2 bg-blue-50 border border-blue-100 rounded-full px-4 py-1.5 text-xs font-semibold text-primary">
@@ -101,16 +101,22 @@ export default function HomePage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5">
                 <div className="text-primary font-bold text-lg mb-1">Работаем по 353-ФЗ</div>
-                <div className="text-xs text-slate-500">Официальное досудебное взыскание услуг</div>
+                <div className="text-sm text-slate-600 leading-relaxed">Официальное досудебное взыскание услуг</div>
               </div>
               <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5">
                 <div className="text-primary font-bold text-lg mb-1">Контроль каждого шага</div>
-                <div className="text-xs text-slate-500">Вы сами управляете процессом отправки писем</div>
+                <div className="text-sm text-slate-600 leading-relaxed">Вы сами управляете процессом отправки писем</div>
               </div>
               <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5">
                 <div className="text-primary font-bold text-lg mb-1">Постоплата 0 ₽</div>
-                <div className="text-xs text-slate-500">Комиссия только за результат</div>
+                <div className="text-sm text-slate-600 leading-relaxed">Комиссия только за результат</div>
               </div>
+            </div>
+
+            {/* Compact social proof plate to balance the column height with the audit card */}
+            <div className="flex items-center gap-2.5 bg-blue-50/60 border border-blue-100 rounded-2xl px-4 py-3 text-sm text-slate-700">
+              <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
+              <span className="font-medium">Средний возврат клиентов — 164 000 ₽ • Срок от 10 дней</span>
             </div>
           </div>
 
@@ -121,7 +127,7 @@ export default function HomePage() {
       </section>
 
       {/* Refund Categories Section */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
         <div className="text-center max-w-3xl mx-auto mb-10">
           <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
             Какие переплаты мы возвращаем
@@ -137,7 +143,7 @@ export default function HomePage() {
                 <Icon className="w-5 h-5" />
               </div>
               <h3 className="text-base font-bold text-slate-900 mb-2">{title}</h3>
-              <p className="text-sm text-slate-500 leading-relaxed">{text}</p>
+              <p className="text-sm text-slate-600 leading-relaxed">{text}</p>
             </div>
           ))}
         </div>
@@ -145,8 +151,8 @@ export default function HomePage() {
 
 
       {/* Steps Section */}
-      <section id="how-it-works" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 border-t border-slate-200/50">
-        <div className="text-center max-w-3xl mx-auto mb-16">
+      <section id="how-it-works" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 border-t border-slate-200/50">
+        <div className="text-center max-w-3xl mx-auto mb-12">
           <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
             Сделаем всё по шагам
           </h2>
@@ -166,7 +172,7 @@ export default function HomePage() {
               <div>
                 <span className="text-sm font-extrabold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-xl">{item.step}</span>
                 <h3 className="text-lg font-bold text-slate-900 mt-6 mb-2">{item.title}</h3>
-                <p className="text-sm text-slate-500 leading-relaxed">{item.text}</p>
+                <p className="text-sm text-slate-600 leading-relaxed">{item.text}</p>
               </div>
             </div>
           ))}
@@ -187,8 +193,8 @@ export default function HomePage() {
       </section>
 
       {/* Cases Section */}
-      <section id="cases" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
-        <div className="text-center max-w-3xl mx-auto mb-16">
+      <section id="cases" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+        <div className="text-center max-w-3xl mx-auto mb-12">
           <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
             Реальные возвраты клиентов
           </h2>
@@ -209,14 +215,14 @@ export default function HomePage() {
                 <span className="bg-blue-50 text-primary text-xs font-extrabold px-3 py-1 rounded-full">{item.money}</span>
               </div>
               <p className="text-slate-600 text-sm mb-4 leading-relaxed">{item.desc}</p>
-              <div className="text-xs font-bold text-slate-500">Срок возврата: {item.days}</div>
+              <div className="text-xs font-bold text-slate-600">Срок возврата: {item.days}</div>
             </div>
           ))}
         </div>
       </section>
 
       {/* FAQ Section */}
-      <section id="faq" className="max-w-3xl mx-auto px-4 sm:px-6 py-16 md:py-24">
+      <section id="faq" className="max-w-3xl mx-auto px-4 sm:px-6 py-12 lg:py-16">
         <div className="text-center mb-12">
           <h2 className="text-3xl font-extrabold tracking-tight text-slate-900">
             Частые вопросы
@@ -245,7 +251,7 @@ export default function HomePage() {
                   />
                 </button>
                 {isOpen && (
-                  <p className="text-sm text-slate-500 leading-relaxed px-6 pb-6">{item.a}</p>
+                  <p className="text-sm text-slate-600 leading-relaxed px-6 pb-6">{item.a}</p>
                 )}
               </div>
             );

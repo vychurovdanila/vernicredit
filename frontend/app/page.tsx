@@ -18,6 +18,7 @@ import {
   Gavel,
   Landmark,
   Clock,
+  X,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -107,6 +108,8 @@ export default function HomePage() {
   const [tickerIndex, setTickerIndex] = useState<number>(0);
   // Keeps the previous scroll position without triggering re-renders.
   const lastScrollY = useRef<number>(0);
+  // Currently opened legal reference modal in the footer ("353" or "152").
+  const [activeLawModal, setActiveLawModal] = useState<"353" | "152" | null>(null);
 
   // Smart header: hide while scrolling down, reveal while scrolling up.
   useEffect(() => {
@@ -175,7 +178,7 @@ export default function HomePage() {
               353-ФЗ • Действующие и закрытые кредиты до 3 лет
             </div>
 
-            <h1 className="text-[26px] leading-[1.2] sm:text-4xl lg:text-[42px] lg:leading-[1.15] font-extrabold tracking-tight text-[#0F172A]">
+            <h1 className="text-[26px] leading-[1.2] sm:text-4xl lg:text-[42px] lg:leading-[1.15] font-extrabold tracking-tight text-[rgb(6,25,69)]">
               Верните до 450 000 ₽ за навязанные страховки и допуслуги по кредиту
             </h1>
 
@@ -185,15 +188,15 @@ export default function HomePage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
-                <div className="text-[#0F172A] font-bold text-lg mb-1">Работаем по 353-ФЗ</div>
+                <div className="text-[rgb(6,25,69)] font-bold text-lg mb-1">Работаем по 353-ФЗ</div>
                 <div className="text-sm text-slate-600 leading-relaxed">Официальное досудебное взыскание услуг</div>
               </div>
               <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
-                <div className="text-[#0F172A] font-bold text-lg mb-1">Контроль каждого шага</div>
+                <div className="text-[rgb(6,25,69)] font-bold text-lg mb-1">Контроль каждого шага</div>
                 <div className="text-sm text-slate-600 leading-relaxed">Вы сами управляете процессом отправки писем</div>
               </div>
               <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
-                <div className="text-[#0F172A] font-bold text-lg mb-1">Постоплата 0 ₽</div>
+                <div className="text-[rgb(6,25,69)] font-bold text-lg mb-1">Постоплата 0 ₽</div>
                 <div className="text-sm text-slate-600 leading-relaxed">Комиссия только за результат</div>
               </div>
             </div>
@@ -205,7 +208,7 @@ export default function HomePage() {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
                   <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
                 </span>
-                <span className="text-sm font-semibold text-[#0F172A]">
+                <span className="text-sm font-semibold text-[rgb(6,25,69)]">
                   Выплачено клиентам за последние 7 дней: 725 000 ₽
                 </span>
               </div>
@@ -238,7 +241,7 @@ export default function HomePage() {
       {/* Refund Categories Section */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
         <div className="text-center max-w-3xl mx-auto mb-10">
-          <h2 className="text-3xl font-extrabold tracking-tight text-[#0F172A] sm:text-4xl">
+          <h2 className="text-3xl font-extrabold tracking-tight text-[rgb(6,25,69)] sm:text-4xl">
             Какие переплаты мы возвращаем
           </h2>
         </div>
@@ -251,19 +254,19 @@ export default function HomePage() {
               <div className="bg-blue-50 text-primary w-10 h-10 rounded-xl flex items-center justify-center mb-4">
                 <Icon className="w-5 h-5" />
               </div>
-              <h3 className="text-base font-bold text-[#0F172A] mb-2">{title}</h3>
+              <h3 className="text-base font-bold text-[rgb(6,25,69)] mb-2">{title}</h3>
               <p className="text-sm text-slate-600 leading-relaxed">{text}</p>
             </div>
           ))}
         </div>
 
         {/* Accent advantage card: refunds are still possible after bankruptcy / with delays */}
-        <div className="mt-5 sm:mt-6 bg-gradient-to-r from-blue-50 to-indigo-50/70 border border-blue-100 rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center gap-4">
-          <div className="bg-white text-primary w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
+        <div className="mt-5 sm:mt-6 bg-emerald-50/85 border border-emerald-200/90 rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center gap-4">
+          <div className="bg-emerald-100 text-emerald-700 w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
             <Gavel className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-base sm:text-lg font-bold text-[#0F172A] mb-2">
+            <h3 className="text-base sm:text-lg font-bold text-[rgb(6,25,69)] mb-2">
               Работаем даже после банкротства и при просрочках
             </h3>
             <p className="text-sm text-slate-600 leading-relaxed">
@@ -277,7 +280,7 @@ export default function HomePage() {
       {/* Steps Section */}
       <section id="how-it-works" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 border-t border-slate-200/50">
         <div className="text-center max-w-3xl mx-auto mb-12">
-          <h2 className="text-3xl font-extrabold tracking-tight text-[#0F172A] sm:text-4xl">
+          <h2 className="text-3xl font-extrabold tracking-tight text-[rgb(6,25,69)] sm:text-4xl">
             Сделаем всё по шагам
           </h2>
           <p className="mt-4 text-lg text-slate-600">
@@ -289,13 +292,13 @@ export default function HomePage() {
           {[
             { step: "01", title: "Экспресс-аудит на сайте", text: "Укажите параметры кредита или загрузите фото договора, чтобы сразу оценить потенциал возврата." },
             { step: "02", title: "Анализ договора и чат с менеджером", text: "Перейдите в Личный кабинет или Telegram: загрузите страницы договора, а эксперт проверит условия и даст точный расчёт." },
-            { step: "03", title: "Разработка стратегии и поэтапное формирование документов", text: "Наши юристы выстраивают индивидуальную тактику под ваш банк и поэтапно готовят выверенные документы на каждый ответ кредитора." },
+            { step: "03", title: "Стратегия и формирование документов", text: "Наши юристы выстраивают индивидуальную тактику под ваш банк и поэтапно готовят выверенные документы на каждый ответ кредитора." },
             { step: "04", title: "Законное решение и деньги на карте", text: "Доводим переписку до официального решения, после чего банк переводит средства на ваши реквизиты." }
           ].map((item, idx) => (
             <div key={idx} className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-100 shadow-sm flex flex-col justify-between hover:shadow-md transition-all h-full">
               <div>
                 <span className="text-sm font-extrabold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-xl">{item.step}</span>
-                <h3 className="text-lg font-bold text-[#0F172A] mt-6 mb-2">{item.title}</h3>
+                <h3 className="text-lg font-bold text-[rgb(6,25,69)] mt-6 mb-2">{item.title}</h3>
                 <p className="text-sm text-slate-600 leading-relaxed">{item.text}</p>
               </div>
             </div>
@@ -306,22 +309,28 @@ export default function HomePage() {
       {/* Persistence Section */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
         <div className="text-center max-w-3xl mx-auto mb-12">
-          <h2 className="text-3xl font-extrabold tracking-tight text-[#0F172A] sm:text-4xl">
+          <h2 className="text-3xl font-extrabold tracking-tight text-[rgb(6,25,69)] sm:text-4xl">
             Почему при неудачных попытках вернуть законный процент большинство людей сдаются — а наши клиенты получают деньги
           </h2>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-7 space-y-5">
+          <div className="lg:col-span-7 space-y-5 mt-5">
             <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
               Более 80% самостоятельных попыток вернуть средства заканчиваются отказом, потому что банки и страховые используют штат профильных юристов и сложные формулировки договоров.
             </p>
             <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
               Решают не общие советы из интернета, а узкопрофильный опыт, знание практики по 353-ФЗ и точные юридические формулировки. Именно на этом этапе большинство заёмщиков сдаётся — и теряет деньги, которые могло вернуть.
             </p>
-            <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
-              В нашей команде работают специализированные юристы по работе с банками и страховыми, которые ведут дело на каждом этапе до реального зачисления средств.
-            </p>
+            {/* Emerald trust plate: dedicated in-house legal team */}
+            <div className="rounded-2xl bg-emerald-50/85 border border-emerald-200 p-4 sm:p-5 text-slate-800 font-medium">
+              <p className="flex items-start gap-3 text-base sm:text-lg leading-relaxed">
+                <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                <span>
+                  В нашей команде работают специализированные юристы по работе с банками и страховыми, которые ведут дело на каждом этапе до реального зачисления средств.
+                </span>
+              </p>
+            </div>
           </div>
 
           <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6">
@@ -335,7 +344,7 @@ export default function HomePage() {
                 <div className="bg-blue-50 text-primary w-10 h-10 rounded-xl flex items-center justify-center mb-3">
                   <Icon className="w-5 h-5" />
                 </div>
-                <h3 className="font-bold text-[#0F172A] mb-1.5 text-sm">{title}</h3>
+                <h3 className="font-bold text-[rgb(6,25,69)] mb-1.5 text-sm">{title}</h3>
                 <p className="text-xs text-slate-600 leading-relaxed">{text}</p>
               </div>
             ))}
@@ -363,7 +372,7 @@ export default function HomePage() {
       {/* Cases Section */}
       <section id="cases" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
         <div className="text-center max-w-3xl mx-auto mb-12">
-          <h2 className="text-3xl font-extrabold tracking-tight text-[#0F172A] sm:text-4xl">
+          <h2 className="text-3xl font-extrabold tracking-tight text-[rgb(6,25,69)] sm:text-4xl">
             Реальные возвраты клиентов
           </h2>
           <p className="mt-4 text-lg text-slate-600">
@@ -403,7 +412,7 @@ export default function HomePage() {
       {/* FAQ Section */}
       <section id="faq" className="max-w-3xl mx-auto px-4 sm:px-6 py-14 sm:py-20">
         <div className="text-center mb-12">
-          <h2 className="text-3xl font-extrabold tracking-tight text-[#0F172A]">
+          <h2 className="text-3xl font-extrabold tracking-tight text-[rgb(6,25,69)]">
             Частые вопросы
           </h2>
         </div>
@@ -459,7 +468,7 @@ export default function HomePage() {
       </main>
 
       {/* Footer */}
-      <footer className="bg-slate-900 text-slate-300 border-t border-slate-800">
+      <footer className="bg-[rgb(5,20,55)] text-slate-300 border-t border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-8">
             {/* Column 1: brand */}
@@ -474,14 +483,22 @@ export default function HomePage() {
                 Сервис юридической и информационно-аналитической помощи по возврату навязанных страховок и дополнительных услуг по кредитам.
               </p>
               <div className="flex flex-wrap gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 bg-slate-800 border border-slate-700 rounded-full px-3 py-1">
+                <button
+                  type="button"
+                  onClick={() => setActiveLawModal("353")}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 bg-slate-800 border border-slate-700 rounded-full px-3 py-1 cursor-pointer hover:border-blue-400 hover:bg-white/10 transition"
+                >
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                   353-ФЗ
-                </span>
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 bg-slate-800 border border-slate-700 rounded-full px-3 py-1">
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveLawModal("152")}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 bg-slate-800 border border-slate-700 rounded-full px-3 py-1 cursor-pointer hover:border-blue-400 hover:bg-white/10 transition"
+                >
                   <FileLock2 className="w-3.5 h-3.5 text-emerald-400" />
                   152-ФЗ
-                </span>
+                </button>
               </div>
             </div>
 
@@ -556,6 +573,100 @@ export default function HomePage() {
           </div>
         </div>
       </footer>
+
+      {/* Legal reference modal (353-FZ / 152-FZ excerpts) */}
+      {activeLawModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+          onClick={() => setActiveLawModal(null)}
+        >
+          <div
+            className="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 max-h-[85vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4 p-5 sm:p-6 border-b border-slate-100">
+              <div className="flex items-start gap-3">
+                <span className="bg-emerald-100 text-emerald-700 w-9 h-9 rounded-xl flex items-center justify-center shrink-0">
+                  {activeLawModal === "353" ? (
+                    <ShieldCheck className="w-5 h-5" />
+                  ) : (
+                    <FileLock2 className="w-5 h-5" />
+                  )}
+                </span>
+                <h3 className="text-base sm:text-lg font-bold text-[rgb(6,25,69)] leading-snug">
+                  {activeLawModal === "353"
+                    ? "Федеральный закон № 353-ФЗ «О потребительском кредите (займе)»"
+                    : "Федеральный закон № 152-ФЗ «О персональных данных»"}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveLawModal(null)}
+                aria-label="Закрыть"
+                className="text-slate-400 hover:text-slate-700 transition shrink-0"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-5 sm:p-6 space-y-4 text-sm text-slate-600 leading-relaxed">
+              {activeLawModal === "353" ? (
+                <>
+                  <p>
+                    <span className="font-semibold text-slate-800">Ст. 7</span> — запрещено
+                    обусловливать выдачу потребительского кредита (займа) обязательным
+                    приобретением платных дополнительных услуг (страхование, сервисные
+                    карты, юридические сертификаты). Заёмщик вправе отказаться от таких
+                    услуг и потребовать возврата уплаченных средств.
+                  </p>
+                  <p>
+                    <span className="font-semibold text-slate-800">Ст. 7, ч. 2.7</span> —
+                    в течение 30 календарных дней с даты заключения договора
+                    («период охлаждения») заёмщик вправе отказаться от навязанной
+                    страховки и допуслуг с возвратом 100% уплаченной суммы.
+                  </p>
+                  <p>
+                    <span className="font-semibold text-slate-800">Ст. 11</span> — при
+                    досрочном погашении кредита заёмщик вправе вернуть часть страховой
+                    премии пропорционально неиспользованному сроку страхования.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p>
+                    <span className="font-semibold text-slate-800">Ст. 6</span> — обработка
+                    персональных данных допускается исключительно с согласия субъекта и
+                    только в целях, для которых они предоставлены, — в нашем случае для
+                    проведения аудита кредитного договора.
+                  </p>
+                  <p>
+                    <span className="font-semibold text-slate-800">Ст. 9</span> — согласие
+                    на обработку персональных данных должно быть конкретным,
+                    информированным и сознательным; субъект вправе отозвать его в любой
+                    момент.
+                  </p>
+                  <p>
+                    <span className="font-semibold text-slate-800">Ст. 19</span> — оператор
+                    обязан применять правовые, организационные и технические меры защиты
+                    при передаче и хранении документов; передача персональных данных
+                    третьим лицам без законных оснований запрещена.
+                  </p>
+                </>
+              )}
+            </div>
+
+            <div className="p-5 sm:p-6 pt-0">
+              <button
+                type="button"
+                onClick={() => setActiveLawModal(null)}
+                className="w-full bg-[rgb(6,25,69)] hover:bg-[rgb(6,25,69)]/90 text-white font-semibold rounded-xl py-3 px-6 transition-all duration-200"
+              >
+                Понятно
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

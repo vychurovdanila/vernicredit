@@ -232,14 +232,6 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
       id="audit-widget"
       ref={rootRef}
       className="h-full flex flex-col bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-[0_20px_50px_rgba(15,23,42,0.08)] p-5 sm:p-7">
-      {/* Local keyframes for the animated credit-badge slide-up transition */}
-      <style>{`
-        @keyframes badgeSlideUp {
-          0% { opacity: 0; transform: translateY(100%); }
-          100% { opacity: 1; transform: translateY(0); }
-        }
-        .animate-badge-slide-up { animation: badgeSlideUp 0.28s ease-out; }
-      `}</style>
       {/* Progress header */}
       <div className="flex items-center justify-between mb-3 sm:mb-4">
         <span className="bg-blue-50 text-primary text-xs font-semibold px-3 py-1 rounded-full">
@@ -261,7 +253,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
         <>
           {/* Card header: title on the left, animated credit/type badge on the top right */}
           <div className="flex items-center justify-between gap-3 mb-4">
-            <h2 className="text-sm sm:text-base font-bold text-slate-900">
+            <h2 className="text-sm sm:text-base font-bold text-[rgb(6,25,69)]">
               Экспресс-аудит переплат
             </h2>
             {/* Animated indicator badge: slides up on every credit-type / mode change.
@@ -458,7 +450,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                   onChange={(e) => setClosed(e.target.checked)}
                 />
                 <span className="text-xs leading-relaxed text-slate-600">
-                  Кредит уже закрыт (не более 3 лет после закрытия) — проверим архивный договор
+                  Кредит уже закрыт (не более 3 лет после закрытия)
                 </span>
               </label>
             </>
@@ -724,7 +716,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
             Назад к результату
           </button>
 
-          <h3 className="text-lg font-bold text-[#0F172A] leading-snug mb-5">
+          <h3 className="text-lg font-bold text-[rgb(6,25,69)] leading-snug mb-5">
             Где вам удобнее получить полный отчёт, точный расчёт и связь с менеджером?
           </h3>
 

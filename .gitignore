@@ -19,3 +19,6 @@ desktop.ini
 
 # Temporary helper scripts (AI-generated)
 _gen*.py
+
+# Local chat / AI conversation log (never publish)
+chat.md

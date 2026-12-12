@@ -175,9 +175,25 @@ export default function HomePage() {
       <section className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-16">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
           <div className="lg:col-span-7 flex flex-col justify-between gap-8 px-1.5 sm:px-0">
-            <div className="inline-flex items-center w-fit max-w-full gap-2 bg-blue-50 border border-blue-100 rounded-full px-4 py-1.5 text-xs font-semibold text-primary">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              353-ФЗ • Действующие и закрытые кредиты до 3 лет
+            <div className="flex flex-wrap items-center gap-2.5">
+              {/* Clickable law badge opening the 353-FZ reference modal */}
+              <button
+                type="button"
+                onClick={() => setActiveLawModal("353")}
+                className="inline-flex items-center gap-1.5 bg-blue-50 border border-blue-100 rounded-full px-3.5 py-1.5 text-xs font-semibold text-primary cursor-pointer hover:bg-blue-100/80 hover:border-blue-300 transition"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                353-ФЗ • Действующие и закрытые кредиты до 3 лет
+              </button>
+              {/* Clickable law badge opening the 152-FZ reference modal */}
+              <button
+                type="button"
+                onClick={() => setActiveLawModal("152")}
+                className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50/90 border border-emerald-200/80 px-3.5 py-1.5 text-xs font-semibold text-emerald-800 cursor-pointer hover:bg-emerald-100/80 hover:border-emerald-300 transition"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                Работаем в соответствии с 152-ФЗ
+              </button>
             </div>
 
             <h1 className="text-[26px] leading-[1.2] sm:text-4xl lg:text-[42px] lg:leading-[1.15] font-extrabold tracking-tight text-[rgb(6,25,69)]">

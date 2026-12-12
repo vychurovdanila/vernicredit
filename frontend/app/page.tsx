@@ -310,28 +310,30 @@ export default function HomePage() {
 
       {/* Persistence Section */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
-        <div className="text-center max-w-3xl mx-auto mb-12">
+        <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-12">
           <h2 className="text-3xl font-extrabold tracking-tight text-[rgb(6,25,69)] sm:text-4xl">
             Почему при неудачных попытках вернуть законный процент большинство людей сдаются — а наши клиенты получают деньги
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-7 space-y-5 mt-5">
-            <div className="flex items-start gap-3.5 rounded-2xl bg-white/70 border border-slate-200/80 p-4 sm:p-5 text-slate-600 text-sm sm:text-[15px] leading-relaxed">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          <div className="lg:col-span-7 flex flex-col justify-center space-y-4">
+            {/* Neutral white card with a thin light-grey border */}
+            <div className="flex items-start gap-3.5 rounded-2xl bg-white/90 border border-slate-200/80 p-4 sm:p-5 text-slate-600 text-sm sm:text-[15px] leading-[1.6]">
               <AlertCircle className="w-5 h-5 text-slate-400 shrink-0 mt-0.5" />
               <span>
                 Более 80% самостоятельных попыток вернуть средства заканчиваются отказом, потому что банки и страховые используют штат профильных юристов и сложные формулировки договоров.
               </span>
             </div>
-            <div className="flex items-start gap-3.5 rounded-2xl bg-white/70 border border-slate-200/80 p-4 sm:p-5 text-slate-600 text-sm sm:text-[15px] leading-relaxed">
+            {/* Neutral white card with a thin light-grey border */}
+            <div className="flex items-start gap-3.5 rounded-2xl bg-white/90 border border-slate-200/80 p-4 sm:p-5 text-slate-600 text-sm sm:text-[15px] leading-[1.6]">
               <Scale className="w-5 h-5 text-primary shrink-0 mt-0.5" />
               <span>
                 Решают не общие советы из интернета, а узкопрофильный опыт, знание практики по 353-ФЗ и точные юридические формулировки. Именно на этом этапе большинство заёмщиков сдаётся — и теряет деньги, которые могло вернуть.
               </span>
             </div>
-            {/* Emerald trust plate: dedicated in-house legal team */}
-            <div className="flex items-start gap-3.5 rounded-2xl bg-emerald-50/85 border border-emerald-200 p-4 sm:p-5 text-slate-800 font-medium text-sm sm:text-[15px] leading-relaxed">
+            {/* Soft emerald card highlighting the dedicated in-house legal team */}
+            <div className="flex items-start gap-3.5 rounded-2xl bg-emerald-50/75 border border-emerald-200/90 p-4 sm:p-5 text-slate-800 font-medium text-sm sm:text-[15px] leading-[1.6]">
               <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
               <span>
                 В нашей команде работают специализированные юристы по работе с банками и страховыми, которые ведут дело на каждом этапе до реального зачисления средств.
@@ -339,21 +341,31 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6">
-            {[
-              { icon: FileWarning, title: "Шаблонный отказ", text: "Банк рассчитывает, что после отписки вы сдадитесь. Это только начало." },
-              { icon: Repeat, title: "Повторное обращение", text: "Готовим апелляцию с правовым обоснованием и расчётом суммы." },
-              { icon: Gavel, title: "Досудебная претензия", text: "Юридически грамотные требования по 353-ФЗ, которые нельзя проигнорировать." },
-              { icon: Landmark, title: "Жалоба финуполномоченному", text: "Подключаем финансового уполномоченного, когда банк упорствует." },
-            ].map(({ icon: Icon, title, text }, idx) => (
-              <div key={idx} className="bg-white rounded-2xl p-6 sm:p-7 border border-slate-100 shadow-sm hover:shadow-md transition-all h-full flex flex-col">
-                <div className="bg-blue-50 text-primary w-10 h-10 rounded-xl flex items-center justify-center mb-3">
-                  <Icon className="w-5 h-5" />
+          <div className="lg:col-span-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {[
+                { icon: FileWarning, title: "Шаблонный отказ", text: "Банк рассчитывает, что после отписки вы сдадитесь. Это только начало." },
+                { icon: Repeat, title: "Повторное обращение", text: "Готовим апелляцию с правовым обоснованием и расчётом суммы." },
+                { icon: Gavel, title: "Досудебная претензия", text: "Юридически грамотные требования по 353-ФЗ, которые нельзя проигнорировать." },
+                { icon: Landmark, title: "Жалоба финуполномоченному", text: "Подключаем финансового уполномоченного, когда банк упорствует." },
+              ].map(({ icon: Icon, title, text }, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-2xl bg-white/85 border border-white p-5 shadow-[0_4px_20px_rgba(15,23,42,0.03)] flex flex-col justify-start"
+                >
+                  {/* First card uses a rose document icon, the rest use the blue primary accent */}
+                  <div
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center mb-3.5 ${
+                      idx === 0 ? "bg-rose-50 text-rose-500" : "bg-blue-50 text-primary"
+                    }`}
+                  >
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <h3 className="text-sm font-bold text-[rgb(6,25,69)] mb-1.5">{title}</h3>
+                  <p className="text-xs leading-relaxed text-slate-500">{text}</p>
                 </div>
-                <h3 className="font-bold text-[rgb(6,25,69)] mb-1.5 text-sm">{title}</h3>
-                <p className="text-xs text-slate-600 leading-relaxed">{text}</p>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
       </section>

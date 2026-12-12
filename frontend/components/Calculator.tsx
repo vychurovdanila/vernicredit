@@ -640,7 +640,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
               </button>
             )}
 
-            <p className="text-[10.5px] sm:text-xs text-center text-slate-500 leading-none tracking-tight whitespace-nowrap">
+            <p className="mt-[10px] text-[10.5px] sm:text-xs text-center text-[rgb(29,78,216)] leading-none tracking-tight whitespace-nowrap">
               Бесплатный аудит • Постоплата 0 ₽ до зачисления денег на карту
             </p>
           </div>

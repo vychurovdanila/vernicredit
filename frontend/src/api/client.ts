@@ -129,6 +129,23 @@ export async function getMe(): Promise<User> {
   return data;
 }
 
+// Extracts a human-readable message from an API error.
+// FastAPI returns validation/auth errors as { detail: string | { msg }[] }.
+export function getApiErrorMessage(err: unknown, fallback: string): string {
+  const detail = (err as { response?: { data?: { detail?: unknown } } })?.response
+    ?.data?.detail;
+  if (typeof detail === "string" && detail.trim().length > 0) {
+    return detail;
+  }
+  if (Array.isArray(detail) && detail.length > 0) {
+    const first = detail[0] as { msg?: unknown };
+    if (typeof first?.msg === "string" && first.msg.length > 0) {
+      return first.msg;
+    }
+  }
+  return fallback;
+}
+
 // ---- Applications API ----
 
 export async function createApplication(

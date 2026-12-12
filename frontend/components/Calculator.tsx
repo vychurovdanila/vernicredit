@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
+import { createApplication, getToken } from "@/src/api/client";
 import {
   Car,
   Wallet,
@@ -209,6 +210,25 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
       return;
     }
     cameraInputRef.current?.click();
+  };
+
+  // Continue past the results step. Logged-in users skip the channel step:
+  // their application is created straight away so it opens in their cabinet.
+  const handleContinue = async () => {
+    if (getToken()) {
+      try {
+        await createApplication({
+          credit_type: creditType,
+          bank,
+          loan_amount: amount,
+        });
+      } catch {
+        // If creation fails we still land in the cabinet, which can retry.
+      }
+      router.push("/lk");
+      return;
+    }
+    setStep(3);
   };
 
   // Navigate to the personal cabinet with the audit context in the query string.
@@ -695,7 +715,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
 
           <button
             type="button"
-            onClick={() => setStep(3)}
+            onClick={handleContinue}
             className="w-full bg-primary hover:bg-primary-dark text-white font-semibold rounded-xl py-3.5 px-6 shadow-lg shadow-blue-600/20 transition-all duration-200"
           >
             Получить полный отчёт и порядок действий

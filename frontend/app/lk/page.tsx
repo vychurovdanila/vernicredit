@@ -15,6 +15,7 @@ import {
   Send,
   Check,
   Home,
+  Plus,
 } from "lucide-react";
 import {
   registerUser,
@@ -217,6 +218,9 @@ function CabinetContent({
   const [booting, setBooting] = useState<boolean>(true);
   const [busy, setBusy] = useState<boolean>(false);
   const [error, setError] = useState<string>("");
+  // Toggles the in-cabinet creation form. Opens automatically when there is no
+  // application yet so the client can start right away without leaving /lk.
+  const [mode, setMode] = useState<"dashboard" | "create">("dashboard");
   // Guards against creating the application more than once on login.
   const autoCreatedRef = useRef<boolean>(false);
 
@@ -295,6 +299,18 @@ function CabinetContent({
     [],
   );
 
+  // Keep the creation form open whenever the user has no applications yet.
+  useEffect(() => {
+    if (!booting && user && applications.length === 0) {
+      setMode("create");
+    }
+  }, [booting, user, applications.length]);
+
+  const handleCreated = useCallback((created: Application) => {
+    setApplications([created]);
+    setMode("dashboard");
+  }, []);
+
   if (booting) {
     return (
       <div className="flex-1 flex items-center justify-center py-24">
@@ -317,11 +333,26 @@ function CabinetContent({
 
   return (
     <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
-      <div className="mb-6">
-        <h1 className={`text-2xl sm:text-3xl ${HEADING}`}>
-          Личный кабинет{user.full_name ? `, ${user.full_name}` : ""}
-        </h1>
-        <p className="text-slate-500 mt-1 text-sm">{user.email}</p>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className={`text-2xl sm:text-3xl ${HEADING}`}>
+            Личный кабинет{user.full_name ? `, ${user.full_name}` : ""}
+          </h1>
+          <p className="text-slate-500 mt-1 text-sm">{user.email}</p>
+        </div>
+        {applications.length > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              setError("");
+              setMode("create");
+            }}
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1D4ED8] border border-slate-200 rounded-xl px-4 py-2 hover:bg-blue-50 transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            Новая заявка
+          </button>
+        )}
       </div>
 
       {error && (
@@ -330,8 +361,11 @@ function CabinetContent({
         </div>
       )}
 
-      {applications.length === 0 ? (
-        <EmptyState />
+      {mode === "create" ? (
+        <CreateApplicationCard
+          onCreated={handleCreated}
+          onError={(message) => setError(message)}
+        />
       ) : (
         <Dashboard
           applications={applications}
@@ -598,6 +632,166 @@ function extractErrorMessage(err: unknown): string {
 
 
 // ---- Scenario B: authenticated dashboard ----
+
+// ---- In-cabinet application creation form (no redirect to the home page) ----
+
+const CREATION_BANKS = [
+  "Т-Банк",
+  "Сбербанк",
+  "ВТБ",
+  "Альфа-Банк",
+  "Газпромбанк",
+  "Другой банк",
+];
+
+const CREATION_OPTIONS: {
+  value: CreditType;
+  label: string;
+  minPct: number;
+  maxPct: number;
+  Icon: typeof Home;
+}[] = [
+  { value: "auto", label: "Автокредит", minPct: 8, maxPct: 18, Icon: Home },
+  { value: "consumer", label: "Потребительский", minPct: 6, maxPct: 16, Icon: FileText },
+  { value: "card", label: "Карта", minPct: 6, maxPct: 16, Icon: ShieldCheck },
+];
+
+function CreateApplicationCard({
+  onCreated,
+  onError,
+}: {
+  onCreated: (application: Application) => void;
+  onError: (message: string) => void;
+}) {
+  const [creditType, setCreditType] = useState<CreditType>("auto");
+  const [bank, setBank] = useState<string>(CREATION_BANKS[0]);
+  const [amount, setAmount] = useState<number>(1200000);
+  const [creating, setCreating] = useState<boolean>(false);
+
+  const option =
+    CREATION_OPTIONS.find((o) => o.value === creditType) ?? CREATION_OPTIONS[0];
+  const rangeMin = Math.round((amount * option.minPct) / 100);
+  const rangeMax = Math.round((amount * option.maxPct) / 100);
+  const canSubmit = amount >= 50000 && bank.trim().length > 0;
+
+  const handleCreate = async () => {
+    if (!canSubmit || creating) return;
+    setCreating(true);
+    try {
+      const created = await createApplication({
+        credit_type: creditType,
+        bank,
+        loan_amount: amount,
+      });
+      onCreated(created);
+    } catch (err: unknown) {
+      onError(extractErrorMessage(err));
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  return (
+    <div className={`${CARD} p-5 sm:p-7`}>
+      <div className="flex items-center gap-3 mb-5">
+        <span className="bg-blue-50 w-11 h-11 rounded-xl flex items-center justify-center shrink-0">
+          <Plus className="w-5 h-5 text-[#1D4ED8]" />
+        </span>
+        <div>
+          <h2 className={`text-xl ${HEADING}`}>Создать заявку на возврат</h2>
+          <p className="text-slate-500 text-sm mt-0.5">
+            Выберите кредит, укажите банк и сумму — расчёт появится сразу.
+          </p>
+        </div>
+      </div>
+
+      <p className="text-sm font-medium text-slate-700 mb-2">Тип кредита</p>
+      <div className="grid grid-cols-3 gap-2 mb-5">
+        {CREATION_OPTIONS.map((o) => {
+          const Icon = o.Icon;
+          const active = creditType === o.value;
+          return (
+            <button
+              key={o.value}
+              type="button"
+              onClick={() => setCreditType(o.value)}
+              className={`flex flex-col items-center gap-1.5 py-3 px-2 text-xs font-semibold rounded-xl border transition-all ${
+                active
+                  ? "bg-[#1D4ED8] border-[#1D4ED8] text-white shadow-sm"
+                  : "bg-white border-slate-200 text-slate-600 hover:border-slate-300"
+              }`}
+            >
+              <Icon className="w-5 h-5" />
+              <span className="text-center leading-tight">{o.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="grid sm:grid-cols-2 gap-4 mb-5">
+        <label className="block">
+          <span className="block text-sm font-medium text-slate-700 mb-1.5">Банк</span>
+          <select
+            value={bank}
+            onChange={(e) => setBank(e.target.value)}
+            className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20"
+          >
+            {CREATION_BANKS.map((b) => (
+              <option key={b} value={b}>
+                {b}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block">
+          <span className="block text-sm font-medium text-slate-700 mb-1.5">
+            Сумма кредита
+          </span>
+          <input
+            type="number"
+            min={50000}
+            step={10000}
+            value={amount}
+            onChange={(e) => setAmount(Number(e.target.value) || 0)}
+            className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20"
+          />
+          <span className="block text-xs text-slate-400 mt-1">Минимум 50 000 ₽</span>
+        </label>
+      </div>
+
+      <div className={`${EMERALD_PANEL} rounded-xl p-4 mb-5`}>
+        <p className="text-xs font-medium text-emerald-800/80 mb-1">
+          Предварительная вилка возврата ({option.minPct}–{option.maxPct}%)
+        </p>
+        <p className="text-2xl font-extrabold">
+          {formatMoney(rangeMin)} – {formatMoney(rangeMax)} ₽
+        </p>
+        <p className="text-xs text-emerald-900/70 mt-1">
+          Итоговая сумма зависит от условий банка и результатов аудита договора.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        onClick={handleCreate}
+        disabled={!canSubmit || creating}
+        className={`${PRIMARY_BTN} w-full inline-flex items-center justify-center gap-2`}
+      >
+        {creating ? (
+          <>
+            <Loader2 className="w-4 h-4 animate-spin" />
+            Создаём заявку…
+          </>
+        ) : (
+          <>
+            <Upload className="w-4 h-4" />
+            Создать заявку и перейти к загрузке договора
+          </>
+        )}
+      </button>
+    </div>
+  );
+}
 
 function EmptyState() {
   return (

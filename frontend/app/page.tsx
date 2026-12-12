@@ -21,8 +21,11 @@ import {
   AlertCircle,
   Scale,
   X,
+  Loader2,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { getToken, getMe, clearToken } from "@/src/api/client";
 
 // Rotating payout ticker items shown on the hero teaser card.
 const PAYOUT_TICKER = [
@@ -112,6 +115,40 @@ export default function HomePage() {
   const lastScrollY = useRef<number>(0);
   // Currently opened legal reference modal in the footer ("353" or "152").
   const [activeLawModal, setActiveLawModal] = useState<"353" | "152" | null>(null);
+  // True while an existing token is being probed before the smart redirect.
+  // Keeps the landing page from flashing for authenticated visitors.
+  const [checkingSession, setCheckingSession] = useState<boolean>(false);
+
+  const router = useRouter();
+
+  // Smart redirect: send authenticated visitors straight to their cabinet.
+  useEffect(() => {
+    const token = getToken();
+    if (!token) return;
+    let active = true;
+    setCheckingSession(true);
+    const probe = async () => {
+      try {
+        const me = await getMe();
+        if (!active) return;
+        const roles = me.roles ?? [];
+        const isStaff = roles.includes("admin") || roles.includes("manager");
+        router.replace(isStaff ? "/admin" : "/lk");
+      } catch (err: unknown) {
+        if (!active) return;
+        const status = (err as { response?: { status?: number } })?.response?.status;
+        // Expired / invalid token: drop it and stay on the landing page.
+        if (status === 401) {
+          clearToken();
+        }
+        setCheckingSession(false);
+      }
+    };
+    void probe();
+    return () => {
+      active = false;
+    };
+  }, [router]);
 
   // Smart header: hide while scrolling down, reveal while scrolling up.
   useEffect(() => {
@@ -144,6 +181,16 @@ export default function HomePage() {
 
   return (
     <div className="bg-[#F4F7FB] text-slate-900 min-h-screen font-sans">
+      {/* Session probe overlay: shown briefly to avoid flashing the landing
+          page for a visitor who already has a valid token. */}
+      {checkingSession && (
+        <div className="fixed inset-0 z-50 bg-[#F4F7FB] flex flex-col items-center justify-center gap-3">
+          <Loader2 className="w-8 h-8 animate-spin text-[#1D4ED8]" />
+          <p className="text-sm font-medium text-slate-500">
+            Переходим в ваш кабинет…
+          </p>
+        </div>
+      )}
       {/* Smart header: hides on scroll down, reappears on scroll up */}
       <header
         className={`fixed top-0 left-0 right-0 z-40 bg-white/90 backdrop-blur border-b border-slate-200/60 transition-transform duration-300 ${

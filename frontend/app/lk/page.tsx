@@ -84,9 +84,12 @@ function stageForStatus(status: string): number {
   }
 }
 
-function formatMoney(value: number | null | undefined): string {
-  if (value === null || value === undefined) return "—";
-  return new Intl.NumberFormat("ru-RU").format(Math.round(value));
+// Safely formats any numeric-like value into the ru-RU locale. Guards against
+// null/undefined/NaN coming from the API so formatting never throws during SSR
+// hydration or after a partial payload.
+function formatRub(value: unknown): string {
+  const num = Number(value ?? 0);
+  return Number.isFinite(num) ? num.toLocaleString("ru-RU") : "0";
 }
 
 function formatDate(value: string): string {
@@ -146,27 +149,22 @@ export default function PersonalCabinetPage() {
 }
 
 function CabinetHeader({ authenticated }: { authenticated: boolean }) {
+  const router = useRouter();
   return (
     <header className="bg-white/90 backdrop-blur border-b border-slate-200/80 sticky top-0 z-20">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2">
+        {/* Logo only — no link back to "/", to avoid a redirect loop */}
+        <div className="flex items-center gap-2">
           <ShieldCheck className="w-6 h-6 text-[#1D4ED8]" />
           <span className={`text-lg ${HEADING}`}>Vernicredit</span>
-        </Link>
+        </div>
         <div className="flex items-center gap-2">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-[rgb(6,25,69)] px-3 py-2 rounded-xl hover:bg-slate-100 transition-colors"
-          >
-            <Home className="w-4 h-4" />
-            <span className="hidden sm:inline">На главную</span>
-          </Link>
           {authenticated && (
             <button
               type="button"
               onClick={() => {
                 clearToken();
-                window.location.reload();
+                router.replace("/");
               }}
               className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-[rgb(6,25,69)] px-3 py-2 rounded-xl hover:bg-slate-100 transition-colors"
             >
@@ -223,18 +221,32 @@ function CabinetContent({
   const [mode, setMode] = useState<"dashboard" | "create">("dashboard");
   // Guards against creating the application more than once on login.
   const autoCreatedRef = useRef<boolean>(false);
+  // Ensures the token/localStorage is only read after hydration, preventing
+  // client-side exceptions from server/client markup mismatches.
+  const [mounted, setMounted] = useState<boolean>(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Load the current user and their applications.
+  // Staff accounts (admin/manager) are redirected straight to the CRM.
   const loadProfile = useCallback(async () => {
     const me = await getMe();
+    const roles = me.roles ?? [];
+    if (roles.includes("admin") || roles.includes("manager")) {
+      router.replace("/admin");
+      return { me, list: [] as Application[] };
+    }
     setUser(me);
     const list = await getMyApplications();
     setApplications(list);
     return { me, list };
-  }, []);
+  }, [router]);
 
-  // On mount: if a token exists, restore the session.
+  // On mount: if a token exists, restore the session (only after hydration).
   useEffect(() => {
+    if (!mounted) return;
     let active = true;
     const bootstrap = async () => {
       if (!getToken()) {
@@ -253,7 +265,7 @@ function CabinetContent({
     return () => {
       active = false;
     };
-  }, [loadProfile]);
+  }, [loadProfile, mounted]);
 
   // Notify the header whenever the session state changes.
   useEffect(() => {
@@ -764,7 +776,7 @@ function CreateApplicationCard({
           Предварительная вилка возврата ({option.minPct}–{option.maxPct}%)
         </p>
         <p className="text-2xl font-extrabold">
-          {formatMoney(rangeMin)} – {formatMoney(rangeMax)} ₽
+          {formatRub(rangeMin)} – {formatRub(rangeMax)} ₽
         </p>
         <p className="text-xs text-emerald-900/70 mt-1">
           Итоговая сумма зависит от условий банка и результатов аудита договора.
@@ -890,7 +902,7 @@ function ActiveApplicationCard({ application }: { application: Application }) {
       <div className="grid sm:grid-cols-2 gap-4 mb-5">
         <div className="rounded-xl border border-slate-200/80 p-4">
           <p className="text-xs text-slate-500 mb-1">Сумма кредита</p>
-          <p className={`text-lg ${HEADING}`}>{formatMoney(application.loan_amount)} ₽</p>
+          <p className={`text-lg ${HEADING}`}>{formatRub(application.loan_amount)} ₽</p>
         </div>
         <div className="rounded-xl border border-slate-200/80 p-4">
           <p className="text-xs text-slate-500 mb-1">Дата заявки</p>
@@ -903,7 +915,7 @@ function ActiveApplicationCard({ application }: { application: Application }) {
           Предварительная вилка возврата
         </p>
         <p className="text-2xl font-extrabold">
-          {formatMoney(application.pre_return_min)} – {formatMoney(application.pre_return_max)} ₽
+          {formatRub(application.pre_return_min)} – {formatRub(application.pre_return_max)} ₽
         </p>
         <p className="text-xs text-emerald-900/70 mt-1">
           Итоговая сумма зависит от условий банка и результатов аудита договора.
@@ -973,11 +985,13 @@ function UploadBlock({
   const [dragging, setDragging] = useState<boolean>(false);
   const [uploading, setUploading] = useState<boolean>(false);
   const [localError, setLocalError] = useState<string>("");
-  const [uploaded, setUploaded] = useState<ApplicationDocument[]>(application.documents ?? []);
+  const [uploaded, setUploaded] = useState<ApplicationDocument[]>(
+    Array.isArray(application.documents) ? application.documents : [],
+  );
 
   // Re-sync the visible list when the parent application changes.
   useEffect(() => {
-    setUploaded(application.documents ?? []);
+    setUploaded(Array.isArray(application.documents) ? application.documents : []);
   }, [application.id, application.documents]);
 
   const ALLOWED = [".pdf", ".jpg", ".jpeg", ".png"];

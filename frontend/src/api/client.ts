@@ -54,6 +54,8 @@ export interface User {
   phone?: string | null;
   is_active?: boolean;
   consent_pd?: boolean;
+  // Role codes assigned to the user (e.g. "client", "manager", "admin").
+  roles?: string[];
 }
 
 export interface AuthResponse {

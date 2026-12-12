@@ -198,6 +198,17 @@ export async function uploadApplicationDocument(
   return data;
 }
 
+// Submits the uploaded document package of an application for legal review.
+// The backend moves the application into the "audit" status.
+export async function submitApplicationForReview(
+  applicationId: number,
+): Promise<Application> {
+  const { data } = await apiClient.post<Application>(
+    `/api/applications/${applicationId}/submit`,
+  );
+  return data;
+}
+
 // ---- Admin CRM API ----
 
 // Fetches every application for the manager CRM, optionally filtered by status.

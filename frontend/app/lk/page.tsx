@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Circle,
   Upload,
+  Camera,
   FileText,
   AlertTriangle,
   Send,
@@ -24,6 +25,7 @@ import {
   createApplication,
   getMyApplications,
   uploadApplicationDocument,
+  submitApplicationForReview,
   clearToken,
   getToken,
   getApiErrorMessage,
@@ -370,6 +372,18 @@ function CabinetContent({
     [],
   );
 
+  // Submit the document package of an application for legal review, refresh the
+  // list, and return the updated application.
+  const handleSubmit = useCallback(
+    async (applicationId: number): Promise<Application> => {
+      const updated = await submitApplicationForReview(applicationId);
+      const list = await getMyApplications();
+      setApplications(list);
+      return updated;
+    },
+    [],
+  );
+
   // Keep the creation form open whenever the user has no applications yet.
   useEffect(() => {
     if (!booting && user && applications.length === 0) {
@@ -441,6 +455,7 @@ function CabinetContent({
         <Dashboard
           applications={applications}
           onUpload={handleUpload}
+          onSubmit={handleSubmit}
           onError={(message) => setError(asErrorMessage(message))}
         />
       )}
@@ -885,10 +900,12 @@ function EmptyState() {
 function Dashboard({
   applications,
   onUpload,
+  onSubmit,
   onError,
 }: {
   applications: Application[];
   onUpload: (applicationId: number, file: File) => Promise<ApplicationDocument>;
+  onSubmit: (applicationId: number) => Promise<Application>;
   onError: (message: string) => void;
 }) {
   // Defensive: the parent may momentarily pass a non-array during state churn.
@@ -934,7 +951,12 @@ function Dashboard({
 
         <ActiveApplicationCard application={active} />
         <StageTracker status={active.status} />
-        <UploadBlock application={active} onUpload={onUpload} onError={onError} />
+        <UploadBlock
+          application={active}
+          onUpload={onUpload}
+          onSubmit={onSubmit}
+          onError={onError}
+        />
       </div>
 
       {/* Side column */}
@@ -1041,16 +1063,21 @@ function StageTracker({ status }: { status: string }) {
 function UploadBlock({
   application,
   onUpload,
+  onSubmit,
   onError,
 }: {
   application: Application;
   onUpload: (applicationId: number, file: File) => Promise<ApplicationDocument>;
+  onSubmit: (applicationId: number) => Promise<Application>;
   onError: (message: string) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState<boolean>(false);
   const [uploading, setUploading] = useState<boolean>(false);
   const [localError, setLocalError] = useState<string>("");
+  const [submitting, setSubmitting] = useState<boolean>(false);
+  const [submitted, setSubmitted] = useState<boolean>(false);
   const [uploaded, setUploaded] = useState<ApplicationDocument[]>(
     Array.isArray(application.documents) ? application.documents : [],
   );
@@ -1059,6 +1086,17 @@ function UploadBlock({
   useEffect(() => {
     setUploaded(Array.isArray(application.documents) ? application.documents : []);
   }, [application.id, application.documents]);
+
+  // Reset the submission banner when switching to another application.
+  useEffect(() => {
+    setSubmitted(false);
+  }, [application.id]);
+
+  // A new upload invalidates the previous submission so the package can be
+  // re-sent to the lawyer with the freshly added pages.
+  useEffect(() => {
+    setSubmitted(false);
+  }, [uploaded.length]);
 
   const ALLOWED = [".pdf", ".jpg", ".jpeg", ".png"];
   const MAX_BYTES = 15 * 1024 * 1024;
@@ -1089,6 +1127,22 @@ function UploadBlock({
     } finally {
       setUploading(false);
       if (inputRef.current) inputRef.current.value = "";
+      if (cameraRef.current) cameraRef.current.value = "";
+    }
+  };
+
+  const handleSubmit = async () => {
+    setLocalError("");
+    setSubmitting(true);
+    try {
+      await onSubmit(application.id);
+      setSubmitted(true);
+    } catch (err: unknown) {
+      const message = extractErrorMessage(err);
+      setLocalError(message);
+      onError(message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -1142,6 +1196,25 @@ function UploadBlock({
         )}
       </div>
 
+      {/* Mobile camera capture: opens the rear camera and uploads the shot at once. */}
+      <input
+        ref={cameraRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        onChange={(e) => handleFiles(e.target.files)}
+      />
+      <button
+        type="button"
+        onClick={() => cameraRef.current?.click()}
+        disabled={uploading || submitting}
+        className="sm:hidden mt-3 w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#1D4ED8] text-[#1D4ED8] font-semibold py-3.5 hover:bg-blue-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        <Camera className="w-5 h-5" />
+        Сделать фото страницы
+      </button>
+
       {typeof localError === "string" && localError && (
         <div className="flex items-start gap-2 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-4 py-3 text-sm mt-4">
           <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
@@ -1175,6 +1248,36 @@ function UploadBlock({
             </li>
           ))}
         </ul>
+      )}
+
+      {uploaded.length > 0 && (
+        <div className="mt-5">
+          {submitting ? (
+            <div className="w-full flex items-center justify-center gap-2 bg-[#1D4ED8] text-white font-semibold rounded-xl py-3.5">
+              <Loader2 className="w-5 h-5 animate-spin" />
+              Отправляем пакет документов...
+            </div>
+          ) : submitted ? (
+            <div className="w-full flex items-start gap-2 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl px-4 py-3.5 text-sm font-medium">
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+              <span>
+                Документы переданы юристу • Заявка взята в аудит (ответ в течение 15 минут)
+              </span>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={uploading}
+              className="bg-[#1D4ED8] hover:bg-[#1E40AF] text-white w-full py-3.5 rounded-xl font-semibold inline-flex items-center justify-center gap-2 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Send className="w-5 h-5" />
+              {application.status === "audit"
+                ? "Отправить обновлённый пакет на проверку"
+                : "Отправить документы на проверку юристу"}
+            </button>
+          )}
+        </div>
       )}
     </div>
   );

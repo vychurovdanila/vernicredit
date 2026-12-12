@@ -291,21 +291,21 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
             <button
               type="button"
               onClick={() => setMode("params")}
-              className={`flex items-center justify-center gap-2 py-2.5 text-xs font-semibold rounded-lg transition-all ${
+              className={`flex items-center justify-center gap-2 px-2.5 sm:px-3.5 py-2 text-xs sm:text-[13px] font-semibold leading-tight text-center rounded-lg transition-all ${
                 mode === "params" ? "bg-white text-primary shadow-sm" : "text-slate-600 hover:text-slate-800"
               }`}
             >
-              <Wallet className="w-4 h-4" />
+              <Wallet className="w-4 h-4 shrink-0" />
               По параметрам кредита
             </button>
             <button
               type="button"
               onClick={() => setMode("photo")}
-              className={`flex items-center justify-center gap-2 py-2.5 text-xs font-semibold rounded-lg transition-all ${
+              className={`flex items-center justify-center gap-2 px-2.5 sm:px-3.5 py-2 text-xs sm:text-[13px] font-semibold leading-tight text-center rounded-lg transition-all ${
                 mode === "photo" ? "bg-white text-primary shadow-sm" : "text-slate-600 hover:text-slate-800"
               }`}
             >
-              <FileText className="w-4 h-4" />
+              <FileText className="w-4 h-4 shrink-0" />
               По фото договора
             </button>
           </div>
@@ -385,7 +385,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                 <select
                   value={bank}
                   onChange={(e) => setBank(e.target.value)}
-                  className="w-full h-11 bg-slate-50 border border-slate-200 rounded-xl px-3.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 text-sm"
+                  className="w-full h-11 bg-slate-50 border border-slate-200 rounded-xl pl-3.5 pr-11 text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 text-sm"
                 >
                   {BANKS.map((b) => (
                     <option key={b} value={b}>{b}</option>
@@ -400,7 +400,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                 <select
                   value={issueDate}
                   onChange={(e) => setIssueDate(e.target.value)}
-                  className="w-full h-11 bg-slate-50 border border-slate-200 rounded-xl pl-3.5 pr-9 text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 text-sm truncate"
+                  className="w-full h-11 bg-slate-50 border border-slate-200 rounded-xl pl-3.5 pr-11 text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 text-sm truncate"
                 >
                   {ISSUE_DATE_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -435,9 +435,9 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                 </div>
               </div>
 
-              <label className="flex items-start gap-2.5 pt-1 cursor-pointer select-none">
+              <label className="flex items-center gap-3 pt-1 cursor-pointer select-none">
                 <span
-                  className={`mt-0.5 shrink-0 w-5 h-5 rounded-md border flex items-center justify-center transition-all ${
+                  className={`shrink-0 w-5 h-5 rounded-md border flex items-center justify-center transition-all ${
                     closed ? "bg-primary border-primary text-white" : "bg-white border-slate-300"
                   }`}
                 >
@@ -449,7 +449,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                   checked={closed}
                   onChange={(e) => setClosed(e.target.checked)}
                 />
-                <span className="text-xs leading-relaxed text-slate-600">
+                <span className="text-[13px] sm:text-sm font-medium text-slate-700 leading-snug">
                   Кредит уже закрыт (не более 3 лет после закрытия)
                 </span>
               </label>
@@ -604,7 +604,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
           </div>
 
           {/* CTA footer: clean vertical rhythm without a divider line */}
-          <div className="mt-auto pt-4 space-y-2.5">
+          <div className="pt-2 space-y-2.5">
             {/* CTA: parameters mode calculates instantly, photo mode validates the scan */}
             {mode === "params" ? (
               <button

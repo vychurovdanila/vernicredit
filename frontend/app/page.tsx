@@ -18,6 +18,8 @@ import {
   Gavel,
   Landmark,
   Clock,
+  AlertCircle,
+  Scale,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -173,7 +175,7 @@ export default function HomePage() {
       <section className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-16">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
           <div className="lg:col-span-7 flex flex-col justify-between gap-8 px-1.5 sm:px-0">
-            <div className="inline-flex items-center gap-2 bg-blue-50 border border-blue-100 rounded-full px-4 py-1.5 text-xs font-semibold text-primary">
+            <div className="inline-flex items-center w-fit max-w-full gap-2 bg-blue-50 border border-blue-100 rounded-full px-4 py-1.5 text-xs font-semibold text-primary">
               <ShieldCheck className="w-3.5 h-3.5" />
               353-ФЗ • Действующие и закрытые кредиты до 3 лет
             </div>
@@ -316,20 +318,24 @@ export default function HomePage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 space-y-5 mt-5">
-            <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
-              Более 80% самостоятельных попыток вернуть средства заканчиваются отказом, потому что банки и страховые используют штат профильных юристов и сложные формулировки договоров.
-            </p>
-            <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
-              Решают не общие советы из интернета, а узкопрофильный опыт, знание практики по 353-ФЗ и точные юридические формулировки. Именно на этом этапе большинство заёмщиков сдаётся — и теряет деньги, которые могло вернуть.
-            </p>
+            <div className="flex items-start gap-3.5 rounded-2xl bg-white/70 border border-slate-200/80 p-4 sm:p-5 text-slate-600 text-sm sm:text-[15px] leading-relaxed">
+              <AlertCircle className="w-5 h-5 text-slate-400 shrink-0 mt-0.5" />
+              <span>
+                Более 80% самостоятельных попыток вернуть средства заканчиваются отказом, потому что банки и страховые используют штат профильных юристов и сложные формулировки договоров.
+              </span>
+            </div>
+            <div className="flex items-start gap-3.5 rounded-2xl bg-white/70 border border-slate-200/80 p-4 sm:p-5 text-slate-600 text-sm sm:text-[15px] leading-relaxed">
+              <Scale className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+              <span>
+                Решают не общие советы из интернета, а узкопрофильный опыт, знание практики по 353-ФЗ и точные юридические формулировки. Именно на этом этапе большинство заёмщиков сдаётся — и теряет деньги, которые могло вернуть.
+              </span>
+            </div>
             {/* Emerald trust plate: dedicated in-house legal team */}
-            <div className="rounded-2xl bg-emerald-50/85 border border-emerald-200 p-4 sm:p-5 text-slate-800 font-medium">
-              <p className="flex items-start gap-3 text-base sm:text-lg leading-relaxed">
-                <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-                <span>
-                  В нашей команде работают специализированные юристы по работе с банками и страховыми, которые ведут дело на каждом этапе до реального зачисления средств.
-                </span>
-              </p>
+            <div className="flex items-start gap-3.5 rounded-2xl bg-emerald-50/85 border border-emerald-200 p-4 sm:p-5 text-slate-800 font-medium text-sm sm:text-[15px] leading-relaxed">
+              <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+              <span>
+                В нашей команде работают специализированные юристы по работе с банками и страховыми, которые ведут дело на каждом этапе до реального зачисления средств.
+              </span>
             </div>
           </div>
 

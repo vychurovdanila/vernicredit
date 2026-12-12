@@ -603,8 +603,8 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
 
           </div>
 
-          {/* CTA footer: separated from the form with a top border and clean vertical rhythm */}
-          <div className="mt-auto pt-4 border-t border-slate-100 space-y-2.5">
+          {/* CTA footer: clean vertical rhythm without a divider line */}
+          <div className="mt-auto pt-4 space-y-2.5">
             {/* CTA: parameters mode calculates instantly, photo mode validates the scan */}
             {mode === "params" ? (
               <button

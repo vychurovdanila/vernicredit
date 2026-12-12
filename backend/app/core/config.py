@@ -6,8 +6,13 @@ Security rules (Makefab):
 - The application must fail fast on startup when a required variable is missing.
 """
 
+from pathlib import Path
+
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# backend/.env resolved relative to this file, so settings load regardless of cwd.
+_ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 
 
 class Settings(BaseSettings):
@@ -17,7 +22,7 @@ class Settings(BaseSettings):
     """
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=str(_ENV_FILE),
         env_file_encoding="utf-8",
         case_sensitive=True,
         extra="ignore",
@@ -34,7 +39,9 @@ class Settings(BaseSettings):
 
     # --- CORS ---------------------------------------------------------------
     # Comma-separated origins, e.g. "http://localhost:5173,http://localhost:3000".
-    ALLOWED_ORIGINS: str = "http://localhost:5173"
+    ALLOWED_ORIGINS: str = (
+        "http://localhost:5173,http://localhost:3000,http://127.0.0.1:3000"
+    )
 
     @field_validator("SECRET_KEY")
     @classmethod
@@ -52,7 +59,12 @@ class Settings(BaseSettings):
     def cors_origins(self) -> list[str]:
         """Return ALLOWED_ORIGINS as a list, dropping blanks and wildcards."""
         origins = [origin.strip() for origin in self.ALLOWED_ORIGINS.split(",")]
-        return [origin for origin in origins if origin and origin != "*"]
+        cleaned = [origin for origin in origins if origin and origin != "*"]
+        # Always guarantee local dev origins are present (never a wildcard).
+        for dev_origin in ("http://localhost:3000", "http://127.0.0.1:3000"):
+            if dev_origin not in cleaned:
+                cleaned.append(dev_origin)
+        return cleaned
 
 
 settings = Settings()

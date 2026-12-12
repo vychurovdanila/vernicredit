@@ -311,7 +311,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
             </button>
           </div>
 
-          <div className="flex-1 flex flex-col space-y-3.5">
+          <div className="flex-1 flex flex-col justify-between gap-3.5">
 
           {mode === "params" ? (
             <>
@@ -456,8 +456,8 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                   checked={closed}
                   onChange={(e) => setClosed(e.target.checked)}
                 />
-                <span className="text-[13px] sm:text-sm font-medium text-slate-700 leading-snug">
-                  Кредит уже закрыт (не более 3 лет после закрытия)
+                <span className="text-xs sm:text-[13.5px] font-medium text-slate-700 leading-snug">
+                  Кредит закрыт (не более 3 лет после закрытия)
                 </span>
               </label>
             </>
@@ -611,7 +611,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
           </div>
 
           {/* CTA footer: clean vertical rhythm without a divider line */}
-          <div className="pt-0.5 space-y-2.5">
+          <div className="flex flex-col gap-3">
             {/* CTA: parameters mode calculates instantly, photo mode validates the scan */}
             {mode === "params" ? (
               <button
@@ -640,7 +640,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
               </button>
             )}
 
-            <p className="text-[11px] sm:text-xs text-center leading-snug text-slate-500">
+            <p className="text-[10.5px] sm:text-xs text-center text-slate-500 leading-none tracking-tight whitespace-nowrap">
               Бесплатный аудит • Постоплата 0 ₽ до зачисления денег на карту
             </p>
           </div>

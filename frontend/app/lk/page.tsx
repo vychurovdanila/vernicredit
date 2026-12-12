@@ -1,9 +1,953 @@
+"use client";
+
+import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import {
+  ShieldCheck,
+  LogOut,
+  Loader2,
+  CheckCircle2,
+  Circle,
+  Upload,
+  FileText,
+  AlertTriangle,
+  Send,
+  Check,
+  Home,
+} from "lucide-react";
+import {
+  registerUser,
+  loginUser,
+  getMe,
+  createApplication,
+  getMyApplications,
+  uploadApplicationDocument,
+  clearToken,
+  getToken,
+  type Application,
+  type ApplicationDocument,
+  type CreditType,
+  type User,
+} from "@/src/api/client";
+
+// ---- Shared design tokens (mirror the marketing home page) ----
+const CARD =
+  "bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-[0_12px_36px_rgba(15,23,42,0.05)]";
+const HEADING = "text-[rgb(6,25,69)] font-extrabold";
+const PRIMARY_BTN =
+  "bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold rounded-xl px-6 py-3 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed";
+const EMERALD_PANEL = "bg-emerald-50/85 border border-emerald-200 text-emerald-950";
+
+const CREDIT_TYPE_LABELS: Record<CreditType, string> = {
+  auto: "Автокредит",
+  consumer: "Потребительский кредит",
+  card: "Кредитная карта",
+};
+
+// Human-readable status labels.
+const STATUS_LABELS: Record<string, string> = {
+  new: "Ожидает загрузки договора",
+  audit: "Договор на проверке у юриста",
+  strategy: "Готовим стратегию возврата",
+  in_progress: "Работа с банком идёт",
+  payout: "Выплата на карту",
+  completed: "Дело завершено",
+  suspended: "Дело приостановлено",
+};
+
+// The four-stage visual case tracker.
+const STAGES = [
+  { id: 1, title: "Экспресс-расчёт", desc: "Предварительная вилка возврата" },
+  { id: 2, title: "Загрузка и аудит договора", desc: "Юрист проверяет условия" },
+  { id: 3, title: "Стратегия и документы", desc: "Формируем пакет в банк" },
+  { id: 4, title: "Выплата на карту", desc: "Деньги приходят вам" },
+];
+
+// Maps an application status to the currently completed stage (1..4).
+function stageForStatus(status: string): number {
+  switch (status) {
+    case "new":
+      return 1;
+    case "audit":
+      return 2;
+    case "strategy":
+    case "in_progress":
+      return 3;
+    case "payout":
+    case "completed":
+      return 4;
+    default:
+      return 1;
+  }
+}
+
+function formatMoney(value: number | null | undefined): string {
+  if (value === null || value === undefined) return "—";
+  return new Intl.NumberFormat("ru-RU").format(Math.round(value));
+}
+
+function formatDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString("ru-RU", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+}
+
+function docTypeLabel(value: string): string {
+  const map: Record<string, string> = {
+    contract: "Договор",
+    passport: "Паспорт",
+    insurance: "Страхование",
+    statement: "Заявление",
+    other: "Документ",
+  };
+  return map[value] ?? value;
+}
+
+function statusBadgeClass(status: string): string {
+  if (status === "completed" || status === "payout") {
+    return "bg-emerald-50/85 border border-emerald-200 text-emerald-950";
+  }
+  if (status === "suspended") {
+    return "bg-amber-50 border border-amber-200 text-amber-900";
+  }
+  return "bg-blue-50 border border-blue-200 text-[rgb(6,25,69)]";
+}
+
+// ---- Page shell ----
+
 export default function PersonalCabinetPage() {
+  // useSearchParams must live inside a Suspense boundary for a clean build.
   return (
-    <main className="flex min-h-screen items-center justify-center p-8">
-      <h1 className="text-2xl font-semibold">
-        Vernicredit - Personal Cabinet (under construction)
-      </h1>
+    <div className="bg-[#F4F7FB] min-h-screen flex flex-col">
+      <CabinetHeader />
+      <Suspense
+        fallback={
+          <div className="flex-1 flex items-center justify-center py-24">
+            <Loader2 className="w-8 h-8 animate-spin text-[#1D4ED8]" />
+          </div>
+        }
+      >
+        <CabinetContent />
+      </Suspense>
+      <CabinetFooter />
+    </div>
+  );
+}
+
+function CabinetHeader() {
+  return (
+    <header className="bg-white/90 backdrop-blur border-b border-slate-200/80 sticky top-0 z-20">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <Link href="/" className="flex items-center gap-2">
+          <ShieldCheck className="w-6 h-6 text-[#1D4ED8]" />
+          <span className={`text-lg ${HEADING}`}>Vernicredit</span>
+        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-[rgb(6,25,69)] px-3 py-2 rounded-xl hover:bg-slate-100 transition-colors"
+          >
+            <Home className="w-4 h-4" />
+            <span className="hidden sm:inline">На главную</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => {
+              clearToken();
+              window.location.reload();
+            }}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-[rgb(6,25,69)] px-3 py-2 rounded-xl hover:bg-slate-100 transition-colors"
+          >
+            <LogOut className="w-4 h-4" />
+            <span className="hidden sm:inline">Выйти</span>
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function CabinetFooter() {
+  return (
+    <footer className="bg-[rgb(5,20,55)] text-slate-300 mt-auto">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 text-center text-sm">
+        <p className="flex items-center justify-center gap-2">
+          <ShieldCheck className="w-4 h-4 text-emerald-400" />
+          Данные защищены по 152-ФЗ
+        </p>
+        <p className="mt-2 text-slate-400 text-xs">
+          © {new Date().getFullYear()} Vernicredit. 0 ₽ предоплаты — комиссия только после зачисления средств банком.
+        </p>
+      </div>
+    </footer>
+  );
+}
+
+// ---- Main content: orchestrates auth gating and the dashboard ----
+
+function CabinetContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  // Query context handed over from the calculator.
+  const queryEmail = searchParams.get("email") ?? "";
+  const queryType = (searchParams.get("type") ?? "") as CreditType | "";
+  const queryBank = searchParams.get("bank") ?? "";
+  const queryAmount = Number(searchParams.get("amount") ?? "");
+  const cameFromCalculator = Boolean(queryType && queryBank && queryAmount > 0);
+
+  const [user, setUser] = useState<User | null>(null);
+  const [applications, setApplications] = useState<Application[]>([]);
+  const [booting, setBooting] = useState<boolean>(true);
+  const [busy, setBusy] = useState<boolean>(false);
+  const [error, setError] = useState<string>("");
+  // Guards against creating the application more than once on login.
+  const autoCreatedRef = useRef<boolean>(false);
+
+  // Load the current user and their applications.
+  const loadProfile = useCallback(async () => {
+    const me = await getMe();
+    setUser(me);
+    const list = await getMyApplications();
+    setApplications(list);
+    return { me, list };
+  }, []);
+
+  // On mount: if a token exists, restore the session.
+  useEffect(() => {
+    let active = true;
+    const bootstrap = async () => {
+      if (!getToken()) {
+        setBooting(false);
+        return;
+      }
+      try {
+        await loadProfile();
+      } catch {
+        clearToken();
+      } finally {
+        if (active) setBooting(false);
+      }
+    };
+    bootstrap();
+    return () => {
+      active = false;
+    };
+  }, [loadProfile]);
+
+  // After auth: turn calculator context into an application when needed.
+  const syncApplicationFromCalculator = useCallback(
+    async (list: Application[]) => {
+      if (!cameFromCalculator || autoCreatedRef.current) return;
+      // Skip if the user already has at least one application.
+      if (list.length > 0) {
+        autoCreatedRef.current = true;
+        return;
+      }
+      autoCreatedRef.current = true;
+      const created = await createApplication({
+        credit_type: queryType as CreditType,
+        bank: queryBank,
+        loan_amount: queryAmount,
+      });
+      setApplications([created]);
+      // Drop the query string so a refresh does not re-trigger creation.
+      router.replace("/lk");
+    },
+    [cameFromCalculator, queryType, queryBank, queryAmount, router],
+  );
+
+  const handleAuthSuccess = useCallback(async () => {
+    const { list } = await loadProfile();
+    await syncApplicationFromCalculator(list);
+  }, [loadProfile, syncApplicationFromCalculator]);
+
+  // Upload a contract file for a given application, refresh the list, and
+  // return the created document so the UI can append it immediately.
+  const handleUpload = useCallback(
+    async (applicationId: number, file: File): Promise<ApplicationDocument> => {
+      const doc = await uploadApplicationDocument(applicationId, file);
+      const list = await getMyApplications();
+      setApplications(list);
+      return doc;
+    },
+    [],
+  );
+
+  if (booting) {
+    return (
+      <div className="flex-1 flex items-center justify-center py-24">
+        <Loader2 className="w-8 h-8 animate-spin text-[#1D4ED8]" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-14">
+        <AuthPanel
+          defaultEmail={queryEmail}
+          cameFromCalculator={cameFromCalculator}
+          onSuccess={handleAuthSuccess}
+        />
+      </main>
+    );
+  }
+
+  return (
+    <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
+      <div className="mb-6">
+        <h1 className={`text-2xl sm:text-3xl ${HEADING}`}>
+          Личный кабинет{user.full_name ? `, ${user.full_name}` : ""}
+        </h1>
+        <p className="text-slate-500 mt-1 text-sm">{user.email}</p>
+      </div>
+
+      {error && (
+        <div className={`${EMERALD_PANEL} mb-5 rounded-xl px-4 py-3 text-sm`}>
+          {error}
+        </div>
+      )}
+
+      {applications.length === 0 ? (
+        <EmptyState />
+      ) : (
+        <Dashboard
+          applications={applications}
+          onUpload={handleUpload}
+          onError={(message) => setError(message)}
+        />
+      )}
+
+      {busy && (
+        <p className="mt-4 flex items-center gap-2 text-sm text-slate-500">
+          <Loader2 className="w-4 h-4 animate-spin" /> Обработка…
+        </p>
+      )}
     </main>
   );
 }
+
+
+
+// ---- Scenario A: unauthenticated visitor ----
+
+type AuthTab = "register" | "login";
+
+function AuthPanel({
+  defaultEmail,
+  cameFromCalculator,
+  onSuccess,
+}: {
+  defaultEmail: string;
+  cameFromCalculator: boolean;
+  onSuccess: () => Promise<void>;
+}) {
+  const [tab, setTab] = useState<AuthTab>("register");
+  const [email, setEmail] = useState<string>(defaultEmail);
+  const [password, setPassword] = useState<string>("");
+  const [fullName, setFullName] = useState<string>("");
+  const [consent, setConsent] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string>("");
+
+  // Keep the email field in sync if the query parameter arrives later.
+  useEffect(() => {
+    if (defaultEmail) setEmail(defaultEmail);
+  }, [defaultEmail]);
+
+  const passwordValid = password.length >= 8;
+  const canSubmit =
+    email.trim().length > 0 &&
+    passwordValid &&
+    (tab === "login" || (fullName.trim().length > 0 && consent));
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError("");
+    if (!canSubmit) return;
+    setLoading(true);
+    try {
+      if (tab === "register") {
+        await registerUser({
+          email: email.trim(),
+          password,
+          full_name: fullName.trim(),
+          consent_pd: true,
+        });
+      }
+      // Register then login so we always end up with a JWT.
+      await loginUser({ email: email.trim(), password });
+      await onSuccess();
+    } catch (err: unknown) {
+      setError(extractErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="grid lg:grid-cols-5 gap-6 lg:gap-8 items-start">
+      {/* Left: welcome / trust column */}
+      <div className="lg:col-span-2 space-y-5">
+        {cameFromCalculator && (
+          <div className={`${EMERALD_PANEL} ${CARD} p-5 sm:p-6`}>
+            <div className="flex items-start gap-3">
+              <span className="bg-emerald-100 w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+              </span>
+              <div>
+                <p className="font-semibold">Ваш предварительный расчёт готов</p>
+                <p className="text-sm mt-1 text-emerald-900/80 leading-relaxed">
+                  Откройте кабинет, чтобы загрузить договор и получить план возврата.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className={`${CARD} p-5 sm:p-6`}>
+          <h2 className={`text-lg ${HEADING} mb-3`}>Что вас ждёт в кабинете</h2>
+          <ul className="space-y-3 text-sm text-slate-600">
+            <li className="flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-[#1D4ED8] mt-0.5 shrink-0" />
+              Прозрачный трекер дела по 4 этапам — от расчёта до выплаты.
+            </li>
+            <li className="flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-[#1D4ED8] mt-0.5 shrink-0" />
+              Загрузка страниц договора и безопасная передача юристу.
+            </li>
+            <li className="flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-[#1D4ED8] mt-0.5 shrink-0" />
+              Связь с менеджером в Telegram и статус работы с банком.
+            </li>
+          </ul>
+        </div>
+
+        <div className={`${EMERALD_PANEL} ${CARD} p-5 sm:p-6 flex items-start gap-3`}>
+          <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+          <p className="text-sm leading-relaxed">
+            0 ₽ предоплаты. Комиссию вы оплачиваете только после того, как банк зачислит средства на вашу карту.
+          </p>
+        </div>
+      </div>
+
+
+      {/* Right: auth card */}
+      <div className={`lg:col-span-3 ${CARD} p-5 sm:p-8`}>
+        <div className="flex rounded-xl bg-slate-100 p-1 mb-6">
+          <button
+            type="button"
+            onClick={() => setTab("register")}
+            className={`flex-1 text-sm font-semibold py-2.5 rounded-lg transition-all ${
+              tab === "register"
+                ? "bg-white text-[rgb(6,25,69)] shadow-sm"
+                : "text-slate-500 hover:text-slate-700"
+            }`}
+          >
+            Создать кабинет
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("login")}
+            className={`flex-1 text-sm font-semibold py-2.5 rounded-lg transition-all ${
+              tab === "login"
+                ? "bg-white text-[rgb(6,25,69)] shadow-sm"
+                : "text-slate-500 hover:text-slate-700"
+            }`}
+          >
+            Войти
+          </button>
+        </div>
+
+        <h2 className={`text-xl mb-5 ${HEADING}`}>
+          {tab === "register" ? "Создать личный кабинет" : "Вход в кабинет"}
+        </h2>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {tab === "register" && (
+            <Field label="Имя">
+              <input
+                type="text"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Иван Иванов"
+                className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20"
+              />
+            </Field>
+          )}
+
+          <Field label="Email">
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="your@email.ru"
+              autoComplete="email"
+              className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20"
+            />
+          </Field>
+
+          <Field label="Пароль">
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Минимум 8 символов"
+              autoComplete={tab === "register" ? "new-password" : "current-password"}
+              className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20"
+            />
+            {password.length > 0 && !passwordValid && (
+              <p className="text-xs text-rose-600 mt-1.5">
+                Пароль должен содержать минимум 8 символов.
+              </p>
+            )}
+          </Field>
+
+          {tab === "register" && (
+            <label className="flex items-start gap-3 cursor-pointer select-none">
+              <span
+                className={`mt-0.5 w-5 h-5 shrink-0 rounded-md border flex items-center justify-center transition-all ${
+                  consent
+                    ? "bg-[#1D4ED8] border-[#1D4ED8] text-white"
+                    : "bg-white border-slate-300"
+                }`}
+              >
+                {consent && <Check className="w-3.5 h-3.5" />}
+              </span>
+              <input
+                type="checkbox"
+                className="sr-only"
+                checked={consent}
+                onChange={(e) => setConsent(e.target.checked)}
+              />
+              <span className="text-xs text-slate-600 leading-relaxed">
+                Я согласен на обработку персональных данных в соответствии с 152-ФЗ и
+                принимаю условия сервиса.
+              </span>
+            </label>
+          )}
+
+          {error && (
+            <div className="flex items-start gap-2 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-4 py-3 text-sm">
+              <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          <button type="submit" disabled={!canSubmit || loading} className={`${PRIMARY_BTN} w-full`}>
+            {loading ? (
+              <span className="inline-flex items-center gap-2 justify-center">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                {tab === "register" ? "Создаём кабинет…" : "Входим…"}
+              </span>
+            ) : tab === "register" ? (
+              "Создать кабинет"
+            ) : (
+              "Войти"
+            )}
+          </button>
+
+          <p className="flex items-center justify-center gap-2 text-xs text-slate-500 pt-1">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#1D4ED8]" />
+            Данные защищены по 152-ФЗ, без передачи третьим лицам
+          </p>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <span className="block text-sm font-medium text-slate-700 mb-1.5">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+function extractErrorMessage(err: unknown): string {
+  // Axios-style errors carry a response body with a detail field.
+  const maybe = err as { response?: { data?: { detail?: unknown } } };
+  const detail = maybe?.response?.data?.detail;
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail) && detail.length > 0) {
+    const first = detail[0] as { msg?: string };
+    if (first?.msg) return first.msg;
+  }
+  return "Не удалось выполнить действие. Проверьте данные и попробуйте снова.";
+}
+
+
+// ---- Scenario B: authenticated dashboard ----
+
+function EmptyState() {
+  return (
+    <div className={`${CARD} p-8 sm:p-12 text-center`}>
+      <div className="mx-auto w-14 h-14 rounded-2xl bg-blue-50 flex items-center justify-center mb-4">
+        <FileText className="w-6 h-6 text-[#1D4ED8]" />
+      </div>
+      <h2 className={`text-xl ${HEADING} mb-2`}>У вас пока нет заявок</h2>
+      <p className="text-slate-500 text-sm max-w-md mx-auto mb-6">
+        Начните с экспресс-расчёта на главной странице — мы подготовим вилку возврата и
+        проведём вас по всем этапам дела.
+      </p>
+      <Link href="/" className={`inline-flex ${PRIMARY_BTN}`}>
+        Рассчитать возврат
+      </Link>
+    </div>
+  );
+}
+
+function Dashboard({
+  applications,
+  onUpload,
+  onError,
+}: {
+  applications: Application[];
+  onUpload: (applicationId: number, file: File) => Promise<ApplicationDocument>;
+  onError: (message: string) => void;
+}) {
+  const [activeId, setActiveId] = useState<number>(applications[0]?.id ?? 0);
+
+  // Keep the active application valid when the list changes.
+  useEffect(() => {
+    if (!applications.some((a) => a.id === activeId) && applications.length > 0) {
+      setActiveId(applications[0].id);
+    }
+  }, [applications, activeId]);
+
+  const active = applications.find((a) => a.id === activeId) ?? applications[0];
+
+  return (
+    <div className="grid lg:grid-cols-3 gap-6 lg:gap-8 items-start">
+      {/* Main column */}
+      <div className="lg:col-span-2 space-y-6">
+        {applications.length > 1 && (
+          <div className="flex flex-wrap gap-2">
+            {applications.map((app) => (
+              <button
+                key={app.id}
+                type="button"
+                onClick={() => setActiveId(app.id)}
+                className={`text-xs font-medium px-3 py-1.5 rounded-full border transition-all ${
+                  app.id === active.id
+                    ? "bg-[#1D4ED8] border-[#1D4ED8] text-white"
+                    : "bg-white border-slate-200 text-slate-600 hover:border-slate-300"
+                }`}
+              >
+                {CREDIT_TYPE_LABELS[app.credit_type]} · заявка №{app.id}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <ActiveApplicationCard application={active} />
+        <StageTracker status={active.status} />
+        <UploadBlock application={active} onUpload={onUpload} onError={onError} />
+      </div>
+
+      {/* Side column */}
+      <div className="space-y-6">
+        <ManagerCard />
+        <TermsCard />
+      </div>
+    </div>
+  );
+}
+
+function ActiveApplicationCard({ application }: { application: Application }) {
+  return (
+    <div className={`${CARD} p-5 sm:p-7`}>
+      <div className="flex items-start justify-between gap-4 mb-5">
+        <div>
+          <h2 className={`text-xl ${HEADING}`}>{application.bank}</h2>
+          <p className="text-slate-500 text-sm mt-0.5">
+            {CREDIT_TYPE_LABELS[application.credit_type]} · заявка №{application.id}
+          </p>
+        </div>
+        <span
+          className={`text-xs font-semibold px-3 py-1.5 rounded-full whitespace-nowrap ${statusBadgeClass(
+            application.status,
+          )}`}
+        >
+          {STATUS_LABELS[application.status] ?? application.status}
+        </span>
+      </div>
+
+      <div className="grid sm:grid-cols-2 gap-4 mb-5">
+        <div className="rounded-xl border border-slate-200/80 p-4">
+          <p className="text-xs text-slate-500 mb-1">Сумма кредита</p>
+          <p className={`text-lg ${HEADING}`}>{formatMoney(application.loan_amount)} ₽</p>
+        </div>
+        <div className="rounded-xl border border-slate-200/80 p-4">
+          <p className="text-xs text-slate-500 mb-1">Дата заявки</p>
+          <p className={`text-lg ${HEADING}`}>{formatDate(application.created_at)}</p>
+        </div>
+      </div>
+
+      <div className={`${EMERALD_PANEL} rounded-xl p-4`}>
+        <p className="text-xs font-medium text-emerald-800/80 mb-1">
+          Предварительная вилка возврата
+        </p>
+        <p className="text-2xl font-extrabold">
+          {formatMoney(application.pre_return_min)} – {formatMoney(application.pre_return_max)} ₽
+        </p>
+        <p className="text-xs text-emerald-900/70 mt-1">
+          Итоговая сумма зависит от условий банка и результатов аудита договора.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function StageTracker({ status }: { status: string }) {
+  const currentStage = stageForStatus(status);
+
+  return (
+    <div className={`${CARD} p-5 sm:p-7`}>
+      <h3 className={`text-lg ${HEADING} mb-5`}>Этапы дела</h3>
+      <ol className="space-y-4">
+        {STAGES.map((stage) => {
+          const done = stage.id < currentStage;
+          const isCurrent = stage.id === currentStage;
+          return (
+            <li key={stage.id} className="flex items-start gap-4">
+              <span
+                className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-sm font-bold border-2 transition-all ${
+                  done
+                    ? "bg-emerald-100 border-emerald-300 text-emerald-700"
+                    : isCurrent
+                      ? "bg-[#1D4ED8] border-[#1D4ED8] text-white"
+                      : "bg-white border-slate-200 text-slate-400"
+                }`}
+              >
+                {done ? (
+                  <Check className="w-4 h-4" />
+                ) : isCurrent ? (
+                  <Circle className="w-3 h-3 fill-current" />
+                ) : (
+                  `0${stage.id}`
+                )}
+              </span>
+              <div className="pt-1">
+                <p
+                  className={`font-semibold ${
+                    done || isCurrent ? "text-[rgb(6,25,69)]" : "text-slate-400"
+                  }`}
+                >
+                  {stage.title}
+                </p>
+                <p className="text-sm text-slate-500 mt-0.5">{stage.desc}</p>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+function UploadBlock({
+  application,
+  onUpload,
+  onError,
+}: {
+  application: Application;
+  onUpload: (applicationId: number, file: File) => Promise<ApplicationDocument>;
+  onError: (message: string) => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState<boolean>(false);
+  const [uploading, setUploading] = useState<boolean>(false);
+  const [localError, setLocalError] = useState<string>("");
+  const [uploaded, setUploaded] = useState<ApplicationDocument[]>(application.documents ?? []);
+
+  // Re-sync the visible list when the parent application changes.
+  useEffect(() => {
+    setUploaded(application.documents ?? []);
+  }, [application.id, application.documents]);
+
+  const ALLOWED = [".pdf", ".jpg", ".jpeg", ".png"];
+  const MAX_BYTES = 15 * 1024 * 1024;
+
+  const handleFiles = async (files: FileList | null) => {
+    setLocalError("");
+    const file = files?.[0];
+    if (!file) return;
+
+    const ext = `.${file.name.split(".").pop()?.toLowerCase() ?? ""}`;
+    if (!ALLOWED.includes(ext)) {
+      setLocalError("Разрешены только файлы PDF, JPG и PNG.");
+      return;
+    }
+    if (file.size > MAX_BYTES) {
+      setLocalError("Файл превышает лимит 15 МБ.");
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const doc = await onUpload(application.id, file);
+      setUploaded((prev) => [...prev, doc]);
+    } catch (err: unknown) {
+      const message = extractErrorMessage(err);
+      setLocalError(message);
+      onError(message);
+    } finally {
+      setUploading(false);
+      if (inputRef.current) inputRef.current.value = "";
+    }
+  };
+
+  return (
+    <div className={`${CARD} p-5 sm:p-7`}>
+      <h3 className={`text-lg ${HEADING} mb-1`}>Загрузка страниц договора</h3>
+      <p className="text-slate-500 text-sm mb-5">
+        Прикрепите фотографии или скан договора — юрист проверит условия и подготовит план возврата.
+      </p>
+
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          handleFiles(e.dataTransfer.files);
+        }}
+        onClick={() => inputRef.current?.click()}
+        className={`cursor-pointer rounded-2xl border-2 border-dashed p-8 sm:p-10 text-center transition-all ${
+          dragging
+            ? "border-[#1D4ED8] bg-blue-50/60"
+            : "border-slate-300 bg-slate-50/60 hover:border-slate-400"
+        }`}
+      >
+        <input
+          ref={inputRef}
+          type="file"
+          accept=".pdf,.jpg,.jpeg,.png"
+          className="hidden"
+          onChange={(e) => handleFiles(e.target.files)}
+        />
+        {uploading ? (
+          <div className="flex flex-col items-center text-[#1D4ED8]">
+            <Loader2 className="w-8 h-8 animate-spin mb-3" />
+            <p className="font-medium text-sm">Загружаем файл…</p>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center">
+            <span className="w-12 h-12 rounded-2xl bg-blue-50 flex items-center justify-center mb-3">
+              <Upload className="w-6 h-6 text-[#1D4ED8]" />
+            </span>
+            <p className="font-semibold text-[rgb(6,25,69)]">
+              Перетащите файл сюда или нажмите для выбора
+            </p>
+            <p className="text-xs text-slate-500 mt-1.5">PDF, JPG или PNG · до 15 МБ</p>
+          </div>
+        )}
+      </div>
+
+      {localError && (
+        <div className="flex items-start gap-2 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-4 py-3 text-sm mt-4">
+          <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
+          <span>{localError}</span>
+        </div>
+      )}
+
+      {uploaded.length > 0 && (
+        <ul className="mt-5 space-y-2">
+          {uploaded.map((doc) => (
+            <li
+              key={doc.id}
+              className="flex items-center gap-3 rounded-xl border border-slate-200/80 px-4 py-3"
+            >
+              <span className="w-9 h-9 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0">
+                <FileText className="w-4 h-4 text-emerald-600" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-[rgb(6,25,69)] truncate">
+                  {docTypeLabel(doc.doc_type)} · файл №{doc.id}
+                </p>
+                <p className="text-xs text-slate-500">Загружен {formatDate(doc.created_at)}</p>
+              </div>
+              <span className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-1 shrink-0">
+                {doc.status === "uploaded" ? "Загружен" : doc.status}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+
+function ManagerCard() {
+  return (
+    <div className={`${CARD} p-5 sm:p-6`}>
+      <div className={`${EMERALD_PANEL} rounded-xl p-4 mb-5`}>
+        <div className="flex items-start gap-2.5">
+          <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+          <p className="text-sm leading-relaxed">
+            Ваш персональный менеджер на связи и ведёт дело от аудита до выплаты.
+          </p>
+        </div>
+      </div>
+
+      <h3 className={`text-lg ${HEADING} mb-3`}>Связь с менеджером</h3>
+      <a
+        href="https://t.me/vernicredit_support"
+        target="_blank"
+        rel="noopener noreferrer"
+        className={`${PRIMARY_BTN} w-full inline-flex items-center justify-center gap-2 mb-5`}
+      >
+        <Send className="w-4 h-4" />
+        Написать менеджеру в Telegram
+      </a>
+
+      <p className="text-sm font-medium text-[rgb(6,25,69)] mb-2">
+        Какие страницы договора лучше сфотографировать:
+      </p>
+      <ul className="space-y-2 text-sm text-slate-600">
+        <li className="flex items-start gap-2">
+          <Check className="w-4 h-4 text-[#1D4ED8] mt-0.5 shrink-0" />
+          Титульный лист договора
+        </li>
+        <li className="flex items-start gap-2">
+          <Check className="w-4 h-4 text-[#1D4ED8] mt-0.5 shrink-0" />
+          Индивидуальные условия
+        </li>
+        <li className="flex items-start gap-2">
+          <Check className="w-4 h-4 text-[#1D4ED8] mt-0.5 shrink-0" />
+          Заявление и полис страхования
+        </li>
+      </ul>
+    </div>
+  );
+}
+
+function TermsCard() {
+  return (
+    <div className={`${CARD} p-5 sm:p-6`}>
+      <h3 className={`text-lg ${HEADING} mb-3`}>Условия работы</h3>
+      <div className={`${EMERALD_PANEL} rounded-xl p-4 mb-4`}>
+        <p className="text-2xl font-extrabold">0 ₽</p>
+        <p className="text-sm mt-0.5">предоплаты за работу по вашему делу</p>
+      </div>
+      <p className="text-sm text-slate-600 leading-relaxed">
+        Комиссию вы оплачиваете только после того, как банк зачислит средства на вашу
+        карту. Никаких платежей вперёд.
+      </p>
+    </div>
+  );
+}
+

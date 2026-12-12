@@ -7,6 +7,7 @@ Security rules (Makefab):
 """
 
 from pathlib import Path
+from typing import Optional
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -42,6 +43,15 @@ class Settings(BaseSettings):
     ALLOWED_ORIGINS: str = (
         "http://localhost:5173,http://localhost:3000,http://127.0.0.1:3000"
     )
+
+    # --- Telegram admin notifications --------------------------------------
+    # Optional: when either value is missing the notifier silently no-ops, so
+    # the API keeps working without Telegram configured.
+    TELEGRAM_BOT_TOKEN: Optional[str] = None
+    TELEGRAM_ADMIN_CHAT_ID: Optional[str] = None
+
+    # --- Public site URL (used in notification links) -----------------------
+    SITE_URL: str = "http://185.175.156.206:8088"
 
     @field_validator("SECRET_KEY")
     @classmethod

@@ -17,10 +17,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.api.deps import get_current_user, get_db
+from app.core.config import settings
 from app.models.application import Application, StatusHistory
 from app.models.document import Document
 from app.models.user import User
 from app.schemas.application import ApplicationOut, DocumentOut, DraftAuditCreate
+from app.services.telegram_notify import send_admin_notification
 
 router = APIRouter(prefix="/api/applications", tags=["applications"])
 
@@ -97,18 +99,37 @@ def _create_application(
     return application
 
 
+def _application_created_text(application: Application, user: User | None) -> str:
+    """Build the Russian admin notification for a newly created application."""
+    if user is not None:
+        client_line = f"Клиент: {user.full_name or '—'} ({user.email})"
+    else:
+        client_line = "Клиент: анонимный черновик (не привязан к аккаунту)"
+
+    return (
+        f"🆕 Новая заявка #{application.id}\n"
+        f"{client_line}\n"
+        f"Кредит: {application.credit_type or '—'} / "
+        f"{application.bank or '—'} / "
+        f"{application.loan_amount or '—'}\n"
+        f"Ссылка: {settings.SITE_URL}/admin"
+    )
+
+
 @router.post("/draft", response_model=ApplicationOut, status_code=status.HTTP_201_CREATED)
-def create_draft(payload: DraftAuditCreate, db: Session = Depends(get_db)) -> Application:
+async def create_draft(payload: DraftAuditCreate, db: Session = Depends(get_db)) -> Application:
     """Create an anonymous draft application and return its claim token."""
-    return _create_application(
+    application = _create_application(
         db, payload, user_id=None, draft_token=_generate_draft_token()
     )
+    await send_admin_notification(_application_created_text(application, None))
+    return application
 
 
 @router.post(
     "/claim/{draft_token}", response_model=ApplicationOut, status_code=status.HTTP_200_OK
 )
-def claim_draft(
+async def claim_draft(
     draft_token: str,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -138,17 +159,22 @@ def claim_draft(
     )
     db.commit()
     db.refresh(application)
+    await send_admin_notification(_application_created_text(application, current_user))
     return application
 
 
 @router.post("/", response_model=ApplicationOut, status_code=status.HTTP_201_CREATED)
-def create_application(
+async def create_application(
     payload: DraftAuditCreate,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> Application:
     """Create an application bound directly to the authenticated user."""
-    return _create_application(db, payload, user_id=current_user.id, draft_token=None)
+    application = _create_application(
+        db, payload, user_id=current_user.id, draft_token=None
+    )
+    await send_admin_notification(_application_created_text(application, current_user))
+    return application
 
 
 @router.get("/my", response_model=list[ApplicationOut])
@@ -243,3 +269,63 @@ def upload_document(
     db.commit()
     db.refresh(document)
     return document
+
+
+@router.post("/{application_id}/submit", response_model=ApplicationOut)
+async def submit_application(
+    application_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Application:
+    """Move an owned application into audit after documents are attached.
+
+    Requires at least one uploaded document, records the transition in the
+    status history and notifies the admin chat.
+    """
+    application = db.execute(
+        select(Application)
+        .where(
+            Application.id == application_id,
+            Application.user_id == current_user.id,
+        )
+        .options(selectinload(Application.documents))
+    ).scalar_one_or_none()
+
+    if application is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Application not found",
+        )
+
+    docs = list(application.documents)
+    if not docs:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Attach at least one document before submitting",
+        )
+
+    if application.status != "audit":
+        application.status = "audit"
+        db.add(
+            StatusHistory(
+                application_id=application.id,
+                status="audit",
+                comment=f"Client submitted {len(docs)} document(s) for review",
+                changed_by=current_user.id,
+            )
+        )
+        db.commit()
+        db.refresh(application)
+
+    text = (
+        f"📄 Новые документы на аудит (Заявка #{application.id})\n"
+        f"Клиент: {current_user.full_name or '—'} ({current_user.email})\n"
+        f"Кредит: {application.credit_type or '—'} / "
+        f"{application.bank or '—'} / "
+        f"{application.loan_amount or '—'}\n"
+        f"Загружено файлов: {len(docs)} шт.\n"
+        f"Ссылка: {settings.SITE_URL}/admin"
+    )
+    await send_admin_notification(text)
+
+    return application

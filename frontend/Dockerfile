@@ -1,20 +1,25 @@
-# --- Этап 1: установка зависимостей ---
+# --- Stage 1: install dependencies ---
 FROM node:20-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json* ./
 RUN npm ci
 
 
-# --- Этап 2: сборка приложения (output: 'standalone') ---
+# --- Stage 2: build the app (output: 'standalone') ---
 FROM node:20-alpine AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+
+# API base URL baked into the client bundle at build time.
+# Empty by default so the browser uses relative /api/... requests via Nginx.
+ARG NEXT_PUBLIC_API_URL=""
+ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
 
-# --- Этап 3: рантайм ---
+# --- Stage 3: runtime ---
 FROM node:20-alpine AS runner
 WORKDIR /app
 
@@ -23,7 +28,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 
-# Запуск от непривилегированного пользователя.
+# Run as an unprivileged user.
 RUN addgroup --system --gid 1001 nodejs \
   && adduser --system --uid 1001 nextjs
 

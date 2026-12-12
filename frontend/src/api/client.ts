@@ -5,7 +5,11 @@ const TOKEN_STORAGE_KEY = "vernicredit_token";
 
 // Base URL comes from the Next.js environment variable.
 // NEXT_PUBLIC_* is available both on the client and on the server.
-const baseURL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+// Defaults to an empty string so that browser requests use relative paths
+// (/api/...) routed through the Nginx reverse proxy in production.
+// For local development without Nginx, set
+// NEXT_PUBLIC_API_URL=http://localhost:8000 in frontend/.env.local.
+const baseURL = process.env.NEXT_PUBLIC_API_URL ?? "";
 
 export const apiClient: AxiosInstance = axios.create({
   baseURL,

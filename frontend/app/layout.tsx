@@ -1,13 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { Manrope } from "next/font/google";
 import "./globals.css";
-
-const manrope = Manrope({
-  subsets: ["cyrillic", "latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-manrope",
-});
 
 export const metadata: Metadata = {
   title: "Vernicredit — законный возврат страховок и переплат по кредитам",
@@ -16,7 +9,26 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="ru" className={`${manrope.variable} font-sans scroll-smooth`}>
+    <html lang="ru" className="font-sans scroll-smooth">
+      <head>
+        {/* Expose the font family through the CSS variable consumed by the
+            Tailwind font stack so `font-sans` keeps resolving to Manrope. */}
+        <style
+          dangerouslySetInnerHTML={{
+            __html: ":root{--font-manrope:'Manrope',system-ui,sans-serif;}",
+          }}
+        />
+        {/* Load the Manrope font via a plain stylesheet link instead of
+            next/font/google so the production build never depends on a live
+            network request to fonts.googleapis.com (which breaks clean Docker
+            builds with "An error occurred in next/font"). */}
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
+        />
+      </head>
       <body className="min-h-screen bg-[#F4F7FB] text-slate-900 antialiased">
         {children}
       </body>

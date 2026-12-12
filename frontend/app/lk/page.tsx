@@ -349,6 +349,13 @@ function CabinetContent({
     } catch (err: unknown) {
       setError(asErrorMessage(extractErrorMessage(err)));
     }
+    // Perform a clean full reload of the cabinet instead of toggling the
+    // in-memory AuthPanel -> Dashboard state. A fresh navigation guarantees the
+    // freshly stored token is picked up by the bootstrap effect and avoids a
+    // client-side render crash right after a new user registration.
+    if (typeof window !== "undefined") {
+      window.location.assign("/lk");
+    }
   }, [loadProfile, syncApplicationFromCalculator]);
 
   // Upload a contract file for a given application, refresh the list, and

@@ -611,13 +611,13 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
           </div>
 
           {/* CTA footer: clean vertical rhythm without a divider line */}
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col">
             {/* CTA: parameters mode calculates instantly, photo mode validates the scan */}
             {mode === "params" ? (
               <button
                 type="button"
                 onClick={runParamsAudit}
-                className="w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark text-white font-semibold rounded-xl py-3.5 px-6 shadow-lg shadow-blue-600/20 transition-all duration-200"
+                className="mt-5 mb-2 w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark text-white font-semibold rounded-xl py-3.5 px-6 shadow-lg shadow-blue-600/20 transition-all duration-200"
               >
                 <span className="sm:hidden">Рассчитать возврат</span>
                 <span className="hidden sm:inline">Рассчитать предварительный возврат</span>

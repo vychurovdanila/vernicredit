@@ -316,24 +316,27 @@ export default function HomePage() {
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-          <div className="lg:col-span-7 flex flex-col justify-center space-y-4">
-            {/* Transparent block without a card background or border */}
-            <div className="flex items-start gap-3.5 px-1 py-1 text-slate-600 text-base sm:text-[17px] leading-[1.6]">
-              <AlertCircle className="w-5 h-5 text-slate-400 shrink-0 mt-1.5" />
-              <span>
-                Более 80% самостоятельных попыток вернуть средства заканчиваются отказом, потому что банки и страховые используют штат профильных юристов и сложные формулировки договоров.
-              </span>
-            </div>
-            {/* Transparent block without a card background or border */}
-            <div className="flex items-start gap-3.5 px-1 py-1 text-slate-600 text-base sm:text-[17px] leading-[1.6]">
-              <Scale className="w-5 h-5 text-slate-400 shrink-0 mt-1.5" />
-              <span>
-                Решают не общие советы из интернета, а узкопрофильный опыт, знание практики по 353-ФЗ и точные юридические формулировки. Именно на этом этапе большинство заёмщиков сдаётся — и теряет деньги, которые могло вернуть.
-              </span>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
+          <div className="lg:col-span-7 flex flex-col justify-between">
+            {/* Top group of transparent text blocks without card backgrounds or borders */}
+            <div className="space-y-4">
+              {/* Transparent block without a card background or border */}
+              <div className="flex items-start gap-3.5 px-1 py-1 text-slate-600 text-base sm:text-[18px] leading-[1.6]">
+                <AlertCircle className="w-5 h-5 text-slate-400 shrink-0 mt-1.5" />
+                <span>
+                  Более 80% самостоятельных попыток вернуть средства заканчиваются отказом, потому что банки и страховые используют штат профильных юристов и сложные формулировки договоров.
+                </span>
+              </div>
+              {/* Transparent block without a card background or border */}
+              <div className="flex items-start gap-3.5 px-1 py-1 text-slate-600 text-base sm:text-[18px] leading-[1.6]">
+                <Scale className="w-5 h-5 text-slate-400 shrink-0 mt-1.5" />
+                <span>
+                  Решают не общие советы из интернета, а узкопрофильный опыт, знание практики по 353-ФЗ и точные юридические формулировки. Именно на этом этапе большинство заёмщиков сдаётся — и теряет деньги, которые могло вернуть.
+                </span>
+              </div>
             </div>
             {/* Soft emerald card highlighting the dedicated in-house legal team */}
-            <div className="flex items-start gap-3.5 rounded-2xl bg-emerald-50/75 border border-emerald-200/90 p-4 sm:p-5 text-slate-800 font-medium text-base sm:text-[17px] leading-[1.6]">
+            <div className="mt-6 lg:mt-8 flex items-start gap-3.5 rounded-2xl bg-emerald-50/75 border border-emerald-200/90 p-4 sm:p-5 text-slate-800 font-medium text-base sm:text-[18px] leading-[1.6]">
               <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-1.5" />
               <span>
                 В нашей команде работают специализированные юристы по работе с банками и страховыми, которые ведут дело на каждом этапе до реального зачисления средств.
@@ -371,7 +374,7 @@ export default function HomePage() {
       </section>
 
       {/* Blue Banner */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
         <div className="bg-gradient-to-r from-[#1D4ED8] to-[#2563EB] text-white rounded-3xl p-8 sm:p-12 shadow-xl shadow-blue-600/10 flex flex-col lg:flex-row items-center justify-between gap-8">
           <div className="space-y-4 max-w-2xl text-center lg:text-left">
             <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Получите подробный аудит вашего кредита за 15 мин</h3>

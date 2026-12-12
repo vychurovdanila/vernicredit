@@ -65,3 +65,24 @@ def get_current_user(
         raise _CREDENTIALS_EXCEPTION
 
     return user
+
+
+def _user_role_codes(user: User) -> set[str]:
+    """Return the set of role codes assigned to the user."""
+    return {user_role.role.code for user_role in user.user_roles if user_role.role is not None}
+
+
+def require_admin_or_manager(current_user: User = Depends(get_current_user)) -> User:
+    """Allow access only to users holding the "admin" or "manager" role.
+
+    Raises:
+        HTTPException: 403 when the authenticated user has neither role.
+    """
+    if "admin" not in _user_role_codes(current_user) and "manager" not in _user_role_codes(
+        current_user
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Insufficient permissions",
+        )
+    return current_user

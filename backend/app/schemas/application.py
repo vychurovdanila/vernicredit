@@ -55,3 +55,23 @@ class ApplicationOut(BaseModel):
     total_commission: Decimal | None = None
     created_at: datetime
     documents: list[DocumentOut] = Field(default_factory=list)
+
+
+class AdminApplicationOut(ApplicationOut):
+    """Admin representation of an application enriched with client details."""
+
+    user_email: str | None = None
+    user_name: str | None = None
+
+
+class AdminApplicationUpdate(BaseModel):
+    """Payload for PATCH /api/admin/applications/{application_id}.
+
+    Every field is optional: only the provided ones are applied by the router.
+    """
+
+    status: str | None = Field(default=None, max_length=32)
+    final_percent: Decimal | None = Field(default=None, ge=0)
+    total_returned: Decimal | None = Field(default=None, ge=0)
+    total_commission: Decimal | None = Field(default=None, ge=0)
+    comment: str | None = Field(default=None, max_length=2000)

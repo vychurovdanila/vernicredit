@@ -8,6 +8,7 @@ Run locally:
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api import admin as admin_router
 from app.api import applications as applications_router
 from app.api import auth as auth_router
 from app.api import health as health_router
@@ -28,3 +29,4 @@ app.add_middleware(
 app.include_router(health_router.router)
 app.include_router(auth_router.router)
 app.include_router(applications_router.router)
+app.include_router(admin_router.router)

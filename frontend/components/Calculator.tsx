@@ -24,6 +24,7 @@ import {
   AlertTriangle,
   QrCode,
   FileCheck2,
+  ChevronDown,
 } from "lucide-react";
 
 type CreditType = "auto" | "consumer" | "card";
@@ -296,7 +297,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
               }`}
             >
               <Wallet className="w-4 h-4 shrink-0" />
-              По параметрам кредита
+              По параметрам
             </button>
             <button
               type="button"
@@ -310,7 +311,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
             </button>
           </div>
 
-          <div className="flex-1 flex flex-col space-y-4">
+          <div className="flex-1 flex flex-col space-y-3.5">
 
           {mode === "params" ? (
             <>
@@ -382,30 +383,36 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-2">Банк</label>
-                <select
-                  value={bank}
-                  onChange={(e) => setBank(e.target.value)}
-                  className="w-full h-11 bg-slate-50 border border-slate-200 rounded-xl pl-3.5 pr-11 text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 text-sm"
-                >
-                  {BANKS.map((b) => (
-                    <option key={b} value={b}>{b}</option>
-                  ))}
-                </select>
+                <div className="relative">
+                  <select
+                    value={bank}
+                    onChange={(e) => setBank(e.target.value)}
+                    className="w-full h-11 bg-slate-50 border border-slate-200 rounded-xl pl-3.5 pr-11 appearance-none text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 text-sm"
+                  >
+                    {BANKS.map((b) => (
+                      <option key={b} value={b}>{b}</option>
+                    ))}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                </div>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-2">
                   Когда оформлен кредит?
                 </label>
-                <select
-                  value={issueDate}
-                  onChange={(e) => setIssueDate(e.target.value)}
-                  className="w-full h-11 bg-slate-50 border border-slate-200 rounded-xl pl-3.5 pr-11 text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 text-sm truncate"
-                >
-                  {ISSUE_DATE_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>{opt.label}</option>
-                  ))}
-                </select>
+                <div className="relative">
+                  <select
+                    value={issueDate}
+                    onChange={(e) => setIssueDate(e.target.value)}
+                    className="w-full h-11 bg-slate-50 border border-slate-200 rounded-xl pl-3.5 pr-11 appearance-none text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 text-sm truncate"
+                  >
+                    {ISSUE_DATE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    ))}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                </div>
               </div>
 
               <div>
@@ -604,7 +611,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
           </div>
 
           {/* CTA footer: clean vertical rhythm without a divider line */}
-          <div className="pt-2 space-y-2.5">
+          <div className="pt-0.5 space-y-2.5">
             {/* CTA: parameters mode calculates instantly, photo mode validates the scan */}
             {mode === "params" ? (
               <button
@@ -612,7 +619,8 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                 onClick={runParamsAudit}
                 className="w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark text-white font-semibold rounded-xl py-3.5 px-6 shadow-lg shadow-blue-600/20 transition-all duration-200"
               >
-                Рассчитать предварительный возврат
+                <span className="sm:hidden">Рассчитать возврат</span>
+                <span className="hidden sm:inline">Рассчитать предварительный возврат</span>
               </button>
             ) : (
               <button

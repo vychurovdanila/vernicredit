@@ -16,8 +16,10 @@ class Application(Base):
     __tablename__ = "applications"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    # Nullable: anonymous express-audit drafts exist before the user logs in and
+    # are linked to an account later via the claim flow.
+    user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
     )
     credit_type: Mapped[str | None] = mapped_column(String(64), nullable=True)
     bank: Mapped[str | None] = mapped_column(String(255), nullable=True)

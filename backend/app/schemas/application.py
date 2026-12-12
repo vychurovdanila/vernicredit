@@ -1,0 +1,57 @@
+# -*- coding: utf-8 -*-
+"""Pydantic schemas for applications and documents (T-005)."""
+
+from datetime import datetime
+from decimal import Decimal
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class DraftAuditCreate(BaseModel):
+    """Public payload for POST /api/applications/draft.
+
+    The express-audit form is filled in before the user has an account, so every
+    field carries a sane default to keep the funnel frictionless.
+    """
+
+    credit_type: Literal["auto", "consumer", "card"] = "auto"
+    bank: str = Field(default="other", min_length=1, max_length=100)
+    # Upper bound guards against absurd inputs; 50M is well above the retail range.
+    loan_amount: Decimal = Field(default=Decimal("500000"), gt=0, le=50_000_000)
+    utm_source: str | None = None
+
+
+class DocumentOut(BaseModel):
+    """Public representation of an uploaded document.
+
+    ``file_path`` is intentionally omitted: the on-disk location is an internal
+    detail and must never be exposed to clients.
+    """
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    doc_type: str
+    status: str
+    uploaded_at: datetime
+
+
+class ApplicationOut(BaseModel):
+    """Public representation of an application with its documents."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    draft_token: str | None = None
+    credit_type: str | None = None
+    bank: str | None = None
+    loan_amount: Decimal | None = None
+    status: str
+    pre_return_min: Decimal | None = None
+    pre_return_max: Decimal | None = None
+    final_percent: Decimal | None = None
+    total_returned: Decimal | None = None
+    total_commission: Decimal | None = None
+    created_at: datetime
+    documents: list[DocumentOut] = Field(default_factory=list)

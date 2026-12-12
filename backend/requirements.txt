@@ -19,3 +19,6 @@ python-jose[cryptography]==3.5.0
 
 # Test client dependency (T-004 endpoint smoke tests)
 httpx==0.28.1
+
+# Multipart form / file uploads (T-005 applications API)
+python-multipart==0.0.20

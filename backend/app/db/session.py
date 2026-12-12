@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Engine и SessionLocal. Адрес БД берётся из переменной окружения DATABASE_URL."""
-
-import os
+"""Engine и SessionLocal. Адрес БД берётся из настроек приложения."""
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./vernicredit.db")
+from app.core.config import settings
+
+DATABASE_URL = settings.DATABASE_URL
 
 # Для SQLite нужен check_same_thread=False, для остальных БД этот параметр не передаём.
 connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}

@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """Authentication endpoints (T-004): register, login, current user.
 
 Only HTTP wiring lives here. Hashing and token primitives are in
@@ -52,7 +52,7 @@ def _issue_token(user: User) -> Token:
     return Token(access_token=access_token, token_type="bearer")
 
 
-@router.post("/register", response_model=Token, status_code=status.HTTP_200_OK)
+@router.post("/register", response_model=Token, status_code=status.HTTP_201_CREATED)
 def register(payload: UserCreate, db: Session = Depends(get_db)) -> Token:
     """Create a new user with the default 'client' role and return a JWT."""
     email = payload.email.lower()
@@ -67,6 +67,7 @@ def register(payload: UserCreate, db: Session = Depends(get_db)) -> Token:
         email=email,
         full_name=payload.full_name,
         password_hash=get_password_hash(payload.password),
+        consent_pd=payload.consent_pd,
     )
     db.add(user)
     db.flush()

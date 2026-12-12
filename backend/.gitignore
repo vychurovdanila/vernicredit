@@ -26,3 +26,6 @@ build/
 
 # Env
 .env
+
+# Uploaded files
+storage/

@@ -172,10 +172,10 @@ export default function HomePage() {
 
       <main className="pt-16 sm:pt-20">
       {/* Hero Section */}
-      <section className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
-          <div className="lg:col-span-7 flex flex-col justify-between gap-8 px-1.5 sm:px-0">
-            <div className="flex flex-wrap items-center gap-2.5">
+      <section className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 pt-5 pb-12 sm:pt-8 sm:pb-16 lg:py-14">
+        <div className="flex flex-col gap-5 lg:grid lg:grid-cols-12 lg:gap-12 lg:items-stretch">
+          <div className="contents lg:col-span-7 lg:flex lg:flex-col lg:justify-between lg:gap-8">
+            <div className="order-1 lg:order-none px-1.5 sm:px-0 flex flex-wrap items-center gap-2.5">
               {/* Clickable law badge opening the 353-FZ reference modal */}
               <button
                 type="button"
@@ -196,29 +196,22 @@ export default function HomePage() {
               </button>
             </div>
 
-            <h1 className="text-[26px] leading-[1.2] sm:text-4xl lg:text-[42px] lg:leading-[1.15] font-extrabold tracking-tight text-[rgb(6,25,69)]">
+            <h1 className="text-[30px] leading-[1.15] sm:text-4xl lg:text-[42px] lg:leading-[1.15] font-extrabold tracking-tight text-[rgb(6,25,69)] mt-3.5 sm:mt-4">
               Верните до 450 000 ₽ за навязанные страховки и допуслуги по кредиту
             </h1>
 
-            <p className="text-lg text-slate-600 leading-relaxed max-w-2xl">
+            <p className="mt-3.5 sm:mt-4 text-[15px] sm:text-lg leading-[1.55] text-slate-600 max-w-2xl">
               Узнайте предварительную сумму за 30 секунд. Подробный аудит договора и план возврата подготовим за 15 минут — оплата комиссии только после зачисления денег на карту.
             </p>
+          </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
-                <div className="text-[rgb(6,25,69)] font-bold text-lg mb-1">Работаем по 353-ФЗ</div>
-                <div className="text-sm text-slate-600 leading-relaxed">Официальное досудебное взыскание услуг</div>
-              </div>
-              <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
-                <div className="text-[rgb(6,25,69)] font-bold text-lg mb-1">Контроль каждого шага</div>
-                <div className="text-sm text-slate-600 leading-relaxed">Вы сами управляете процессом отправки писем</div>
-              </div>
-              <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
-                <div className="text-[rgb(6,25,69)] font-bold text-lg mb-1">Постоплата 0 ₽</div>
-                <div className="text-sm text-slate-600 leading-relaxed">Комиссия только за результат</div>
-              </div>
-            </div>
+          {/* Block 2: audit calculator card — on mobile it moves right under the subtitle */}
+          <div className="order-2 lg:order-none lg:col-span-5 lg:flex lg:flex-col lg:max-w-[460px] lg:w-full lg:ml-auto">
+            <Calculator photoSignal={photoSignal} />
+          </div>
 
+          {/* Block 3: 7-day payout teaser — on mobile it follows the calculator */}
+          <div className="order-3 lg:order-none px-1.5 sm:px-0">
             {/* Interactive payout teaser: 7-day total + rotating real refunds */}
             <div className="bg-white border border-emerald-100 shadow-sm rounded-2xl p-5">
               <div className="flex items-center gap-2.5 mb-3">
@@ -242,16 +235,30 @@ export default function HomePage() {
                 Смотреть реальные кейсы и чеки ↓
               </a>
             </div>
+          </div>
 
-            {/* Compact social proof plate to balance the column height with the audit card */}
-            <div className="flex items-center gap-2.5 bg-blue-50/60 border border-blue-100 rounded-2xl px-4 py-3 text-sm text-slate-700">
-              <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
-              <span className="font-medium">Средний возврат клиентов — 164 000 ₽ • Срок от 10 дней</span>
+          {/* Block 4: three advantage cards — tight vertical rhythm on mobile */}
+          <div className="order-4 lg:order-none px-1.5 sm:px-0">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
+              <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
+                <div className="text-[rgb(6,25,69)] font-bold text-lg mb-1">Работаем по 353-ФЗ</div>
+                <div className="text-sm text-slate-600 leading-relaxed">Официальное досудебное взыскание услуг</div>
+              </div>
+              <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
+                <div className="text-[rgb(6,25,69)] font-bold text-lg mb-1">Контроль каждого шага</div>
+                <div className="text-sm text-slate-600 leading-relaxed">Вы сами управляете процессом отправки писем</div>
+              </div>
+              <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
+                <div className="text-[rgb(6,25,69)] font-bold text-lg mb-1">Постоплата 0 ₽</div>
+                <div className="text-sm text-slate-600 leading-relaxed">Комиссия только за результат</div>
+              </div>
             </div>
           </div>
 
-          <div className="lg:col-span-5 flex flex-col lg:max-w-[460px] lg:w-full lg:ml-auto">
-            <Calculator photoSignal={photoSignal} />
+          {/* Block 5: compact social proof plate — desktop only, keeps bottom alignment with the calculator */}
+          <div className="hidden lg:flex items-center gap-2.5 bg-blue-50/60 border border-blue-100 rounded-2xl px-4 py-3 text-sm text-slate-700">
+            <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
+            <span className="font-medium">Средний возврат клиентов — 164 000 ₽ • Срок от 10 дней</span>
           </div>
         </div>
       </section>

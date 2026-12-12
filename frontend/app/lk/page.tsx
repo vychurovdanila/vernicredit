@@ -92,14 +92,30 @@ function formatRub(value: unknown): string {
   return Number.isFinite(num) ? num.toLocaleString("ru-RU") : "0";
 }
 
-function formatDate(value: string): string {
+// Safely formats a date string. Returns "Сегодня" for empty/invalid values so
+// rendering never throws on a missing or malformed timestamp from the API.
+function formatDate(value?: string | null): string {
+  if (value === null || value === undefined || value === "") return "Сегодня";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleDateString("ru-RU", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
+  if (Number.isNaN(date.getTime())) return "Сегодня";
+  try {
+    return date.toLocaleDateString("ru-RU", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
+  } catch {
+    return "Сегодня";
+  }
+}
+
+// Coerces any thrown/error value into a primitive string so React never tries
+// to render an object (which triggers "Objects are not valid as a React child").
+function asErrorMessage(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (value instanceof Error) return value.message || "";
+  if (value === null || value === undefined) return "";
+  return String(value);
 }
 
 function docTypeLabel(value: string): string {
@@ -111,6 +127,24 @@ function docTypeLabel(value: string): string {
     other: "Документ",
   };
   return map[value] ?? value;
+}
+
+// Never returns undefined: falls back to the raw value, then to a generic label.
+function creditTypeLabel(value: unknown): string {
+  if (typeof value === "string" && value in CREDIT_TYPE_LABELS) {
+    return CREDIT_TYPE_LABELS[value as CreditType];
+  }
+  if (typeof value === "string" && value) return value;
+  return "Кредит";
+}
+
+// Never returns undefined for an unknown status key.
+function statusLabel(value: unknown): string {
+  if (typeof value === "string" && value in STATUS_LABELS) {
+    return STATUS_LABELS[value];
+  }
+  if (typeof value === "string" && value) return value;
+  return "В работе";
 }
 
 function statusBadgeClass(status: string): string {
@@ -233,13 +267,18 @@ function CabinetContent({
   // Staff accounts (admin/manager) are redirected straight to the CRM.
   const loadProfile = useCallback(async () => {
     const me = await getMe();
-    const roles = me.roles ?? [];
+    if (!me || typeof me !== "object") {
+      throw new Error("Не удалось загрузить профиль.");
+    }
+    const roles = Array.isArray(me.roles) ? me.roles : [];
     if (roles.includes("admin") || roles.includes("manager")) {
       router.replace("/admin");
       return { me, list: [] as Application[] };
     }
     setUser(me);
-    const list = await getMyApplications();
+    // Guard against a non-array payload so downstream `.map`/`.find` never throws.
+    const raw = await getMyApplications();
+    const list = Array.isArray(raw) ? raw : [];
     setApplications(list);
     return { me, list };
   }, [router]);
@@ -282,12 +321,18 @@ function CabinetContent({
         return;
       }
       autoCreatedRef.current = true;
-      const created = await createApplication({
-        credit_type: queryType as CreditType,
-        bank: queryBank,
-        loan_amount: queryAmount,
-      });
-      setApplications([created]);
+      try {
+        const created = await createApplication({
+          credit_type: queryType as CreditType,
+          bank: queryBank,
+          loan_amount: queryAmount,
+        });
+        setApplications([created]);
+      } catch (err: unknown) {
+        // Auto-creation must never block a successful login/registration.
+        // Surface the problem in the dashboard instead of throwing upward.
+        setError(asErrorMessage(extractErrorMessage(err)));
+      }
       // Drop the query string so a refresh does not re-trigger creation.
       router.replace("/lk");
     },
@@ -295,8 +340,15 @@ function CabinetContent({
   );
 
   const handleAuthSuccess = useCallback(async () => {
+    // Loading the profile must succeed (it sets `user`). Any downstream failure
+    // (e.g. auto-creating an application from the calculator) is swallowed so a
+    // successful login is never reported as an error.
     const { list } = await loadProfile();
-    await syncApplicationFromCalculator(list);
+    try {
+      await syncApplicationFromCalculator(list);
+    } catch (err: unknown) {
+      setError(asErrorMessage(extractErrorMessage(err)));
+    }
   }, [loadProfile, syncApplicationFromCalculator]);
 
   // Upload a contract file for a given application, refresh the list, and
@@ -348,9 +400,9 @@ function CabinetContent({
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className={`text-2xl sm:text-3xl ${HEADING}`}>
-            Личный кабинет{user.full_name ? `, ${user.full_name}` : ""}
+            Личный кабинет{typeof user.full_name === "string" && user.full_name ? `, ${user.full_name}` : ""}
           </h1>
-          <p className="text-slate-500 mt-1 text-sm">{user.email}</p>
+          <p className="text-slate-500 mt-1 text-sm">{typeof user.email === "string" ? user.email : ""}</p>
         </div>
         {applications.length > 0 && (
           <button
@@ -367,7 +419,7 @@ function CabinetContent({
         )}
       </div>
 
-      {error && (
+      {typeof error === "string" && error && (
         <div className={`${EMERALD_PANEL} mb-5 rounded-xl px-4 py-3 text-sm`}>
           {error}
         </div>
@@ -376,13 +428,13 @@ function CabinetContent({
       {mode === "create" ? (
         <CreateApplicationCard
           onCreated={handleCreated}
-          onError={(message) => setError(message)}
+          onError={(message) => setError(asErrorMessage(message))}
         />
       ) : (
         <Dashboard
           applications={applications}
           onUpload={handleUpload}
-          onError={(message) => setError(message)}
+          onError={(message) => setError(asErrorMessage(message))}
         />
       )}
 
@@ -595,7 +647,7 @@ function AuthPanel({
             </label>
           )}
 
-          {error && (
+          {typeof error === "string" && error && (
             <div className="flex items-start gap-2 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-4 py-3 text-sm">
               <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
               <span>{error}</span>
@@ -832,24 +884,31 @@ function Dashboard({
   onUpload: (applicationId: number, file: File) => Promise<ApplicationDocument>;
   onError: (message: string) => void;
 }) {
-  const [activeId, setActiveId] = useState<number>(applications[0]?.id ?? 0);
+  // Defensive: the parent may momentarily pass a non-array during state churn.
+  const safeApps = Array.isArray(applications) ? applications : [];
+  const [activeId, setActiveId] = useState<number>(safeApps[0]?.id ?? 0);
 
   // Keep the active application valid when the list changes.
   useEffect(() => {
-    if (!applications.some((a) => a.id === activeId) && applications.length > 0) {
-      setActiveId(applications[0].id);
+    if (!safeApps.some((a) => a.id === activeId) && safeApps.length > 0) {
+      setActiveId(safeApps[0].id);
     }
-  }, [applications, activeId]);
+  }, [safeApps, activeId]);
 
-  const active = applications.find((a) => a.id === activeId) ?? applications[0];
+  const active = safeApps.find((a) => a.id === activeId) ?? safeApps[0];
+
+  // Nothing to render yet — show the friendly empty state instead of crashing.
+  if (!active) {
+    return <EmptyState />;
+  }
 
   return (
     <div className="grid lg:grid-cols-3 gap-6 lg:gap-8 items-start">
       {/* Main column */}
       <div className="lg:col-span-2 space-y-6">
-        {applications.length > 1 && (
+        {safeApps.length > 1 && (
           <div className="flex flex-wrap gap-2">
-            {applications.map((app) => (
+            {safeApps.map((app) => (
               <button
                 key={app.id}
                 type="button"
@@ -860,7 +919,7 @@ function Dashboard({
                     : "bg-white border-slate-200 text-slate-600 hover:border-slate-300"
                 }`}
               >
-                {CREDIT_TYPE_LABELS[app.credit_type]} · заявка №{app.id}
+                {creditTypeLabel(app.credit_type)} · заявка №{app.id}
               </button>
             ))}
           </div>
@@ -887,7 +946,7 @@ function ActiveApplicationCard({ application }: { application: Application }) {
         <div>
           <h2 className={`text-xl ${HEADING}`}>{application.bank}</h2>
           <p className="text-slate-500 text-sm mt-0.5">
-            {CREDIT_TYPE_LABELS[application.credit_type]} · заявка №{application.id}
+            {creditTypeLabel(application.credit_type)} · заявка №{application.id}
           </p>
         </div>
         <span
@@ -895,7 +954,7 @@ function ActiveApplicationCard({ application }: { application: Application }) {
             application.status,
           )}`}
         >
-          {STATUS_LABELS[application.status] ?? application.status}
+          {statusLabel(application.status)}
         </span>
       </div>
 
@@ -1076,7 +1135,7 @@ function UploadBlock({
         )}
       </div>
 
-      {localError && (
+      {typeof localError === "string" && localError && (
         <div className="flex items-start gap-2 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-4 py-3 text-sm mt-4">
           <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
           <span>{localError}</span>
@@ -1100,7 +1159,11 @@ function UploadBlock({
                 <p className="text-xs text-slate-500">Загружен {formatDate(doc.created_at)}</p>
               </div>
               <span className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-1 shrink-0">
-                {doc.status === "uploaded" ? "Загружен" : doc.status}
+                {doc.status === "uploaded"
+                  ? "Загружен"
+                  : typeof doc.status === "string" && doc.status
+                    ? doc.status
+                    : "Загружен"}
               </span>
             </li>
           ))}

@@ -173,9 +173,9 @@ export default function HomePage() {
       <main className="pt-16 sm:pt-20">
       {/* Hero Section */}
       <section className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 pt-5 pb-12 sm:pt-8 sm:pb-16 lg:py-14">
-        <div className="flex flex-col gap-5 lg:grid lg:grid-cols-12 lg:gap-12 lg:items-stretch">
-          <div className="contents lg:col-span-7 lg:flex lg:flex-col lg:justify-between lg:gap-8">
-            <div className="order-1 lg:order-none px-1.5 sm:px-0 flex flex-wrap items-center gap-2.5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 items-stretch">
+          <div className="lg:col-span-7 flex flex-col justify-between gap-6 lg:gap-8 px-1.5 sm:px-0">
+            <div className="flex flex-wrap items-center gap-2.5">
               {/* Clickable law badge opening the 353-FZ reference modal */}
               <button
                 type="button"
@@ -203,42 +203,40 @@ export default function HomePage() {
             <p className="mt-3.5 sm:mt-4 text-[15px] sm:text-lg leading-[1.55] text-slate-600 max-w-2xl">
               Узнайте предварительную сумму за 30 секунд. Подробный аудит договора и план возврата подготовим за 15 минут — оплата комиссии только после зачисления денег на карту.
             </p>
-          </div>
 
-          {/* Block 2: audit calculator card — on mobile it moves right under the subtitle */}
-          <div className="order-2 lg:order-none lg:col-span-5 lg:flex lg:flex-col lg:max-w-[460px] lg:w-full lg:ml-auto">
-            <Calculator photoSignal={photoSignal} />
-          </div>
-
-          {/* Block 3: 7-day payout teaser — on mobile it follows the calculator */}
-          <div className="order-3 lg:order-none px-1.5 sm:px-0">
-            {/* Interactive payout teaser: 7-day total + rotating real refunds */}
-            <div className="bg-white border border-emerald-100 shadow-sm rounded-2xl p-5">
-              <div className="flex items-center gap-2.5 mb-3">
-                <span className="relative flex h-2.5 w-2.5 shrink-0">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
-                </span>
-                <span className="text-sm font-semibold text-[rgb(6,25,69)]">
-                  Выплачено клиентам за последние 7 дней: 725 000 ₽
-                </span>
-              </div>
-              <div className="min-h-[40px] flex items-center bg-emerald-50/60 border border-emerald-100 rounded-xl px-3 py-2 mb-3">
-                <span className="text-xs sm:text-sm font-medium text-emerald-800 leading-snug">
-                  {PAYOUT_TICKER[tickerIndex]}
-                </span>
-              </div>
-              <a
-                href="#cases"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:gap-2.5 transition-all"
-              >
-                Смотреть реальные кейсы и чеки ↓
-              </a>
+            {/* Mobile-only audit calculator, placed right under the subtitle */}
+            <div className="block lg:hidden -mx-1.5 sm:mx-0">
+              <Calculator photoSignal={photoSignal} />
             </div>
-          </div>
 
-          {/* Block 4: three advantage cards — tight vertical rhythm on mobile */}
-          <div className="order-4 lg:order-none px-1.5 sm:px-0">
+            {/* Block 3: 7-day payout teaser */}
+            <div>
+              {/* Interactive payout teaser: 7-day total + rotating real refunds */}
+              <div className="bg-white border border-emerald-100 shadow-sm rounded-2xl p-5">
+                <div className="flex items-center gap-2.5 mb-3">
+                  <span className="relative flex h-2.5 w-2.5 shrink-0">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
+                  </span>
+                  <span className="text-sm font-semibold text-[rgb(6,25,69)]">
+                    Выплачено клиентам за последние 7 дней: 725 000 ₽
+                  </span>
+                </div>
+                <div className="min-h-[40px] flex items-center bg-emerald-50/60 border border-emerald-100 rounded-xl px-3 py-2 mb-3">
+                  <span className="text-xs sm:text-sm font-medium text-emerald-800 leading-snug">
+                    {PAYOUT_TICKER[tickerIndex]}
+                  </span>
+                </div>
+                <a
+                  href="#cases"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:gap-2.5 transition-all"
+                >
+                  Смотреть реальные кейсы и чеки ↓
+                </a>
+              </div>
+            </div>
+
+            {/* Block 4: three advantage cards — tight vertical rhythm on mobile */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
               <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
                 <div className="text-[rgb(6,25,69)] font-bold text-lg mb-1">Работаем по 353-ФЗ</div>
@@ -253,12 +251,17 @@ export default function HomePage() {
                 <div className="text-sm text-slate-600 leading-relaxed">Комиссия только за результат</div>
               </div>
             </div>
+
+            {/* Block 5: compact social proof plate — desktop only, keeps bottom alignment with the calculator */}
+            <div className="hidden lg:flex items-center gap-2.5 bg-blue-50/60 border border-blue-100 rounded-2xl px-4 py-3 text-sm text-slate-700">
+              <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
+              <span className="font-medium">Средний возврат клиентов — 164 000 ₽ • Срок от 10 дней</span>
+            </div>
           </div>
 
-          {/* Block 5: compact social proof plate — desktop only, keeps bottom alignment with the calculator */}
-          <div className="hidden lg:flex items-center gap-2.5 bg-blue-50/60 border border-blue-100 rounded-2xl px-4 py-3 text-sm text-slate-700">
-            <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
-            <span className="font-medium">Средний возврат клиентов — 164 000 ₽ • Срок от 10 дней</span>
+          {/* Right column: desktop-only audit calculator */}
+          <div className="hidden lg:flex lg:col-span-5 lg:flex-col lg:max-w-[460px] lg:w-full lg:ml-auto">
+            <Calculator photoSignal={photoSignal} />
           </div>
         </div>
       </section>

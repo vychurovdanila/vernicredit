@@ -87,6 +87,23 @@ export interface CreateApplicationPayload {
   loan_amount: number;
 }
 
+// ---- Admin CRM types ----
+
+// An application enriched with the owner identity for the manager CRM.
+export interface AdminApplication extends Application {
+  user_email: string | null;
+  user_name: string | null;
+}
+
+// Payload accepted by PATCH /api/admin/applications/{id}.
+export interface AdminApplicationUpdate {
+  status?: string;
+  final_percent?: number | null;
+  total_returned?: number | null;
+  total_commission?: number | null;
+  comment?: string;
+}
+
 // ---- Token helpers ----
 
 export function saveToken(token: string): void {
@@ -173,6 +190,71 @@ export async function uploadApplicationDocument(
     { headers: { "Content-Type": "multipart/form-data" } },
   );
   return data;
+}
+
+// ---- Admin CRM API ----
+
+// Fetches every application for the manager CRM, optionally filtered by status.
+// A status of "all" (or an empty value) returns the full list.
+export async function getAdminApplications(
+  status?: string,
+): Promise<AdminApplication[]> {
+  const params =
+    status && status !== "all" ? { status } : undefined;
+  const { data } = await apiClient.get<AdminApplication[]>(
+    "/api/admin/applications",
+    { params },
+  );
+  return data;
+}
+
+// Updates a single application (status, payout figures, comment) and returns
+// the refreshed record.
+export async function updateAdminApplication(
+  applicationId: number,
+  payload: AdminApplicationUpdate,
+): Promise<AdminApplication> {
+  const { data } = await apiClient.patch<AdminApplication>(
+    `/api/admin/applications/${applicationId}`,
+    payload,
+  );
+  return data;
+}
+
+// Downloads a client document through an authenticated request, then triggers
+// a browser download. The filename is taken from the content-disposition
+// header when present, otherwise the provided fallback is used.
+export async function downloadAdminDocument(
+  documentId: number,
+  fallbackFilename?: string,
+): Promise<void> {
+  const response = await apiClient.get(
+    `/api/admin/documents/${documentId}/download`,
+    { responseType: "blob" },
+  );
+
+  const blob = response.data as Blob;
+  const objectUrl = window.URL.createObjectURL(blob);
+
+  // Parse "filename=..." (regular or RFC 5987 encoded) from the header.
+  const disposition =
+    (response.headers?.["content-disposition"] as string | undefined) ?? "";
+  let filename = fallbackFilename || `document-${documentId}.pdf`;
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
+  const plain = /filename="?([^";]+)"?/i.exec(disposition);
+  if (encoded?.[1]) {
+    filename = decodeURIComponent(encoded[1]);
+  } else if (plain?.[1]) {
+    filename = plain[1];
+  }
+
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(objectUrl);
 }
 
 export { TOKEN_STORAGE_KEY, baseURL };

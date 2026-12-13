@@ -1,9 +1,14 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
-import { createApplication, loginUser } from "@/src/api/client";
+import {
+  createApplication,
+  loginUser,
+  registerUser,
+  getApiErrorMessage,
+  uploadApplicationDocument,
+} from "@/src/api/client";
 import {
   Car,
   Wallet,
@@ -12,7 +17,6 @@ import {
   FileText,
   Send,
   ShieldCheck,
-  CheckCircle2,
   Lock,
   Loader2,
   Check,
@@ -23,6 +27,7 @@ import {
   QrCode,
   FileCheck2,
   ChevronDown,
+  Paperclip,
 } from "lucide-react";
 
 type CreditType = "auto" | "consumer" | "card";
@@ -88,11 +93,12 @@ type CalculatorProps = {
 };
 
 export default function Calculator({ initialMode = "params", photoSignal = 0 }: CalculatorProps) {
-  const router = useRouter();
   // Step state for the 3-step express audit widget.
   const [step, setStep] = useState<Step>(1);
   const [mode, setMode] = useState<InputMode>(initialMode);
   const [analyzing, setAnalyzing] = useState(false);
+  // Short-lived spinner state shown on the primary button before Step 2 opens.
+  const [isCalculating, setIsCalculating] = useState<boolean>(false);
   const [photoError, setPhotoError] = useState<boolean>(false);
   const [showQr, setShowQr] = useState<boolean>(false);
   // Step 1 - parameters mode inputs.
@@ -114,6 +120,9 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
   const [password, setPassword] = useState<string>("");
   const [authLoading, setAuthLoading] = useState<boolean>(false);
   const [authError, setAuthError] = useState<string>("");
+  // Documents attached right inside the Step 2 modal (detailed audit upload).
+  const [authFiles, setAuthFiles] = useState<File[]>([]);
+  const authFileInputRef = useRef<HTMLInputElement>(null);
 
   // React to the external "open the photo tab" signal coming from the banner.
   useEffect(() => {
@@ -143,16 +152,6 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
     };
   }, [creditType, amount]);
 
-  // Main headline number for step 2: recalculated for params mode, fixed for photo mode.
-  const headlineRefund = mode === "photo" ? PHOTO_REFUND : refundRange.max;
-
-  const formatCurrency = (val: number) =>
-    new Intl.NumberFormat("ru-RU", {
-      style: "currency",
-      currency: "RUB",
-      maximumFractionDigits: 0,
-    }).format(val);
-
   const formatPlain = (val: number) => `${val.toLocaleString("ru-RU")} ₽`;
 
   // Simulated document check with honest validation before showing results.
@@ -175,8 +174,15 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
   };
 
   // Instant calculation for the parameters tab (no fake analysis phase).
+  // Parameters mode: show a short "calculating" spinner (450ms) on the primary
+  // button, then open the Step 2 modal for a smoother perceived transition.
   const runParamsAudit = () => {
-    setStep(2);
+    if (isCalculating) return;
+    setIsCalculating(true);
+    window.setTimeout(() => {
+      setIsCalculating(false);
+      setStep(2);
+    }, 450);
   };
 
   const addFiles = (incoming: FileList | null) => {
@@ -214,30 +220,84 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
     cameraInputRef.current?.click();
   };
 
-  // The 353-FZ refund range shown in the modal header for the current context.
-  const modalRefundText =
-    mode === "photo"
-      ? formatPlain(PHOTO_REFUND)
-      : `${formatPlain(refundRange.min)} – ${formatPlain(refundRange.max)}`;
-
-  // Register via a chosen channel (Telegram / MAX / Email). Carries the audit
-  // context in the query string so the cabinet can finish the flow.
-  const goToRegister = (selected: Channel) => {
-    const params = new URLSearchParams({
-      mode: "register",
-      channel: selected,
-      type: creditType,
-      amount: String(amount),
-      bank,
-    });
-    if (selected === "email" && email.trim()) {
-      params.set("email", email.trim());
-    }
-    router.push(`/lk?${params.toString()}`);
+  // Add files selected inside the Step 2 modal (detailed audit upload).
+  const addAuthFiles = (incoming: FileList | null) => {
+    if (!incoming) return;
+    const allowed = ["image/jpeg", "image/png", "application/pdf"];
+    const next = Array.from(incoming).filter((f) => allowed.includes(f.type));
+    setAuthFiles((prev) => [...prev, ...next]);
   };
 
-  // Sign in with Email + password, create the application from the audit
-  // context, then reload the cabinet so the stored token is picked up.
+  const removeAuthFile = (index: number) => {
+    setAuthFiles((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  // Turn any thrown value into a readable Russian message for the modal.
+  const resolveAuthError = (err: unknown): string =>
+    getApiErrorMessage(
+      err,
+      "Не удалось выполнить действие. Проверьте данные и попробуйте снова.",
+    );
+
+  // Create the application for the current calculator context and immediately
+  // upload any files the user attached inside the Step 2 modal.
+  const persistApplicationAndFiles = async (): Promise<void> => {
+    const created = await createApplication({
+      credit_type: creditType,
+      bank,
+      loan_amount: amount,
+    });
+    for (const file of authFiles) {
+      try {
+        await uploadApplicationDocument(created.id, file);
+      } catch {
+        // A single failed upload must not abort the whole onboarding flow.
+      }
+    }
+  };
+
+  // Instant registration: generate a temporary password, register, login, then
+  // create the application and hand the user over to the cabinet (Step 3).
+  const handleInstantRegister = async (selected: Channel) => {
+    setAuthError("");
+    if (!email.trim()) {
+      setAuthError("Укажите Email, чтобы создать кабинет.");
+      return;
+    }
+    setAuthLoading(true);
+    try {
+      const tempPassword = crypto.randomUUID().replace(/-/g, "").slice(0, 14) + "A1!";
+      await registerUser({
+        email: email.trim(),
+        password: tempPassword,
+        full_name: "",
+        consent_pd: true,
+      });
+      await loginUser({ email: email.trim(), password: tempPassword });
+      // Remember the chosen channel so the cabinet can offer the link later.
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem("vernicredit_channel", selected);
+      }
+      await persistApplicationAndFiles();
+      if (typeof window !== "undefined") {
+        window.location.assign(`/lk?welcome=1&channel=${selected}`);
+      }
+    } catch (err: unknown) {
+      const message = resolveAuthError(err);
+      // A taken email: guide the user to the login tab instead of a dead end.
+      if (/exist|зарегистр|already|уже/i.test(message)) {
+        setAuthError("Этот Email уже зарегистрирован — войдите, чтобы сохранить расчёт.");
+        setAuthTab("login");
+      } else {
+        setAuthError(message);
+      }
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  // Sign in with Email + password, create the application (and upload the
+  // attached files), then open the cabinet without the onboarding Step 3.
   const handleLogin = async (event: React.FormEvent) => {
     event.preventDefault();
     setAuthError("");
@@ -245,24 +305,12 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
     setAuthLoading(true);
     try {
       await loginUser({ email: email.trim(), password });
-      try {
-        await createApplication({
-          credit_type: creditType,
-          bank,
-          loan_amount: amount,
-        });
-      } catch {
-        // A failed auto-creation must not block a successful login.
-      }
+      await persistApplicationAndFiles();
       if (typeof window !== "undefined") {
         window.location.assign("/lk");
       }
     } catch (err: unknown) {
-      setAuthError(
-        err instanceof Error && err.message
-          ? err.message
-          : "Не удалось войти. Проверьте данные и попробуйте снова.",
-      );
+      setAuthError(resolveAuthError(err));
     } finally {
       setAuthLoading(false);
     }
@@ -658,10 +706,20 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
               <button
                 type="button"
                 onClick={runParamsAudit}
-                className="mt-5 mb-2 w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark text-white font-semibold rounded-xl py-3.5 px-6 shadow-lg shadow-blue-600/20 transition-all duration-200"
+                disabled={isCalculating}
+                className="mt-5 mb-2 w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark disabled:opacity-70 disabled:cursor-not-allowed text-white font-semibold rounded-xl py-3.5 px-6 shadow-lg shadow-blue-600/20 transition-all duration-200"
               >
-                <span className="sm:hidden">Рассчитать возврат</span>
-                <span className="hidden sm:inline">Рассчитать предварительный возврат</span>
+                {isCalculating ? (
+                  <>
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                    Рассчитываем возврат...
+                  </>
+                ) : (
+                  <>
+                    <span className="sm:hidden">Рассчитать возврат</span>
+                    <span className="hidden sm:inline">Рассчитать предварительный возврат</span>
+                  </>
+                )}
               </button>
             ) : (
               <button
@@ -691,35 +749,135 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
       {/* Compact combined modal: result + auth tabs, fits a phone screen with no
           scroll. Opens as a centered pop-up over a dimmed, blurred backdrop. */}
       {step === 2 && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-sm p-3 overflow-hidden">
-          <div className="relative p-5 sm:p-7 max-w-md w-full bg-white rounded-3xl shadow-2xl animate-modal-pop">
-            {/* Header: green result badge on the left, close button on the right. */}
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-sm p-3 overflow-y-auto">
+          <div className="relative max-w-md w-full bg-white rounded-3xl p-5 sm:p-6 shadow-2xl animate-modal-pop">
+            {/* Header: "Шаг 2 из 3" label + step indicator bars on the right. */}
             <div className="flex items-center justify-between gap-3 mb-3">
-              <span className="inline-flex items-center gap-1.5 bg-emerald-50 border border-emerald-100 text-emerald-700 text-[11px] sm:text-xs font-semibold px-3 py-1.5 rounded-full">
-                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                {mode === "photo"
-                  ? "Документы проверены • Готовы к передаче"
-                  : "Расчёт готов • Высокий потенциал"}
+              <span className="text-[11px] sm:text-xs font-semibold text-slate-500">
+                Шаг 2 из 3
               </span>
-              <button
-                type="button"
-                onClick={() => setStep(1)}
-                aria-label="Закрыть"
-                className="w-8 h-8 flex items-center justify-center rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors shrink-0"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="flex items-center gap-1.5">
+                {[1, 2, 3].map((n) => (
+                  <span
+                    key={n}
+                    className={`h-1.5 rounded-full transition-all duration-300 ${
+                      n === 2 ? "w-6 bg-primary" : n < 2 ? "w-4 bg-primary/50" : "w-4 bg-slate-200"
+                    }`}
+                  />
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setStep(1)}
+                  aria-label="Закрыть"
+                  className="ml-1 w-7 h-7 flex items-center justify-center rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
-            {/* Compact refund amount block. */}
-            <div className="bg-gradient-to-r from-blue-50 to-emerald-50 border border-blue-100 rounded-2xl px-4 py-3 mb-3.5">
+            {/* Compact summary of the selected parameters. */}
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 mb-3">
+              <div className="flex items-center gap-2 text-xs text-slate-700 flex-wrap">
+                <span className="inline-flex items-center gap-1 font-semibold text-[rgb(6,25,69)]">
+                  {creditType === "auto" ? (
+                    <Car className="w-3.5 h-3.5 text-primary" />
+                  ) : creditType === "consumer" ? (
+                    <Wallet className="w-3.5 h-3.5 text-primary" />
+                  ) : (
+                    <CreditCard className="w-3.5 h-3.5 text-primary" />
+                  )}
+                  {creditType === "auto"
+                    ? "Автокредит"
+                    : creditType === "consumer"
+                      ? "Потребкредит"
+                      : "Кредитная карта"}
+                </span>
+                <span className="text-slate-300">•</span>
+                <span>{formatPlain(amount)}</span>
+                <span className="text-slate-300">•</span>
+                <span>{bank}</span>
+                <span className="text-slate-300">•</span>
+                <span>
+                  {ISSUE_DATE_OPTIONS.find((o) => o.value === issueDate)?.label ?? ""}
+                </span>
+              </div>
+              {(services.length > 0 || closed) && (
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {services.map((s) => (
+                    <span
+                      key={s}
+                      className="text-[10.5px] bg-blue-50 text-primary border border-primary/20 rounded-full px-2 py-0.5"
+                    >
+                      {s}
+                    </span>
+                  ))}
+                  {closed && (
+                    <span className="text-[10.5px] bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full px-2 py-0.5">
+                      Кредит закрыт
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Refund amount: max highlighted, exact range below. */}
+            <div className="bg-gradient-to-r from-blue-50 to-emerald-50 border border-blue-100 rounded-2xl px-4 py-3 mb-3">
               <div className="text-[11px] font-semibold text-blue-700 uppercase tracking-wider mb-0.5">
                 Возможный возврат по 353-ФЗ
               </div>
               <div className="text-primary font-extrabold text-2xl sm:text-3xl tracking-tight">
-                {modalRefundText}
+                до {formatPlain(refundRange.max)}
+              </div>
+              <div className="text-xs text-slate-600 mt-0.5">
+                Предварительный диапазон: от {formatPlain(refundRange.min)} до{" "}
+                {formatPlain(refundRange.max)}
               </div>
             </div>
+
+            {/* Compact optional document upload for the detailed audit. */}
+            <input
+              ref={authFileInputRef}
+              type="file"
+              accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+              multiple
+              className="hidden"
+              onChange={(e) => addAuthFiles(e.target.files)}
+            />
+            <button
+              type="button"
+              onClick={() => authFileInputRef.current?.click()}
+              className="w-full flex items-center gap-2.5 border border-dashed border-blue-200 bg-blue-50/40 hover:bg-blue-50 rounded-xl px-3.5 py-2.5 text-left transition-colors mb-2"
+            >
+              <Paperclip className="w-4 h-4 text-primary shrink-0" />
+              <span className="text-xs text-slate-700">
+                Прикрепить фото/PDF договора{" "}
+                <span className="text-slate-400">(необязательно)</span>
+              </span>
+            </button>
+            {authFiles.length > 0 && (
+              <ul className="space-y-1.5 mb-2.5">
+                {authFiles.map((file, idx) => (
+                  <li
+                    key={`${file.name}-${idx}`}
+                    className="flex items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5"
+                  >
+                    <span className="flex items-center gap-2 min-w-0">
+                      <FileText className="w-3.5 h-3.5 text-primary shrink-0" />
+                      <span className="text-xs text-slate-700 truncate">{file.name}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => removeAuthFile(idx)}
+                      aria-label="Удалить файл"
+                      className="text-slate-400 hover:text-red-500 transition-colors shrink-0"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
 
             {/* Stylish tabs: Регистрация (default) / Вход. */}
             <div className="grid grid-cols-2 p-1 rounded-xl bg-slate-100 mb-3.5">
@@ -749,23 +907,25 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
             {authTab === "register" ? (
               <>
                 <p className="text-sm text-slate-600 mb-3">
-                  Создайте кабинет в 1 клик, чтобы загрузить договор:
+                  Создайте кабинет в 1 клик, чтобы сохранить расчёт и загрузить договор:
                 </p>
 
-                {/* One-click messenger channels. */}
+                {/* One-click messenger channels (registration). */}
                 <div className="grid grid-cols-2 gap-2.5 mb-3">
                   <button
                     type="button"
-                    onClick={() => goToRegister("telegram")}
-                    className="bg-[#229ED9] hover:bg-[#1d8cc2] text-white font-semibold py-2.5 rounded-xl text-sm inline-flex items-center justify-center gap-2 transition-colors"
+                    onClick={() => handleInstantRegister("telegram")}
+                    disabled={authLoading}
+                    className="bg-[#229ED9] hover:bg-[#1d8cc2] disabled:opacity-60 text-white font-semibold py-2.5 rounded-xl text-sm inline-flex items-center justify-center gap-2 transition-colors"
                   >
                     <Send className="w-4 h-4" />
                     Telegram
                   </button>
                   <button
                     type="button"
-                    onClick={() => goToRegister("max")}
-                    className="bg-gradient-to-r from-[#5B5CE6] to-[#3B82F6] hover:opacity-95 text-white font-semibold py-2.5 rounded-xl text-sm transition-opacity"
+                    onClick={() => handleInstantRegister("max")}
+                    disabled={authLoading}
+                    className="bg-gradient-to-r from-[#5B5CE6] to-[#3B82F6] hover:opacity-95 disabled:opacity-60 text-white font-semibold py-2.5 rounded-xl text-sm transition-opacity"
                   >
                     MAX
                   </button>
@@ -782,59 +942,98 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="your@email.ru"
-                  className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 text-sm mb-2.5"
-                />
-                <button
-                  type="button"
-                  onClick={() => goToRegister("email")}
-                  disabled={!email.trim()}
-                  className="bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-50 disabled:cursor-not-allowed text-white w-full py-3 rounded-xl font-semibold text-sm transition-colors"
-                >
-                  Создать кабинет по Email →
-                </button>
-              </>
-            ) : (
-              <form onSubmit={handleLogin} className="space-y-2.5">
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Email"
+                  placeholder="user@example.com"
                   autoComplete="email"
-                  className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 text-sm"
-                />
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Пароль"
-                  autoComplete="current-password"
-                  className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 text-sm"
+                  className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 text-sm mb-2.5"
                 />
 
                 {typeof authError === "string" && authError && (
-                  <div className="flex items-start gap-2 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-3.5 py-2.5 text-xs">
+                  <div className="flex items-start gap-2 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-3.5 py-2.5 text-xs mb-2.5">
                     <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
                     <span>{authError}</span>
                   </div>
                 )}
 
                 <button
-                  type="submit"
-                  disabled={authLoading || !email.trim() || password.length < 8}
+                  type="button"
+                  onClick={() => handleInstantRegister("email")}
+                  disabled={authLoading || !email.trim()}
                   className="bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-50 disabled:cursor-not-allowed text-white w-full py-3 rounded-xl font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors"
                 >
                   {authLoading ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
-                      Входим…
+                      Создаём кабинет…
                     </>
                   ) : (
-                    "Войти и сохранить расчёт →"
+                    "Создать кабинет →"
                   )}
                 </button>
-              </form>
+              </>
+            ) : (
+              <>
+                {/* Quick sign-in via messenger channels. */}
+                <div className="grid grid-cols-2 gap-2.5 mb-3">
+                  <button
+                    type="button"
+                    onClick={() => handleInstantRegister("telegram")}
+                    disabled={authLoading}
+                    className="bg-[#229ED9] hover:bg-[#1d8cc2] disabled:opacity-60 text-white font-semibold py-2.5 rounded-xl text-sm inline-flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <Send className="w-4 h-4" />
+                    Telegram
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleInstantRegister("max")}
+                    disabled={authLoading}
+                    className="bg-gradient-to-r from-[#5B5CE6] to-[#3B82F6] hover:opacity-95 disabled:opacity-60 text-white font-semibold py-2.5 rounded-xl text-sm transition-opacity"
+                  >
+                    MAX
+                  </button>
+                </div>
+
+                <form onSubmit={handleLogin} className="space-y-2.5">
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Email"
+                    autoComplete="email"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 text-sm"
+                  />
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Пароль"
+                    autoComplete="current-password"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 text-sm"
+                  />
+
+                  {typeof authError === "string" && authError && (
+                    <div className="flex items-start gap-2 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-3.5 py-2.5 text-xs">
+                      <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
+                      <span>{authError}</span>
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={authLoading || !email.trim() || password.length < 8}
+                    className="bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-50 disabled:cursor-not-allowed text-white w-full py-3 rounded-xl font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors"
+                  >
+                    {authLoading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Входим…
+                      </>
+                    ) : (
+                      "Войти и сохранить расчёт →"
+                    )}
+                  </button>
+                </form>
+              </>
             )}
 
             {/* Single security line at the very bottom. */}

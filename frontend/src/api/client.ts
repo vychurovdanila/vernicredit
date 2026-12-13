@@ -178,6 +178,41 @@ export async function createApplication(
   return data;
 }
 
+// Creates an anonymous draft application for a not-yet-registered visitor.
+// The backend returns the draft record plus a one-time token that is later
+// exchanged for a real application right after registration/login.
+export interface DraftAuditPayload {
+  credit_type: CreditType;
+  bank: string;
+  loan_amount: number;
+}
+
+export interface DraftAuditResponse {
+  draft_token: string;
+  application?: Application;
+}
+
+export async function createDraftAudit(
+  payload: DraftAuditPayload,
+): Promise<DraftAuditResponse> {
+  const { data } = await apiClient.post<DraftAuditResponse>(
+    "/api/applications/draft",
+    payload,
+  );
+  return data;
+}
+
+// Claims a previously created anonymous draft: the backend binds it to the
+// now-authenticated user and returns the real application record.
+export async function claimDraftApplication(
+  draftToken: string,
+): Promise<Application> {
+  const { data } = await apiClient.post<Application>(
+    `/api/applications/claim/${draftToken}`,
+  );
+  return data;
+}
+
 export async function getMyApplications(): Promise<Application[]> {
   const { data } = await apiClient.get<Application[]>("/api/applications/my");
   return data;

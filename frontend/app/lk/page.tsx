@@ -21,6 +21,9 @@ import {
   Download,
   Mail,
   MessageSquare,
+  FileCheck2,
+  Wallet,
+  Clock,
 } from "lucide-react";
 import {
   registerUser,
@@ -260,6 +263,9 @@ function CabinetContent({
   const queryBank = searchParams.get("bank") ?? "";
   const queryAmount = Number(searchParams.get("amount") ?? "");
   const cameFromCalculator = Boolean(queryType && queryBank && queryAmount > 0);
+  // Step 3 onboarding: opened right after a brand-new registration.
+  const queryWelcome = searchParams.get("welcome") === "1";
+  const queryChannel = searchParams.get("channel") ?? "";
 
   const [user, setUser] = useState<User | null>(null);
   const [applications, setApplications] = useState<Application[]>([]);
@@ -274,6 +280,11 @@ function CabinetContent({
   // Ensures the token/localStorage is only read after hydration, preventing
   // client-side exceptions from server/client markup mismatches.
   const [mounted, setMounted] = useState<boolean>(false);
+  // Step 3 onboarding overlay: shown once for a freshly registered user.
+  const [showWelcome, setShowWelcome] = useState<boolean>(false);
+  // Optional late name entry stored locally until the profile API supports it.
+  const [nameDraft, setNameDraft] = useState<string>("");
+  const [savedName, setSavedName] = useState<string>("");
 
   // ---- PWA state ----
   // Deferred "install app" event captured from `beforeinstallprompt`.
@@ -390,6 +401,41 @@ function CabinetContent({
     onAuthChange(Boolean(user));
   }, [user, onAuthChange]);
 
+  // Open the Step 3 onboarding overlay once a freshly registered user lands in
+  // the cabinet with the ?welcome=1 flag set.
+  useEffect(() => {
+    if (!mounted) return;
+    if (queryWelcome && user) {
+      setShowWelcome(true);
+    }
+  }, [mounted, queryWelcome, user]);
+
+  // Restore a locally saved name so the inline field is pre-filled.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const stored = window.localStorage.getItem("vernicredit_full_name");
+    if (stored) {
+      setSavedName(stored);
+      setNameDraft(stored);
+    }
+  }, []);
+
+  // Persist the late-entered name locally (the profile API has no name update).
+  const saveName = () => {
+    const value = nameDraft.trim();
+    if (!value || typeof window === "undefined") return;
+    window.localStorage.setItem("vernicredit_full_name", value);
+    setSavedName(value);
+  };
+
+  // Close the onboarding overlay and strip ?welcome from the URL.
+  const closeWelcome = () => {
+    setShowWelcome(false);
+    if (typeof window !== "undefined") {
+      window.history.replaceState({}, "", "/lk");
+    }
+  };
+
   // After auth: turn calculator context into an application when needed.
   const syncApplicationFromCalculator = useCallback(
     async (list: Application[]) => {
@@ -499,9 +545,37 @@ function CabinetContent({
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className={`text-2xl sm:text-3xl ${HEADING}`}>
-            Личный кабинет{typeof user.full_name === "string" && user.full_name ? `, ${user.full_name}` : ""}
+            Личный кабинет
+            {typeof user.full_name === "string" && user.full_name
+              ? `, ${user.full_name}`
+              : savedName
+                ? `, ${savedName}`
+                : ""}
           </h1>
           <p className="text-slate-500 mt-1 text-sm">{typeof user.email === "string" ? user.email : ""}</p>
+
+          {/* Inline late name entry: only while the profile has no full name. */}
+          {!(typeof user.full_name === "string" && user.full_name) && !savedName && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span className="text-sm text-slate-500">Как к вам обращаться?</span>
+              <input
+                type="text"
+                value={nameDraft}
+                onChange={(e) => setNameDraft(e.target.value)}
+                placeholder="Ваше имя"
+                className="bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20"
+              />
+              <button
+                type="button"
+                onClick={saveName}
+                disabled={!nameDraft.trim()}
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1D4ED8] border border-slate-200 rounded-xl px-3 py-1.5 hover:bg-blue-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                <Check className="w-4 h-4" />
+                Сохранить
+              </button>
+            </div>
+          )}
         </div>
         {applications.length > 0 && (
           <button
@@ -547,11 +621,111 @@ function CabinetContent({
           <Loader2 className="w-4 h-4 animate-spin" /> Обработка…
         </p>
       )}
+
+      {/* Step 3 onboarding overlay: shown once for a freshly registered user. */}
+      {showWelcome && <WelcomeOnboarding channel={queryChannel} onClose={closeWelcome} />}
     </main>
   );
 }
 
 
+
+// ---- Step 3: welcome onboarding overlay ----
+
+// Compact onboarding shown once to a freshly registered user. Mirrors the
+// calculator modal styling (same size, 3rd step indicator bar active).
+function WelcomeOnboarding({
+  channel,
+  onClose,
+}: {
+  channel: string;
+  onClose: () => void;
+}) {
+  const points: { Icon: typeof FileText; title: string; desc: string }[] = [
+    {
+      Icon: FileCheck2,
+      title: "Загрузка договора",
+      desc: "прикрепите фото или PDF страниц кредита для точного расчёта.",
+    },
+    {
+      Icon: Clock,
+      title: "Аудит юриста за 15 минут",
+      desc: "проверим условия банка и подготовим план возврата.",
+    },
+    {
+      Icon: MessageSquare,
+      title: "Чат с менеджером",
+      desc: "общайтесь прямо в кабинете, в Telegram или MAX.",
+    },
+    {
+      Icon: Wallet,
+      title: "Документы и выплата",
+      desc: "скачивайте готовые претензии и следите за статусом до зачисления денег.",
+    },
+  ];
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-sm p-3">
+      <div className="relative max-w-md w-full bg-white rounded-3xl p-5 sm:p-6 shadow-2xl animate-modal-pop">
+        {/* Header: "Шаг 3 из 3" + step indicator with the 3rd bar active. */}
+        <div className="flex items-center justify-between gap-3 mb-4">
+          <span className="text-[11px] sm:text-xs font-semibold text-slate-500">
+            Шаг 3 из 3
+          </span>
+          <div className="flex items-center gap-1.5">
+            {[1, 2, 3].map((n) => (
+              <span
+                key={n}
+                className={`h-1.5 rounded-full transition-all duration-300 ${
+                  n === 3 ? "w-6 bg-primary" : n < 3 ? "w-4 bg-primary/50" : "w-4 bg-slate-200"
+                }`}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className="text-center mb-4">
+          <div className="mx-auto w-12 h-12 rounded-2xl bg-blue-50 flex items-center justify-center mb-3">
+            <CheckCircle2 className="w-6 h-6 text-[#1D4ED8]" />
+          </div>
+          <h2 className={`text-lg sm:text-xl ${HEADING}`}>
+            Добро пожаловать в Личный кабинет!
+          </h2>
+          <p className="text-sm text-slate-500 mt-1.5 leading-relaxed">
+            Ваша заявка уже создана. Здесь вы полностью контролируете возврат средств:
+          </p>
+          {channel && (
+            <p className="text-xs text-slate-400 mt-1.5">
+              Вы выбрали связь через {channel === "max" ? "MAX" : "Telegram"} — мы продолжим
+              общение там же.
+            </p>
+          )}
+        </div>
+
+        <ul className="space-y-2.5 mb-5">
+          {points.map(({ Icon, title, desc }) => (
+            <li key={title} className="flex items-start gap-3">
+              <span className="bg-blue-50 w-8 h-8 rounded-xl flex items-center justify-center shrink-0">
+                <Icon className="w-4 h-4 text-[#1D4ED8]" />
+              </span>
+              <p className="text-sm text-slate-700 leading-snug">
+                <span className="font-semibold text-[rgb(6,25,69)]">{title}</span> — {desc}
+              </p>
+            </li>
+          ))}
+        </ul>
+
+        <button
+          type="button"
+          onClick={onClose}
+          className={`${PRIMARY_BTN} w-full`}
+        >
+          Понятно
+        </button>
+      </div>
+    </div>
+  );
+}
 
 // ---- Scenario A: unauthenticated visitor ----
 

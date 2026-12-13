@@ -31,7 +31,7 @@ import {
 type CreditType = "auto" | "consumer" | "card";
 type Step = 1 | 2 | 3;
 type InputMode = "params" | "photo";
-type Channel = "telegram" | "email";
+type Channel = "telegram" | "email" | "max";
 
 const BANKS = ["Т-Банк", "Сбербанк", "ВТБ", "Альфа-Банк", "Газпромбанк", "Другой банк"];
 const CHIPS = [500000, 1200000, 2500000];
@@ -667,29 +667,57 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
         </>
       )}
 
-      {step === 2 && (
-        <>
-          {/* Step 2 badge text depends on how the input was provided. */}
-          <div className="inline-flex items-center gap-2 bg-emerald-50 border border-emerald-100 text-emerald-700 text-xs font-semibold px-3 py-1.5 rounded-full mb-5">
-            <CheckCircle2 className="w-4 h-4" />
-            {mode === "photo"
-              ? "Первичный анализ фото выполнен • Найдены основания по 353-ФЗ"
-              : "Предварительный расчёт готов • Высокий потенциал возврата"}
-          </div>
+      {/* Focus modal: results (step 2) and channel selection (step 3) open in a
+          centered pop-up over a dimmed, blurred backdrop with a micro-animation. */}
+      {step >= 2 && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-sm p-4 overflow-y-auto">
+          <div className="relative max-w-lg w-full bg-white rounded-3xl p-6 sm:p-8 shadow-2xl animate-modal-pop my-auto">
+            {/* Close button returns the widget to step 1 and dismisses the modal. */}
+            <button
+              type="button"
+              onClick={() => setStep(1)}
+              aria-label="Закрыть"
+              className="absolute top-4 right-4 w-9 h-9 flex items-center justify-center rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
 
-          <div className="bg-gradient-to-r from-blue-50 to-indigo-50/70 border border-blue-100 rounded-2xl p-5 mb-5">
-            <div className="text-xs font-semibold text-blue-700 uppercase tracking-wider mb-1">
-              Возможный возврат
-            </div>
-            <div className="text-primary font-extrabold text-3xl tracking-tight mb-1">
-              {formatCurrency(headlineRefund)}
-            </div>
-            <div className="text-xs font-medium text-slate-600">
-              {mode === "photo"
-                ? "Расчёт по загруженному договору"
-                : `Вилка ${formatCurrency(refundRange.min)} — ${formatCurrency(refundRange.max)}`}
-            </div>
-          </div>
+            {/* Back link mirrors the original inline step wording. */}
+            <button
+              type="button"
+              onClick={() => setStep(1)}
+              className="flex items-center gap-2 text-slate-500 hover:text-primary text-sm font-medium mb-5 transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Изменить параметры
+            </button>
+
+            {step === 2 && (
+              <>
+                {/* Step 2 badge text depends on how the input was provided. */}
+                <div className="inline-flex items-center gap-2 bg-emerald-50 border border-emerald-100 text-emerald-700 text-xs font-semibold px-3 py-1.5 rounded-full mb-5">
+                  <CheckCircle2 className="w-4 h-4" />
+                  {mode === "photo"
+                    ? "Документы проверены • Готовы к передаче юристу"
+                    : "Предварительный расчёт готов • Высокий потенциал возврата"}
+                </div>
+
+                {/* Branded blue-emerald result card. */}
+                <div className="bg-gradient-to-r from-blue-50 to-emerald-50 border border-blue-100 rounded-2xl p-5 mb-5">
+                  <div className="text-xs font-semibold text-blue-700 uppercase tracking-wider mb-1">
+                    Возможный возврат
+                  </div>
+                  <div className="text-primary font-extrabold text-3xl tracking-tight mb-1">
+                    {mode === "photo"
+                      ? formatPlain(PHOTO_REFUND)
+                      : `${formatPlain(refundRange.min)} – ${formatPlain(refundRange.max)}`}
+                  </div>
+                  <div className="text-xs font-medium text-slate-600">
+                    {mode === "photo"
+                      ? "Расчёт по загруженному договору"
+                      : "Вилка возврата по 353-ФЗ с учётом выбранных услуг"}
+                  </div>
+                </div>
 
           <ul className="space-y-3 mb-5">
             <li className="flex items-start gap-2.5 text-sm text-slate-600 leading-relaxed">
@@ -816,6 +844,9 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
             Данные защищены по 152-ФЗ, без передачи третьим лицам
           </p>
         </>
+      )}
+          </div>
+        </div>
       )}
     </div>
   );

@@ -22,6 +22,9 @@ import {
   Scale,
   X,
   Loader2,
+  Calculator as CalculatorIcon,
+  FileSearch,
+  BadgeCheck,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -179,6 +182,31 @@ export default function HomePage() {
     setPhotoSignal((n) => n + 1);
   }, []);
 
+  // Step card indices whose numeric badge has been swapped for the step icon
+  // once the card crosses the viewport middle. Keyed by index 0..3.
+  const [revealedSteps, setRevealedSteps] = useState<Record<number, boolean>>({});
+  // Registry of step card DOM nodes, filled by the ref callback below.
+  const stepCardRefs = useRef<Array<HTMLDivElement | null>>([]);
+
+  // Observes all four step cards and reveals the icon badge for each one that
+  // reaches the middle of the screen (rootMargin shrinks the trigger area).
+  useEffect(() => {
+    const nodes = stepCardRefs.current.filter((node): node is HTMLDivElement => node !== null);
+    if (nodes.length === 0) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const idx = Number((entry.target as HTMLElement).dataset.stepIndex);
+          setRevealedSteps((prev) => (prev[idx] ? prev : { ...prev, [idx]: true }));
+        });
+      },
+      { rootMargin: "-40% 0px -40% 0px", threshold: 0 }
+    );
+    nodes.forEach((node) => observer.observe(node));
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <div className="bg-[#F4F7FB] text-slate-900 min-h-screen font-sans">
       {/* Session probe overlay: shown briefly to avoid flashing the landing
@@ -252,7 +280,7 @@ export default function HomePage() {
             </p>
 
             {/* Mobile-only audit calculator, placed right under the subtitle */}
-            <div className="block lg:hidden -mx-1.5 sm:mx-0">
+            <div className="block lg:hidden mt-6 lg:mt-0 -mx-1.5 sm:mx-0">
               <Calculator photoSignal={photoSignal} />
             </div>
 
@@ -365,19 +393,39 @@ export default function HomePage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
           {[
-            { step: "01", title: "Экспресс-аудит на сайте", text: "Укажите параметры кредита или загрузите фото договора, чтобы сразу оценить потенциал возврата." },
-            { step: "02", title: "Анализ договора и чат с менеджером", text: "Перейдите в Личный кабинет или Telegram: загрузите страницы договора, а эксперт проверит условия и даст точный расчёт." },
-            { step: "03", title: "Стратегия и формирование документов", text: "Наши юристы выстраивают индивидуальную тактику под ваш банк и поэтапно готовят выверенные документы на каждый ответ кредитора." },
-            { step: "04", title: "Законное решение и деньги на карте", text: "Доводим переписку до официального решения, после чего банк переводит средства на ваши реквизиты." }
-          ].map((item, idx) => (
-            <div key={idx} className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-100 shadow-sm flex flex-col justify-between hover:shadow-md transition-all h-full">
-              <div>
-                <span className="text-sm font-extrabold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-xl">{item.step}</span>
-                <h3 className="text-lg font-bold text-[rgb(6,25,69)] mt-6 mb-2">{item.title}</h3>
-                <p className="text-sm text-slate-600 leading-relaxed">{item.text}</p>
+            { step: "01", icon: CalculatorIcon, title: "Экспресс-аудит на сайте", text: "Укажите параметры кредита или загрузите фото договора, чтобы сразу оценить потенциал возврата." },
+            { step: "02", icon: FileSearch, title: "Анализ договора и чат с менеджером", text: "Перейдите в Личный кабинет или Telegram: загрузите страницы договора, а эксперт проверит условия и даст точный расчёт." },
+            { step: "03", icon: Scale, title: "Стратегия и формирование документов", text: "Наши юристы выстраивают индивидуальную тактику под ваш банк и поэтапно готовят выверенные документы на каждый ответ кредитора." },
+            { step: "04", icon: BadgeCheck, title: "Законное решение и деньги на карте", text: "Доводим переписку до официального решения, после чего банк переводит средства на ваши реквизиты." }
+          ].map((item, idx) => {
+            const StepIcon = item.icon;
+            const isRevealed = Boolean(revealedSteps[idx]);
+            return (
+              <div
+                key={idx}
+                ref={(node) => {
+                  stepCardRefs.current[idx] = node;
+                }}
+                data-step-index={idx}
+                className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-100 shadow-sm flex flex-col justify-between hover:shadow-md transition-all h-full"
+              >
+                <div>
+                  {/* Badge swaps from the numeric step to the step icon once the card reaches the viewport middle. */}
+                  <span
+                    className={`inline-flex items-center justify-center text-sm font-extrabold px-3 py-1.5 rounded-xl transition-all duration-300 ${
+                      isRevealed
+                        ? "bg-primary text-white scale-110"
+                        : "bg-blue-50 text-blue-600 scale-100"
+                    }`}
+                  >
+                    {isRevealed ? <StepIcon className="w-4 h-4" /> : item.step}
+                  </span>
+                  <h3 className="text-lg font-bold text-[rgb(6,25,69)] mt-6 mb-2">{item.title}</h3>
+                  <p className="text-sm text-slate-600 leading-relaxed">{item.text}</p>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 
@@ -417,22 +465,32 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="lg:col-span-5">
+          <div className="lg:col-span-5 mt-8 lg:mt-0">
+            {/* Mobile-only subheading introducing the four cards on small screens. */}
+            <p className="block lg:hidden text-lg font-extrabold text-[rgb(6,25,69)] mb-4">
+              Как мы доводим дело до выплаты
+            </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {[
                 { icon: FileWarning, title: "Шаблонный отказ", text: "Банк рассчитывает, что после отписки вы сдадитесь. Это только начало." },
                 { icon: Repeat, title: "Повторное обращение", text: "Готовим апелляцию с правовым обоснованием и расчётом суммы." },
-                { icon: Gavel, title: "Досудебная претензия", text: "Юридически грамотные требования по 353-ФЗ, которые нельзя проигнорировать." },
-                { icon: Landmark, title: "Жалоба финуполномоченному", text: "Подключаем финансового уполномоченного, когда банк упорствует." },
+                { icon: Gavel, title: "Досудебная претензия", text: "Составляем юридически грамотные требования по 353-ФЗ, которые нельзя проигнорировать." },
+                { icon: Landmark, title: "Жалоба финуполномоченному", text: "Подключаем финансового уполномоченного, когда банк упорствует. Добиваемся возврата средств." },
               ].map(({ icon: Icon, title, text }, idx) => (
                 <div
                   key={idx}
-                  className="rounded-2xl bg-white/85 border border-white p-5 shadow-[0_4px_20px_rgba(15,23,42,0.03)] flex flex-col justify-start"
+                  className={`rounded-2xl border border-white p-5 shadow-[0_4px_20px_rgba(15,23,42,0.03)] flex flex-col justify-start ${
+                    idx === 3 ? "bg-emerald-50/85 border-emerald-200" : "bg-white/85"
+                  }`}
                 >
-                  {/* First card uses a rose document icon, the rest use the blue primary accent */}
+                  {/* First card uses a rose document icon, the emerald card uses emerald, the rest the blue primary accent */}
                   <div
                     className={`w-9 h-9 rounded-xl flex items-center justify-center mb-3.5 ${
-                      idx === 0 ? "bg-rose-50 text-rose-500" : "bg-blue-50 text-primary"
+                      idx === 0
+                        ? "bg-rose-50 text-rose-500"
+                        : idx === 3
+                        ? "bg-emerald-100 text-emerald-700"
+                        : "bg-blue-50 text-primary"
                     }`}
                   >
                     <Icon className="w-5 h-5" />
@@ -562,7 +620,7 @@ export default function HomePage() {
       </main>
 
       {/* Footer */}
-      <footer className="bg-[rgb(5,20,55)] text-slate-300 border-t border-slate-800">
+      <footer className="bg-[rgb(5,20,55)] text-slate-300">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-8">
             {/* Column 1: brand */}

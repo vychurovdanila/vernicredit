@@ -266,7 +266,9 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
     }
     setAuthLoading(true);
     try {
-      const tempPassword = crypto.randomUUID().replace(/-/g, "").slice(0, 14) + "A1!";
+      // Cross-browser temp password generator: crypto.randomUUID() is unavailable over plain HTTP by IP.
+      const tempPassword =
+        "Vcr" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4) + "A1!";
       await registerUser({
         email: email.trim(),
         password: tempPassword,
@@ -851,8 +853,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
             >
               <Paperclip className="w-4 h-4 text-primary shrink-0" />
               <span className="text-xs text-slate-700">
-                Прикрепить фото/PDF договора{" "}
-                <span className="text-slate-400">(необязательно)</span>
+                Прикрепить фото/PDF договора для подробного аудита (можно позже в личном кабинете)
               </span>
             </button>
             {authFiles.length > 0 && (
@@ -907,7 +908,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
             {authTab === "register" ? (
               <>
                 <p className="text-sm text-slate-600 mb-3">
-                  Создайте кабинет в 1 клик, чтобы сохранить расчёт и загрузить договор:
+                  Создайте личный кабинет в 1 клик, чтобы получить бесплатную консультацию и подробный аудит:
                 </p>
 
                 {/* One-click messenger channels (registration). */}
@@ -966,7 +967,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                       Создаём кабинет…
                     </>
                   ) : (
-                    "Создать кабинет →"
+                    "Создать личный кабинет →"
                   )}
                 </button>
               </>

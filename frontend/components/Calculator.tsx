@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
-import { createApplication, getToken } from "@/src/api/client";
+import { createApplication, loginUser } from "@/src/api/client";
 import {
   Car,
   Wallet,
@@ -11,12 +11,9 @@ import {
   Upload,
   FileText,
   Send,
-  Mail,
   ShieldCheck,
   CheckCircle2,
   Lock,
-  Bell,
-  ArrowLeft,
   Loader2,
   Check,
   X,
@@ -29,9 +26,12 @@ import {
 } from "lucide-react";
 
 type CreditType = "auto" | "consumer" | "card";
-type Step = 1 | 2 | 3;
+// Only two steps remain: 1 = parameters form, 2 = combined result + auth modal.
+type Step = 1 | 2;
 type InputMode = "params" | "photo";
 type Channel = "telegram" | "email" | "max";
+// Auth tab shown inside the combined result modal.
+type AuthTab = "register" | "login";
 
 const BANKS = ["Т-Банк", "Сбербанк", "ВТБ", "Альфа-Банк", "Газпромбанк", "Другой банк"];
 const CHIPS = [500000, 1200000, 2500000];
@@ -108,10 +108,12 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const [files, setFiles] = useState<File[]>([]);
-  // Step 3 inputs.
-  const [channel, setChannel] = useState<Channel>("telegram");
+  // Combined result + auth modal inputs.
+  const [authTab, setAuthTab] = useState<AuthTab>("register");
   const [email, setEmail] = useState<string>("");
-  const [notify, setNotify] = useState<boolean>(true);
+  const [password, setPassword] = useState<string>("");
+  const [authLoading, setAuthLoading] = useState<boolean>(false);
+  const [authError, setAuthError] = useState<string>("");
 
   // React to the external "open the photo tab" signal coming from the banner.
   useEffect(() => {
@@ -212,10 +214,37 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
     cameraInputRef.current?.click();
   };
 
-  // Continue past the results step. Logged-in users skip the channel step:
-  // their application is created straight away so it opens in their cabinet.
-  const handleContinue = async () => {
-    if (getToken()) {
+  // The 353-FZ refund range shown in the modal header for the current context.
+  const modalRefundText =
+    mode === "photo"
+      ? formatPlain(PHOTO_REFUND)
+      : `${formatPlain(refundRange.min)} – ${formatPlain(refundRange.max)}`;
+
+  // Register via a chosen channel (Telegram / MAX / Email). Carries the audit
+  // context in the query string so the cabinet can finish the flow.
+  const goToRegister = (selected: Channel) => {
+    const params = new URLSearchParams({
+      mode: "register",
+      channel: selected,
+      type: creditType,
+      amount: String(amount),
+      bank,
+    });
+    if (selected === "email" && email.trim()) {
+      params.set("email", email.trim());
+    }
+    router.push(`/lk?${params.toString()}`);
+  };
+
+  // Sign in with Email + password, create the application from the audit
+  // context, then reload the cabinet so the stored token is picked up.
+  const handleLogin = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setAuthError("");
+    if (!email.trim() || password.length < 8) return;
+    setAuthLoading(true);
+    try {
+      await loginUser({ email: email.trim(), password });
       try {
         await createApplication({
           credit_type: creditType,
@@ -223,28 +252,20 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
           loan_amount: amount,
         });
       } catch {
-        // If creation fails we still land in the cabinet, which can retry.
+        // A failed auto-creation must not block a successful login.
       }
-      router.push("/lk");
-      return;
+      if (typeof window !== "undefined") {
+        window.location.assign("/lk");
+      }
+    } catch (err: unknown) {
+      setAuthError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Не удалось войти. Проверьте данные и попробуйте снова.",
+      );
+    } finally {
+      setAuthLoading(false);
     }
-    setStep(3);
-  };
-
-  // Navigate to the personal cabinet with the audit context in the query string.
-  const goToCabinet = (selected: Channel) => {
-    setChannel(selected);
-    const params = new URLSearchParams({
-      step: "report",
-      channel: selected,
-      type: mode === "photo" ? "photo" : creditType,
-      amount: String(headlineRefund),
-      bank: mode === "photo" ? "Не указан" : bank,
-    });
-    if (selected === "email" && email.trim()) {
-      params.set("email", email.trim());
-    }
-    router.push(`/lk?${params.toString()}`);
   };
 
 
@@ -667,184 +688,163 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
         </>
       )}
 
-      {/* Focus modal: results (step 2) and channel selection (step 3) open in a
-          centered pop-up over a dimmed, blurred backdrop with a micro-animation. */}
-      {step >= 2 && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-sm p-4 overflow-y-auto">
-          <div className="relative max-w-lg w-full bg-white rounded-3xl p-6 sm:p-8 shadow-2xl animate-modal-pop my-auto">
-            {/* Close button returns the widget to step 1 and dismisses the modal. */}
-            <button
-              type="button"
-              onClick={() => setStep(1)}
-              aria-label="Закрыть"
-              className="absolute top-4 right-4 w-9 h-9 flex items-center justify-center rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            {/* Back link mirrors the original inline step wording. */}
-            <button
-              type="button"
-              onClick={() => setStep(1)}
-              className="flex items-center gap-2 text-slate-500 hover:text-primary text-sm font-medium mb-5 transition-colors"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Изменить параметры
-            </button>
-
-            {step === 2 && (
-              <>
-                {/* Step 2 badge text depends on how the input was provided. */}
-                <div className="inline-flex items-center gap-2 bg-emerald-50 border border-emerald-100 text-emerald-700 text-xs font-semibold px-3 py-1.5 rounded-full mb-5">
-                  <CheckCircle2 className="w-4 h-4" />
-                  {mode === "photo"
-                    ? "Документы проверены • Готовы к передаче юристу"
-                    : "Предварительный расчёт готов • Высокий потенциал возврата"}
-                </div>
-
-                {/* Branded blue-emerald result card. */}
-                <div className="bg-gradient-to-r from-blue-50 to-emerald-50 border border-blue-100 rounded-2xl p-5 mb-5">
-                  <div className="text-xs font-semibold text-blue-700 uppercase tracking-wider mb-1">
-                    Возможный возврат
-                  </div>
-                  <div className="text-primary font-extrabold text-3xl tracking-tight mb-1">
-                    {mode === "photo"
-                      ? formatPlain(PHOTO_REFUND)
-                      : `${formatPlain(refundRange.min)} – ${formatPlain(refundRange.max)}`}
-                  </div>
-                  <div className="text-xs font-medium text-slate-600">
-                    {mode === "photo"
-                      ? "Расчёт по загруженному договору"
-                      : "Вилка возврата по 353-ФЗ с учётом выбранных услуг"}
-                  </div>
-                </div>
-
-          <ul className="space-y-3 mb-5">
-            <li className="flex items-start gap-2.5 text-sm text-slate-600 leading-relaxed">
-              <span className="text-primary font-bold shrink-0">1.</span>
-              {mode === "photo"
-                ? "В загруженных страницах обнаружены признаки навязанных услуг или страхования"
-                : "Выбранные услуги и страховки подпадают под возврат по 353-ФЗ"}
-            </li>
-            <li className="flex items-start gap-2.5 text-sm text-slate-600 leading-relaxed">
-              <span className="text-primary font-bold shrink-0">2.</span>
-              {mode === "photo"
-                ? "Полный разбор договора и пошаговый план возврата подготовим после перехода в ЛК или чат с менеджером"
-                : "Для точного расчёта суммы и плана действий загрузите договор в Личном кабинете или отправьте менеджеру в Telegram"}
-            </li>
-          </ul>
-
-          {/* Offer for the full report (shared for both modes). */}
-          <div className="rounded-2xl border border-blue-100 bg-blue-50/50 p-4 mb-5">
-            <p className="text-sm font-semibold text-slate-900 leading-relaxed">
-              Перейдите в Личный кабинет или откройте чат с менеджером в Telegram, чтобы получить полный отчёт, точный расчёт суммы и порядок действий. Там вы сможете загрузить все страницы договора и получить необходимые материалы.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleContinue}
-            className="w-full bg-primary hover:bg-primary-dark text-white font-semibold rounded-xl py-3.5 px-6 shadow-lg shadow-blue-600/20 transition-all duration-200"
-          >
-            Получить полный отчёт и порядок действий
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setStep(1)}
-            className="w-full flex items-center justify-center gap-2 text-slate-600 hover:text-primary text-sm font-medium mt-3 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Изменить данные
-          </button>
-        </>
-      )}
-
-
-      {step === 3 && (
-        <>
-          <button
-            type="button"
-            onClick={() => setStep(2)}
-            className="flex items-center gap-2 text-slate-600 hover:text-primary text-sm font-medium mb-4 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Назад к результату
-          </button>
-
-          <h3 className="text-lg font-bold text-[rgb(6,25,69)] leading-snug mb-5">
-            Где вам удобнее получить полный отчёт, точный расчёт и связь с менеджером?
-          </h3>
-
-          {/* Channel 1: Telegram */}
-          <button
-            type="button"
-            onClick={() => goToCabinet("telegram")}
-            className="w-full flex items-start gap-3 bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white rounded-2xl p-4 text-left shadow-lg shadow-blue-600/20 transition-all duration-200 mb-3"
-          >
-            <span className="bg-white/20 w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
-              <Send className="w-5 h-5" />
-            </span>
-            <span>
-              <span className="block font-semibold text-sm">Перейти в Telegram в чат с менеджером</span>
-              <span className="block text-xs text-blue-50 mt-0.5 leading-relaxed">
-                Быстрая связь, передача фото договора и уведомления по делу
+      {/* Compact combined modal: result + auth tabs, fits a phone screen with no
+          scroll. Opens as a centered pop-up over a dimmed, blurred backdrop. */}
+      {step === 2 && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-sm p-3 overflow-hidden">
+          <div className="relative p-5 sm:p-7 max-w-md w-full bg-white rounded-3xl shadow-2xl animate-modal-pop">
+            {/* Header: green result badge on the left, close button on the right. */}
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <span className="inline-flex items-center gap-1.5 bg-emerald-50 border border-emerald-100 text-emerald-700 text-[11px] sm:text-xs font-semibold px-3 py-1.5 rounded-full">
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                {mode === "photo"
+                  ? "Документы проверены • Готовы к передаче"
+                  : "Расчёт готов • Высокий потенциал"}
               </span>
-            </span>
-          </button>
-
-          {/* Channel 2: Email */}
-          <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 mb-4">
-            <div className="flex items-center gap-2 mb-3">
-              <span className="bg-blue-50 text-primary w-8 h-8 rounded-lg flex items-center justify-center shrink-0">
-                <Mail className="w-4 h-4" />
-              </span>
-              <span className="font-semibold text-sm text-slate-900">Открыть Личный кабинет по Email</span>
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                aria-label="Закрыть"
+                className="w-8 h-8 flex items-center justify-center rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors shrink-0"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="your@email.ru"
-              className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 text-sm mb-3"
-            />
-            <button
-              type="button"
-              onClick={() => goToCabinet("email")}
-              disabled={!email.trim()}
-              className="w-full bg-primary hover:bg-primary-dark disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-xl py-3 px-6 transition-all duration-200"
-            >
-              Перейти в Личный кабинет
-            </button>
-          </div>
 
-          {/* Notifications opt-in (enabled by default) */}
-          <label className="flex items-start gap-3 cursor-pointer select-none">
-            <span
-              className={`mt-0.5 w-5 h-5 shrink-0 rounded-md border flex items-center justify-center transition-all ${
-                notify ? "bg-primary border-primary text-white" : "bg-white border-slate-300"
-              }`}
-            >
-              {notify && <Check className="w-3.5 h-3.5" />}
-            </span>
-            <input
-              type="checkbox"
-              className="sr-only"
-              checked={notify}
-              onChange={(e) => setNotify(e.target.checked)}
-            />
-            <span className="flex items-start gap-1.5 text-xs text-slate-600 leading-relaxed">
-              <Bell className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
-              Включить уведомления о готовности отчёта, ответах банка и новых письмах
-            </span>
-          </label>
+            {/* Compact refund amount block. */}
+            <div className="bg-gradient-to-r from-blue-50 to-emerald-50 border border-blue-100 rounded-2xl px-4 py-3 mb-3.5">
+              <div className="text-[11px] font-semibold text-blue-700 uppercase tracking-wider mb-0.5">
+                Возможный возврат по 353-ФЗ
+              </div>
+              <div className="text-primary font-extrabold text-2xl sm:text-3xl tracking-tight">
+                {modalRefundText}
+              </div>
+            </div>
 
-          <p className="flex items-center gap-2 text-xs text-slate-600 mt-5">
-            <ShieldCheck className="w-3.5 h-3.5 text-primary shrink-0" />
-            Данные защищены по 152-ФЗ, без передачи третьим лицам
-          </p>
-        </>
-      )}
+            {/* Stylish tabs: Регистрация (default) / Вход. */}
+            <div className="grid grid-cols-2 p-1 rounded-xl bg-slate-100 mb-3.5">
+              <button
+                type="button"
+                onClick={() => setAuthTab("register")}
+                className={`text-sm font-semibold py-2 rounded-lg transition-all ${
+                  authTab === "register"
+                    ? "bg-white text-[rgb(6,25,69)] shadow-sm"
+                    : "text-slate-500 hover:text-slate-700"
+                }`}
+              >
+                Регистрация
+              </button>
+              <button
+                type="button"
+                onClick={() => setAuthTab("login")}
+                className={`text-sm font-semibold py-2 rounded-lg transition-all ${
+                  authTab === "login"
+                    ? "bg-white text-[rgb(6,25,69)] shadow-sm"
+                    : "text-slate-500 hover:text-slate-700"
+                }`}
+              >
+                Вход
+              </button>
+            </div>
+            {authTab === "register" ? (
+              <>
+                <p className="text-sm text-slate-600 mb-3">
+                  Создайте кабинет в 1 клик, чтобы загрузить договор:
+                </p>
+
+                {/* One-click messenger channels. */}
+                <div className="grid grid-cols-2 gap-2.5 mb-3">
+                  <button
+                    type="button"
+                    onClick={() => goToRegister("telegram")}
+                    className="bg-[#229ED9] hover:bg-[#1d8cc2] text-white font-semibold py-2.5 rounded-xl text-sm inline-flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <Send className="w-4 h-4" />
+                    Telegram
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => goToRegister("max")}
+                    className="bg-gradient-to-r from-[#5B5CE6] to-[#3B82F6] hover:opacity-95 text-white font-semibold py-2.5 rounded-xl text-sm transition-opacity"
+                  >
+                    MAX
+                  </button>
+                </div>
+
+                {/* Divider before the email option. */}
+                <div className="flex items-center gap-3 my-3">
+                  <span className="flex-1 h-px bg-slate-200" />
+                  <span className="text-xs text-slate-400">или по Email</span>
+                  <span className="flex-1 h-px bg-slate-200" />
+                </div>
+
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="your@email.ru"
+                  className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 text-sm mb-2.5"
+                />
+                <button
+                  type="button"
+                  onClick={() => goToRegister("email")}
+                  disabled={!email.trim()}
+                  className="bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-50 disabled:cursor-not-allowed text-white w-full py-3 rounded-xl font-semibold text-sm transition-colors"
+                >
+                  Создать кабинет по Email →
+                </button>
+              </>
+            ) : (
+              <form onSubmit={handleLogin} className="space-y-2.5">
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Email"
+                  autoComplete="email"
+                  className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 text-sm"
+                />
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Пароль"
+                  autoComplete="current-password"
+                  className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 text-sm"
+                />
+
+                {typeof authError === "string" && authError && (
+                  <div className="flex items-start gap-2 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-3.5 py-2.5 text-xs">
+                    <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
+                    <span>{authError}</span>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={authLoading || !email.trim() || password.length < 8}
+                  className="bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-50 disabled:cursor-not-allowed text-white w-full py-3 rounded-xl font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors"
+                >
+                  {authLoading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Входим…
+                    </>
+                  ) : (
+                    "Войти и сохранить расчёт →"
+                  )}
+                </button>
+              </form>
+            )}
+
+            {/* Single security line at the very bottom. */}
+            <p className="flex items-center justify-center gap-2 text-xs text-slate-500 mt-4">
+              <ShieldCheck className="w-3.5 h-3.5 text-primary shrink-0" />
+              Данные защищены по 152-ФЗ
+            </p>
+
+
+
           </div>
         </div>
       )}

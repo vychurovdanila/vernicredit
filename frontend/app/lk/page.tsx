@@ -254,6 +254,8 @@ function CabinetContent({
 
   // Query context handed over from the calculator.
   const queryEmail = searchParams.get("email") ?? "";
+  // "register" opens the registration tab first; anything else shows "Вход".
+  const queryMode = searchParams.get("mode") ?? "";
   const queryType = (searchParams.get("type") ?? "") as CreditType | "";
   const queryBank = searchParams.get("bank") ?? "";
   const queryAmount = Number(searchParams.get("amount") ?? "");
@@ -484,6 +486,7 @@ function CabinetContent({
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-14">
         <AuthPanel
           defaultEmail={queryEmail}
+          defaultTab={queryMode === "register" ? "register" : "login"}
           cameFromCalculator={cameFromCalculator}
           onSuccess={handleAuthSuccess}
         />
@@ -556,20 +559,26 @@ type AuthTab = "register" | "login";
 
 function AuthPanel({
   defaultEmail,
+  defaultTab,
   cameFromCalculator,
   onSuccess,
 }: {
   defaultEmail: string;
+  defaultTab: AuthTab;
   cameFromCalculator: boolean;
   onSuccess: () => Promise<void>;
 }) {
-  const [tab, setTab] = useState<AuthTab>("register");
+  // "Вход" opens first by default; "Регистрация" only if the URL asked for it.
+  const [tab, setTab] = useState<AuthTab>(defaultTab);
   const [email, setEmail] = useState<string>(defaultEmail);
   const [password, setPassword] = useState<string>("");
   const [fullName, setFullName] = useState<string>("");
   const [consent, setConsent] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string>("");
+  // Short hint shown after tapping Telegram / MAX (links the messenger after
+  // an email sign-in so there is never a dead-end one-click button).
+  const [channelHint, setChannelHint] = useState<string>("");
 
   // Keep the email field in sync if the query parameter arrives later.
   useEffect(() => {
@@ -607,66 +616,59 @@ function AuthPanel({
   };
 
   return (
-    <div className="grid lg:grid-cols-5 gap-6 lg:gap-8 items-start">
-      {/* Left: welcome / trust column */}
-      <div className="lg:col-span-2 space-y-5">
-        {cameFromCalculator && (
-          <div className={`${EMERALD_PANEL} ${CARD} p-5 sm:p-6`}>
-            <div className="flex items-start gap-3">
-              <span className="bg-emerald-100 w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
-                <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-              </span>
-              <div>
-                <p className="font-semibold">Ваш предварительный расчёт готов</p>
-                <p className="text-sm mt-1 text-emerald-900/80 leading-relaxed">
-                  Откройте кабинет, чтобы загрузить договор и получить план возврата.
-                </p>
-              </div>
-            </div>
+    <div className="max-w-md w-full mx-auto">
+      {/* Compact context banner (only when arriving from the calculator). */}
+      {cameFromCalculator && (
+        <div className={`${EMERALD_PANEL} ${CARD} p-4 flex items-start gap-3 mb-4`}>
+          <span className="bg-emerald-100 w-9 h-9 rounded-xl flex items-center justify-center shrink-0">
+            <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+          </span>
+          <div>
+            <p className="font-semibold text-sm">Ваш предварительный расчёт готов</p>
+            <p className="text-xs mt-0.5 text-emerald-900/80 leading-relaxed">
+              Откройте кабинет, чтобы загрузить договор и получить план возврата.
+            </p>
           </div>
-        )}
-
-        <div className={`${CARD} p-5 sm:p-6`}>
-          <h2 className={`text-lg ${HEADING} mb-3`}>Что вас ждёт в кабинете</h2>
-          <ul className="space-y-3 text-sm text-slate-600">
-            <li className="flex items-start gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-[#1D4ED8] mt-0.5 shrink-0" />
-              Прозрачный трекер дела по 4 этапам — от расчёта до выплаты.
-            </li>
-            <li className="flex items-start gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-[#1D4ED8] mt-0.5 shrink-0" />
-              Загрузка страниц договора и безопасная передача юристу.
-            </li>
-            <li className="flex items-start gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-[#1D4ED8] mt-0.5 shrink-0" />
-              Связь с менеджером в Telegram и статус работы с банком.
-            </li>
-          </ul>
         </div>
+      )}
 
-        <div className={`${EMERALD_PANEL} ${CARD} p-5 sm:p-6 flex items-start gap-3`}>
-          <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-          <p className="text-sm leading-relaxed">
-            0 ₽ предоплаты. Комиссию вы оплачиваете только после того, как банк зачислит средства на вашу карту.
-          </p>
-        </div>
-      </div>
-
-
-      {/* Right: auth card */}
-      <div className={`lg:col-span-3 ${CARD} p-5 sm:p-8`}>
-        <div className="flex rounded-xl bg-slate-100 p-1 mb-6">
+      {/* Auth card: opens at the first screen, no long promo blocks. */}
+      <div className={`${CARD} p-5 sm:p-7`}>
+        {/* Fast one-click channels: Telegram / MAX. */}
+        <div className="grid grid-cols-2 gap-2.5 mb-3">
           <button
             type="button"
-            onClick={() => setTab("register")}
-            className={`flex-1 text-sm font-semibold py-2.5 rounded-lg transition-all ${
-              tab === "register"
-                ? "bg-white text-[rgb(6,25,69)] shadow-sm"
-                : "text-slate-500 hover:text-slate-700"
-            }`}
+            onClick={() =>
+              setChannelHint(
+                "Войдите по Email ниже, а затем привяжите Telegram в разделе «Связь с менеджером».",
+              )
+            }
+            className="bg-[#229ED9] hover:bg-[#1d8cc2] text-white font-semibold py-2.5 rounded-xl text-sm inline-flex items-center justify-center gap-2 transition-colors"
           >
-            Создать кабинет
+            <Send className="w-4 h-4" />
+            Telegram
           </button>
+          <button
+            type="button"
+            onClick={() =>
+              setChannelHint(
+                "Войдите по Email ниже, а затем привяжите MAX в разделе «Связь с менеджером».",
+              )
+            }
+            className="bg-gradient-to-r from-[#5B5CE6] to-[#3B82F6] hover:opacity-95 text-white font-semibold py-2.5 rounded-xl text-sm transition-opacity"
+          >
+            MAX
+          </button>
+        </div>
+
+        {channelHint && (
+          <p className="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 mb-3 leading-relaxed">
+            {channelHint}
+          </p>
+        )}
+
+        {/* Tabs: Вход first and active by default, Регистрация second. */}
+        <div className="flex rounded-xl bg-slate-100 p-1 mb-4">
           <button
             type="button"
             onClick={() => setTab("login")}
@@ -676,7 +678,18 @@ function AuthPanel({
                 : "text-slate-500 hover:text-slate-700"
             }`}
           >
-            Войти
+            Вход
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("register")}
+            className={`flex-1 text-sm font-semibold py-2.5 rounded-lg transition-all ${
+              tab === "register"
+                ? "bg-white text-[rgb(6,25,69)] shadow-sm"
+                : "text-slate-500 hover:text-slate-700"
+            }`}
+          >
+            Регистрация
           </button>
         </div>
 
@@ -684,7 +697,7 @@ function AuthPanel({
           {tab === "register" ? "Создать личный кабинет" : "Вход в кабинет"}
         </h2>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3.5">
           {tab === "register" && (
             <Field label="Имя">
               <input

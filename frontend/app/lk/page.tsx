@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -19,11 +19,22 @@ import {
   Plus,
   Bell,
   Download,
-  Mail,
   MessageSquare,
   FileCheck2,
   Wallet,
   Clock,
+  Lock,
+  Copy,
+  Video,
+  Gift,
+  Phone,
+  Mic,
+  Paperclip,
+  Smartphone,
+  X,
+  ChevronRight,
+  UserCog,
+  FolderOpen,
 } from "lucide-react";
 import {
   registerUser,
@@ -33,11 +44,16 @@ import {
   getMyApplications,
   uploadApplicationDocument,
   submitApplicationForReview,
+  updateMyProfile,
+  getApplicationMessages,
+  sendApplicationMessage,
+  requestCallback,
   clearToken,
   getToken,
   getApiErrorMessage,
   type Application,
   type ApplicationDocument,
+  type ApplicationMessage,
   type CreditType,
   type User,
 } from "@/src/api/client";
@@ -51,28 +67,28 @@ const PRIMARY_BTN =
 const EMERALD_PANEL = "bg-emerald-50/85 border border-emerald-200 text-emerald-950";
 
 const CREDIT_TYPE_LABELS: Record<CreditType, string> = {
-  auto: "Автокредит",
-  consumer: "Потребительский кредит",
-  card: "Кредитная карта",
+  auto: "РђРІС‚РѕРєСЂРµРґРёС‚",
+  consumer: "РџРѕС‚СЂРµР±РёС‚РµР»СЊСЃРєРёР№ РєСЂРµРґРёС‚",
+  card: "РљСЂРµРґРёС‚РЅР°СЏ РєР°СЂС‚Р°",
 };
 
 // Human-readable status labels.
 const STATUS_LABELS: Record<string, string> = {
-  new: "Ожидает загрузки договора",
-  audit: "Договор на проверке у юриста",
-  strategy: "Готовим стратегию возврата",
-  in_progress: "Работа с банком идёт",
-  payout: "Выплата на карту",
-  completed: "Дело завершено",
-  suspended: "Дело приостановлено",
+  new: "РћР¶РёРґР°РµС‚ Р·Р°РіСЂСѓР·РєРё РґРѕРіРѕРІРѕСЂР°",
+  audit: "Р”РѕРіРѕРІРѕСЂ РЅР° РїСЂРѕРІРµСЂРєРµ Сѓ СЋСЂРёСЃС‚Р°",
+  strategy: "Р“РѕС‚РѕРІРёРј СЃС‚СЂР°С‚РµРіРёСЋ РІРѕР·РІСЂР°С‚Р°",
+  in_progress: "Р Р°Р±РѕС‚Р° СЃ Р±Р°РЅРєРѕРј РёРґС‘С‚",
+  payout: "Р’С‹РїР»Р°С‚Р° РЅР° РєР°СЂС‚Сѓ",
+  completed: "Р”РµР»Рѕ Р·Р°РІРµСЂС€РµРЅРѕ",
+  suspended: "Р”РµР»Рѕ РїСЂРёРѕСЃС‚Р°РЅРѕРІР»РµРЅРѕ",
 };
 
 // The four-stage visual case tracker.
 const STAGES = [
-  { id: 1, title: "Экспресс-расчёт", desc: "Предварительная вилка возврата" },
-  { id: 2, title: "Загрузка и аудит договора", desc: "Юрист проверяет условия" },
-  { id: 3, title: "Стратегия и документы", desc: "Формируем пакет в банк" },
-  { id: 4, title: "Выплата на карту", desc: "Деньги приходят вам" },
+  { id: 1, title: "Р­РєСЃРїСЂРµСЃСЃ-СЂР°СЃС‡С‘С‚", desc: "РџСЂРµРґРІР°СЂРёС‚РµР»СЊРЅР°СЏ РІРёР»РєР° РІРѕР·РІСЂР°С‚Р°" },
+  { id: 2, title: "Р—Р°РіСЂСѓР·РєР° Рё Р°СѓРґРёС‚ РґРѕРіРѕРІРѕСЂР°", desc: "Р®СЂРёСЃС‚ РїСЂРѕРІРµСЂСЏРµС‚ СѓСЃР»РѕРІРёСЏ" },
+  { id: 3, title: "РЎС‚СЂР°С‚РµРіРёСЏ Рё РґРѕРєСѓРјРµРЅС‚С‹", desc: "Р¤РѕСЂРјРёСЂСѓРµРј РїР°РєРµС‚ РІ Р±Р°РЅРє" },
+  { id: 4, title: "Р’С‹РїР»Р°С‚Р° РЅР° РєР°СЂС‚Сѓ", desc: "Р”РµРЅСЊРіРё РїСЂРёС…РѕРґСЏС‚ РІР°Рј" },
 ];
 
 // Maps an application status to the currently completed stage (1..4).
@@ -101,12 +117,12 @@ function formatRub(value: unknown): string {
   return Number.isFinite(num) ? num.toLocaleString("ru-RU") : "0";
 }
 
-// Safely formats a date string. Returns "Сегодня" for empty/invalid values so
+// Safely formats a date string. Returns "РЎРµРіРѕРґРЅСЏ" for empty/invalid values so
 // rendering never throws on a missing or malformed timestamp from the API.
 function formatDate(value?: string | null): string {
-  if (value === null || value === undefined || value === "") return "Сегодня";
+  if (value === null || value === undefined || value === "") return "РЎРµРіРѕРґРЅСЏ";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Сегодня";
+  if (Number.isNaN(date.getTime())) return "РЎРµРіРѕРґРЅСЏ";
   try {
     return date.toLocaleDateString("ru-RU", {
       day: "2-digit",
@@ -114,7 +130,7 @@ function formatDate(value?: string | null): string {
       year: "numeric",
     });
   } catch {
-    return "Сегодня";
+    return "РЎРµРіРѕРґРЅСЏ";
   }
 }
 
@@ -129,11 +145,11 @@ function asErrorMessage(value: unknown): string {
 
 function docTypeLabel(value: string): string {
   const map: Record<string, string> = {
-    contract: "Договор",
-    passport: "Паспорт",
-    insurance: "Страхование",
-    statement: "Заявление",
-    other: "Документ",
+    contract: "Р”РѕРіРѕРІРѕСЂ",
+    passport: "РџР°СЃРїРѕСЂС‚",
+    insurance: "РЎС‚СЂР°С…РѕРІР°РЅРёРµ",
+    statement: "Р—Р°СЏРІР»РµРЅРёРµ",
+    other: "Р”РѕРєСѓРјРµРЅС‚",
   };
   return map[value] ?? value;
 }
@@ -144,7 +160,7 @@ function creditTypeLabel(value: unknown): string {
     return CREDIT_TYPE_LABELS[value as CreditType];
   }
   if (typeof value === "string" && value) return value;
-  return "Кредит";
+  return "РљСЂРµРґРёС‚";
 }
 
 // Never returns undefined for an unknown status key.
@@ -153,7 +169,7 @@ function statusLabel(value: unknown): string {
     return STATUS_LABELS[value];
   }
   if (typeof value === "string" && value) return value;
-  return "В работе";
+  return "Р’ СЂР°Р±РѕС‚Рµ";
 }
 
 function statusBadgeClass(status: string): string {
@@ -204,7 +220,7 @@ function CabinetHeader({ authenticated }: { authenticated: boolean }) {
   return (
     <header className="bg-white/90 backdrop-blur border-b border-slate-200/80 sticky top-0 z-20">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-        {/* Logo only — no link back to "/", to avoid a redirect loop */}
+        {/* Logo only вЂ” no link back to "/", to avoid a redirect loop */}
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-6 h-6 text-[#1D4ED8]" />
           <span className={`text-lg ${HEADING}`}>Vernicredit</span>
@@ -220,7 +236,7 @@ function CabinetHeader({ authenticated }: { authenticated: boolean }) {
               className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-[rgb(6,25,69)] px-3 py-2 rounded-xl hover:bg-slate-100 transition-colors"
             >
               <LogOut className="w-4 h-4" />
-              <span className="hidden sm:inline">Выйти</span>
+              <span className="hidden sm:inline">Р’С‹Р№С‚Рё</span>
             </button>
           )}
         </div>
@@ -235,10 +251,10 @@ function CabinetFooter() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 text-center text-sm">
         <p className="flex items-center justify-center gap-2">
           <ShieldCheck className="w-4 h-4 text-emerald-400" />
-          Данные защищены по 152-ФЗ
+          Р”Р°РЅРЅС‹Рµ Р·Р°С‰РёС‰РµРЅС‹ РїРѕ 152-Р¤Р—
         </p>
         <p className="mt-2 text-slate-400 text-xs">
-          © {new Date().getFullYear()} Vernicredit. 0 ₽ предоплаты — комиссия только после зачисления средств банком.
+          В© {new Date().getFullYear()} Vernicredit. 0 в‚Ѕ РїСЂРµРґРѕРїР»Р°С‚С‹ вЂ” РєРѕРјРёСЃСЃРёСЏ С‚РѕР»СЊРєРѕ РїРѕСЃР»Рµ Р·Р°С‡РёСЃР»РµРЅРёСЏ СЃСЂРµРґСЃС‚РІ Р±Р°РЅРєРѕРј.
         </p>
       </div>
     </footer>
@@ -257,7 +273,7 @@ function CabinetContent({
 
   // Query context handed over from the calculator.
   const queryEmail = searchParams.get("email") ?? "";
-  // "register" opens the registration tab first; anything else shows "Вход".
+  // "register" opens the registration tab first; anything else shows "Р’С…РѕРґ".
   const queryMode = searchParams.get("mode") ?? "";
   const queryType = (searchParams.get("type") ?? "") as CreditType | "";
   const queryBank = searchParams.get("bank") ?? "";
@@ -358,7 +374,7 @@ function CabinetContent({
   const loadProfile = useCallback(async () => {
     const me = await getMe();
     if (!me || typeof me !== "object") {
-      throw new Error("Не удалось загрузить профиль.");
+      throw new Error("РќРµ СѓРґР°Р»РѕСЃСЊ Р·Р°РіСЂСѓР·РёС‚СЊ РїСЂРѕС„РёР»СЊ.");
     }
     const roles = Array.isArray(me.roles) ? me.roles : [];
     if (roles.includes("admin") || roles.includes("manager")) {
@@ -507,6 +523,12 @@ function CabinetContent({
     [],
   );
 
+  // Reflect a profile update (name/phone) in the local user state so the
+  // greeting, chat inline card and profile tab stay in sync without reload.
+  const handleProfileUpdate = useCallback((updated: User) => {
+    setUser(updated);
+  }, []);
+
   // Keep the creation form open whenever the user has no applications yet.
   useEffect(() => {
     if (!booting && user && applications.length === 0) {
@@ -545,7 +567,7 @@ function CabinetContent({
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className={`text-2xl sm:text-3xl ${HEADING}`}>
-            Личный кабинет
+            Р›РёС‡РЅС‹Р№ РєР°Р±РёРЅРµС‚
             {typeof user.full_name === "string" && user.full_name
               ? `, ${user.full_name}`
               : savedName
@@ -557,12 +579,12 @@ function CabinetContent({
           {/* Inline late name entry: only while the profile has no full name. */}
           {!(typeof user.full_name === "string" && user.full_name) && !savedName && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="text-sm text-slate-500">Как к вам обращаться?</span>
+              <span className="text-sm text-slate-500">РљР°Рє Рє РІР°Рј РѕР±СЂР°С‰Р°С‚СЊСЃСЏ?</span>
               <input
                 type="text"
                 value={nameDraft}
                 onChange={(e) => setNameDraft(e.target.value)}
-                placeholder="Ваше имя"
+                placeholder="Р’Р°С€Рµ РёРјСЏ"
                 className="bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20"
               />
               <button
@@ -572,7 +594,7 @@ function CabinetContent({
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1D4ED8] border border-slate-200 rounded-xl px-3 py-1.5 hover:bg-blue-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 <Check className="w-4 h-4" />
-                Сохранить
+                РЎРѕС…СЂР°РЅРёС‚СЊ
               </button>
             </div>
           )}
@@ -587,7 +609,7 @@ function CabinetContent({
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1D4ED8] border border-slate-200 rounded-xl px-4 py-2 hover:bg-blue-50 transition-colors"
           >
             <Plus className="w-4 h-4" />
-            Новая заявка
+            РќРѕРІР°СЏ Р·Р°СЏРІРєР°
           </button>
         )}
       </div>
@@ -605,9 +627,11 @@ function CabinetContent({
         />
       ) : (
         <Dashboard
+          user={user}
           applications={applications}
           onUpload={handleUpload}
           onSubmit={handleSubmit}
+          onProfileUpdate={handleProfileUpdate}
           onError={(message) => setError(asErrorMessage(message))}
           onRequestNotifications={requestPushNotifications}
           onInstallApp={promptInstallApp}
@@ -618,12 +642,15 @@ function CabinetContent({
 
       {busy && (
         <p className="mt-4 flex items-center gap-2 text-sm text-slate-500">
-          <Loader2 className="w-4 h-4 animate-spin" /> Обработка…
+          <Loader2 className="w-4 h-4 animate-spin" /> РћР±СЂР°Р±РѕС‚РєР°вЂ¦
         </p>
       )}
 
       {/* Step 3 onboarding overlay: shown once for a freshly registered user. */}
       {showWelcome && <WelcomeOnboarding channel={queryChannel} onClose={closeWelcome} />}
+
+      {/* Deferred PWA install popup (browser only, 12s delay, once per user). */}
+      <InstallPopup canInstallApp={canInstallApp} onInstallApp={promptInstallApp} />
     </main>
   );
 }
@@ -644,33 +671,33 @@ function WelcomeOnboarding({
   const points: { Icon: typeof FileText; title: string; desc: string }[] = [
     {
       Icon: FileCheck2,
-      title: "Загрузка договора",
-      desc: "прикрепите фото или PDF страниц кредита для точного расчёта.",
+      title: "Р—Р°РіСЂСѓР·РєР° РґРѕРіРѕРІРѕСЂР°",
+      desc: "РїСЂРёРєСЂРµРїРёС‚Рµ С„РѕС‚Рѕ РёР»Рё PDF СЃС‚СЂР°РЅРёС† РєСЂРµРґРёС‚Р° РґР»СЏ С‚РѕС‡РЅРѕРіРѕ СЂР°СЃС‡С‘С‚Р°.",
     },
     {
       Icon: Clock,
-      title: "Аудит юриста за 15 минут",
-      desc: "проверим условия банка и подготовим план возврата.",
+      title: "РђСѓРґРёС‚ СЋСЂРёСЃС‚Р° Р·Р° 15 РјРёРЅСѓС‚",
+      desc: "РїСЂРѕРІРµСЂРёРј СѓСЃР»РѕРІРёСЏ Р±Р°РЅРєР° Рё РїРѕРґРіРѕС‚РѕРІРёРј РїР»Р°РЅ РІРѕР·РІСЂР°С‚Р°.",
     },
     {
       Icon: MessageSquare,
-      title: "Чат с менеджером",
-      desc: "общайтесь прямо в кабинете, в Telegram или MAX.",
+      title: "Р§Р°С‚ СЃ РјРµРЅРµРґР¶РµСЂРѕРј",
+      desc: "РѕР±С‰Р°Р№С‚РµСЃСЊ РїСЂСЏРјРѕ РІ РєР°Р±РёРЅРµС‚Рµ, РІ Telegram РёР»Рё MAX.",
     },
     {
       Icon: Wallet,
-      title: "Документы и выплата",
-      desc: "скачивайте готовые претензии и следите за статусом до зачисления денег.",
+      title: "Р”РѕРєСѓРјРµРЅС‚С‹ Рё РІС‹РїР»Р°С‚Р°",
+      desc: "СЃРєР°С‡РёРІР°Р№С‚Рµ РіРѕС‚РѕРІС‹Рµ РїСЂРµС‚РµРЅР·РёРё Рё СЃР»РµРґРёС‚Рµ Р·Р° СЃС‚Р°С‚СѓСЃРѕРј РґРѕ Р·Р°С‡РёСЃР»РµРЅРёСЏ РґРµРЅРµРі.",
     },
   ];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-sm p-3">
       <div className="relative max-w-md w-full bg-white rounded-3xl p-5 sm:p-6 shadow-2xl animate-modal-pop">
-        {/* Header: "Шаг 3 из 3" + step indicator with the 3rd bar active. */}
+        {/* Header: "РЁР°Рі 3 РёР· 3" + step indicator with the 3rd bar active. */}
         <div className="flex items-center justify-between gap-3 mb-4">
           <span className="text-[11px] sm:text-xs font-semibold text-slate-500">
-            Шаг 3 из 3
+            РЁР°Рі 3 РёР· 3
           </span>
           <div className="flex items-center gap-1.5">
             {[1, 2, 3].map((n) => (
@@ -689,15 +716,15 @@ function WelcomeOnboarding({
             <CheckCircle2 className="w-6 h-6 text-[#1D4ED8]" />
           </div>
           <h2 className={`text-lg sm:text-xl ${HEADING}`}>
-            Добро пожаловать в Личный кабинет!
+            Р”РѕР±СЂРѕ РїРѕР¶Р°Р»РѕРІР°С‚СЊ РІ Р›РёС‡РЅС‹Р№ РєР°Р±РёРЅРµС‚!
           </h2>
           <p className="text-sm text-slate-500 mt-1.5 leading-relaxed">
-            Ваша заявка уже создана. Здесь вы полностью контролируете возврат средств:
+            Р’Р°С€Р° Р·Р°СЏРІРєР° СѓР¶Рµ СЃРѕР·РґР°РЅР°. Р—РґРµСЃСЊ РІС‹ РїРѕР»РЅРѕСЃС‚СЊСЋ РєРѕРЅС‚СЂРѕР»РёСЂСѓРµС‚Рµ РІРѕР·РІСЂР°С‚ СЃСЂРµРґСЃС‚РІ:
           </p>
           {channel && (
             <p className="text-xs text-slate-400 mt-1.5">
-              Вы выбрали связь через {channel === "max" ? "MAX" : "Telegram"} — мы продолжим
-              общение там же.
+              Р’С‹ РІС‹Р±СЂР°Р»Рё СЃРІСЏР·СЊ С‡РµСЂРµР· {channel === "max" ? "MAX" : "Telegram"} вЂ” РјС‹ РїСЂРѕРґРѕР»Р¶РёРј
+              РѕР±С‰РµРЅРёРµ С‚Р°Рј Р¶Рµ.
             </p>
           )}
         </div>
@@ -709,7 +736,7 @@ function WelcomeOnboarding({
                 <Icon className="w-4 h-4 text-[#1D4ED8]" />
               </span>
               <p className="text-sm text-slate-700 leading-snug">
-                <span className="font-semibold text-[rgb(6,25,69)]">{title}</span> — {desc}
+                <span className="font-semibold text-[rgb(6,25,69)]">{title}</span> вЂ” {desc}
               </p>
             </li>
           ))}
@@ -720,7 +747,7 @@ function WelcomeOnboarding({
           onClick={onClose}
           className={`${PRIMARY_BTN} w-full`}
         >
-          Понятно
+          РџРѕРЅСЏС‚РЅРѕ
         </button>
       </div>
     </div>
@@ -742,7 +769,7 @@ function AuthPanel({
   cameFromCalculator: boolean;
   onSuccess: () => Promise<void>;
 }) {
-  // "Вход" opens first by default; "Регистрация" only if the URL asked for it.
+  // "Р’С…РѕРґ" opens first by default; "Р РµРіРёСЃС‚СЂР°С†РёСЏ" only if the URL asked for it.
   const [tab, setTab] = useState<AuthTab>(defaultTab);
   const [email, setEmail] = useState<string>(defaultEmail);
   const [password, setPassword] = useState<string>("");
@@ -798,9 +825,9 @@ function AuthPanel({
             <CheckCircle2 className="w-5 h-5 text-emerald-600" />
           </span>
           <div>
-            <p className="font-semibold text-sm">Ваш предварительный расчёт готов</p>
+            <p className="font-semibold text-sm">Р’Р°С€ РїСЂРµРґРІР°СЂРёС‚РµР»СЊРЅС‹Р№ СЂР°СЃС‡С‘С‚ РіРѕС‚РѕРІ</p>
             <p className="text-xs mt-0.5 text-emerald-900/80 leading-relaxed">
-              Откройте кабинет, чтобы загрузить договор и получить план возврата.
+              РћС‚РєСЂРѕР№С‚Рµ РєР°Р±РёРЅРµС‚, С‡С‚РѕР±С‹ Р·Р°РіСЂСѓР·РёС‚СЊ РґРѕРіРѕРІРѕСЂ Рё РїРѕР»СѓС‡РёС‚СЊ РїР»Р°РЅ РІРѕР·РІСЂР°С‚Р°.
             </p>
           </div>
         </div>
@@ -814,7 +841,7 @@ function AuthPanel({
             type="button"
             onClick={() =>
               setChannelHint(
-                "Войдите по Email ниже, а затем привяжите Telegram в разделе «Связь с менеджером».",
+                "Р’РѕР№РґРёС‚Рµ РїРѕ Email РЅРёР¶Рµ, Р° Р·Р°С‚РµРј РїСЂРёРІСЏР¶РёС‚Рµ Telegram РІ СЂР°Р·РґРµР»Рµ В«РЎРІСЏР·СЊ СЃ РјРµРЅРµРґР¶РµСЂРѕРјВ».",
               )
             }
             className="bg-[#229ED9] hover:bg-[#1d8cc2] text-white font-semibold py-2.5 rounded-xl text-sm inline-flex items-center justify-center gap-2 transition-colors"
@@ -826,7 +853,7 @@ function AuthPanel({
             type="button"
             onClick={() =>
               setChannelHint(
-                "Войдите по Email ниже, а затем привяжите MAX в разделе «Связь с менеджером».",
+                "Р’РѕР№РґРёС‚Рµ РїРѕ Email РЅРёР¶Рµ, Р° Р·Р°С‚РµРј РїСЂРёРІСЏР¶РёС‚Рµ MAX РІ СЂР°Р·РґРµР»Рµ В«РЎРІСЏР·СЊ СЃ РјРµРЅРµРґР¶РµСЂРѕРјВ».",
               )
             }
             className="bg-gradient-to-r from-[#5B5CE6] to-[#3B82F6] hover:opacity-95 text-white font-semibold py-2.5 rounded-xl text-sm transition-opacity"
@@ -841,7 +868,7 @@ function AuthPanel({
           </p>
         )}
 
-        {/* Tabs: Вход first and active by default, Регистрация second. */}
+        {/* Tabs: Р’С…РѕРґ first and active by default, Р РµРіРёСЃС‚СЂР°С†РёСЏ second. */}
         <div className="flex rounded-xl bg-slate-100 p-1 mb-4">
           <button
             type="button"
@@ -852,7 +879,7 @@ function AuthPanel({
                 : "text-slate-500 hover:text-slate-700"
             }`}
           >
-            Вход
+            Р’С…РѕРґ
           </button>
           <button
             type="button"
@@ -863,22 +890,22 @@ function AuthPanel({
                 : "text-slate-500 hover:text-slate-700"
             }`}
           >
-            Регистрация
+            Р РµРіРёСЃС‚СЂР°С†РёСЏ
           </button>
         </div>
 
         <h2 className={`text-xl mb-5 ${HEADING}`}>
-          {tab === "register" ? "Создать личный кабинет" : "Вход в кабинет"}
+          {tab === "register" ? "РЎРѕР·РґР°С‚СЊ Р»РёС‡РЅС‹Р№ РєР°Р±РёРЅРµС‚" : "Р’С…РѕРґ РІ РєР°Р±РёРЅРµС‚"}
         </h2>
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
           {tab === "register" && (
-            <Field label="Имя">
+            <Field label="РРјСЏ">
               <input
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                placeholder="Иван Иванов"
+                placeholder="РРІР°РЅ РРІР°РЅРѕРІ"
                 className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20"
               />
             </Field>
@@ -895,18 +922,18 @@ function AuthPanel({
             />
           </Field>
 
-          <Field label="Пароль">
+          <Field label="РџР°СЂРѕР»СЊ">
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Минимум 8 символов"
+              placeholder="РњРёРЅРёРјСѓРј 8 СЃРёРјРІРѕР»РѕРІ"
               autoComplete={tab === "register" ? "new-password" : "current-password"}
               className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20"
             />
             {password.length > 0 && !passwordValid && (
               <p className="text-xs text-rose-600 mt-1.5">
-                Пароль должен содержать минимум 8 символов.
+                РџР°СЂРѕР»СЊ РґРѕР»Р¶РµРЅ СЃРѕРґРµСЂР¶Р°С‚СЊ РјРёРЅРёРјСѓРј 8 СЃРёРјРІРѕР»РѕРІ.
               </p>
             )}
           </Field>
@@ -929,8 +956,8 @@ function AuthPanel({
                 onChange={(e) => setConsent(e.target.checked)}
               />
               <span className="text-xs text-slate-600 leading-relaxed">
-                Я согласен на обработку персональных данных в соответствии с 152-ФЗ и
-                принимаю условия сервиса.
+                РЇ СЃРѕРіР»Р°СЃРµРЅ РЅР° РѕР±СЂР°Р±РѕС‚РєСѓ РїРµСЂСЃРѕРЅР°Р»СЊРЅС‹С… РґР°РЅРЅС‹С… РІ СЃРѕРѕС‚РІРµС‚СЃС‚РІРёРё СЃ 152-Р¤Р— Рё
+                РїСЂРёРЅРёРјР°СЋ СѓСЃР»РѕРІРёСЏ СЃРµСЂРІРёСЃР°.
               </span>
             </label>
           )}
@@ -946,18 +973,18 @@ function AuthPanel({
             {loading ? (
               <span className="inline-flex items-center gap-2 justify-center">
                 <Loader2 className="w-4 h-4 animate-spin" />
-                {tab === "register" ? "Создаём кабинет…" : "Входим…"}
+                {tab === "register" ? "РЎРѕР·РґР°С‘Рј РєР°Р±РёРЅРµС‚вЂ¦" : "Р’С…РѕРґРёРјвЂ¦"}
               </span>
             ) : tab === "register" ? (
-              "Создать кабинет"
+              "РЎРѕР·РґР°С‚СЊ РєР°Р±РёРЅРµС‚"
             ) : (
-              "Войти"
+              "Р’РѕР№С‚Рё"
             )}
           </button>
 
           <p className="flex items-center justify-center gap-2 text-xs text-slate-500 pt-1">
             <ShieldCheck className="w-3.5 h-3.5 text-[#1D4ED8]" />
-            Данные защищены по 152-ФЗ, без передачи третьим лицам
+            Р”Р°РЅРЅС‹Рµ Р·Р°С‰РёС‰РµРЅС‹ РїРѕ 152-Р¤Р—, Р±РµР· РїРµСЂРµРґР°С‡Рё С‚СЂРµС‚СЊРёРј Р»РёС†Р°Рј
           </p>
         </form>
       </div>
@@ -978,7 +1005,7 @@ function extractErrorMessage(err: unknown): string {
   // Surface the API's detail field when present; otherwise a generic hint.
   return getApiErrorMessage(
     err,
-    "Не удалось выполнить действие. Проверьте данные и попробуйте снова.",
+    "РќРµ СѓРґР°Р»РѕСЃСЊ РІС‹РїРѕР»РЅРёС‚СЊ РґРµР№СЃС‚РІРёРµ. РџСЂРѕРІРµСЂСЊС‚Рµ РґР°РЅРЅС‹Рµ Рё РїРѕРїСЂРѕР±СѓР№С‚Рµ СЃРЅРѕРІР°.",
   );
 }
 
@@ -988,12 +1015,12 @@ function extractErrorMessage(err: unknown): string {
 // ---- In-cabinet application creation form (no redirect to the home page) ----
 
 const CREATION_BANKS = [
-  "Т-Банк",
-  "Сбербанк",
-  "ВТБ",
-  "Альфа-Банк",
-  "Газпромбанк",
-  "Другой банк",
+  "Рў-Р‘Р°РЅРє",
+  "РЎР±РµСЂР±Р°РЅРє",
+  "Р’РўР‘",
+  "РђР»СЊС„Р°-Р‘Р°РЅРє",
+  "Р“Р°Р·РїСЂРѕРјР±Р°РЅРє",
+  "Р”СЂСѓРіРѕР№ Р±Р°РЅРє",
 ];
 
 const CREATION_OPTIONS: {
@@ -1003,9 +1030,9 @@ const CREATION_OPTIONS: {
   maxPct: number;
   Icon: typeof Home;
 }[] = [
-  { value: "auto", label: "Автокредит", minPct: 8, maxPct: 18, Icon: Home },
-  { value: "consumer", label: "Потребительский", minPct: 6, maxPct: 16, Icon: FileText },
-  { value: "card", label: "Карта", minPct: 6, maxPct: 16, Icon: ShieldCheck },
+  { value: "auto", label: "РђРІС‚РѕРєСЂРµРґРёС‚", minPct: 8, maxPct: 18, Icon: Home },
+  { value: "consumer", label: "РџРѕС‚СЂРµР±РёС‚РµР»СЊСЃРєРёР№", minPct: 6, maxPct: 16, Icon: FileText },
+  { value: "card", label: "РљР°СЂС‚Р°", minPct: 6, maxPct: 16, Icon: ShieldCheck },
 ];
 
 function CreateApplicationCard({
@@ -1050,14 +1077,14 @@ function CreateApplicationCard({
           <Plus className="w-5 h-5 text-[#1D4ED8]" />
         </span>
         <div>
-          <h2 className={`text-xl ${HEADING}`}>Создать заявку на возврат</h2>
+          <h2 className={`text-xl ${HEADING}`}>РЎРѕР·РґР°С‚СЊ Р·Р°СЏРІРєСѓ РЅР° РІРѕР·РІСЂР°С‚</h2>
           <p className="text-slate-500 text-sm mt-0.5">
-            Выберите кредит, укажите банк и сумму — расчёт появится сразу.
+            Р’С‹Р±РµСЂРёС‚Рµ РєСЂРµРґРёС‚, СѓРєР°Р¶РёС‚Рµ Р±Р°РЅРє Рё СЃСѓРјРјСѓ вЂ” СЂР°СЃС‡С‘С‚ РїРѕСЏРІРёС‚СЃСЏ СЃСЂР°Р·Сѓ.
           </p>
         </div>
       </div>
 
-      <p className="text-sm font-medium text-slate-700 mb-2">Тип кредита</p>
+      <p className="text-sm font-medium text-slate-700 mb-2">РўРёРї РєСЂРµРґРёС‚Р°</p>
       <div className="grid grid-cols-3 gap-2 mb-5">
         {CREATION_OPTIONS.map((o) => {
           const Icon = o.Icon;
@@ -1082,7 +1109,7 @@ function CreateApplicationCard({
 
       <div className="grid sm:grid-cols-2 gap-4 mb-5">
         <label className="block">
-          <span className="block text-sm font-medium text-slate-700 mb-1.5">Банк</span>
+          <span className="block text-sm font-medium text-slate-700 mb-1.5">Р‘Р°РЅРє</span>
           <select
             value={bank}
             onChange={(e) => setBank(e.target.value)}
@@ -1097,7 +1124,7 @@ function CreateApplicationCard({
         </label>
         <label className="block">
           <span className="block text-sm font-medium text-slate-700 mb-1.5">
-            Сумма кредита
+            РЎСѓРјРјР° РєСЂРµРґРёС‚Р°
           </span>
           <input
             type="number"
@@ -1107,19 +1134,19 @@ function CreateApplicationCard({
             onChange={(e) => setAmount(Number(e.target.value) || 0)}
             className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20"
           />
-          <span className="block text-xs text-slate-400 mt-1">Минимум 50 000 ₽</span>
+          <span className="block text-xs text-slate-400 mt-1">РњРёРЅРёРјСѓРј 50 000 в‚Ѕ</span>
         </label>
       </div>
 
       <div className={`${EMERALD_PANEL} rounded-xl p-4 mb-5`}>
         <p className="text-xs font-medium text-emerald-800/80 mb-1">
-          Предварительная вилка возврата ({option.minPct}–{option.maxPct}%)
+          РџСЂРµРґРІР°СЂРёС‚РµР»СЊРЅР°СЏ РІРёР»РєР° РІРѕР·РІСЂР°С‚Р° ({option.minPct}вЂ“{option.maxPct}%)
         </p>
         <p className="text-2xl font-extrabold">
-          {formatRub(rangeMin)} – {formatRub(rangeMax)} ₽
+          {formatRub(rangeMin)} вЂ“ {formatRub(rangeMax)} в‚Ѕ
         </p>
         <p className="text-xs text-emerald-900/70 mt-1">
-          Итоговая сумма зависит от условий банка и результатов аудита договора.
+          РС‚РѕРіРѕРІР°СЏ СЃСѓРјРјР° Р·Р°РІРёСЃРёС‚ РѕС‚ СѓСЃР»РѕРІРёР№ Р±Р°РЅРєР° Рё СЂРµР·СѓР»СЊС‚Р°С‚РѕРІ Р°СѓРґРёС‚Р° РґРѕРіРѕРІРѕСЂР°.
         </p>
       </div>
 
@@ -1132,12 +1159,12 @@ function CreateApplicationCard({
         {creating ? (
           <>
             <Loader2 className="w-4 h-4 animate-spin" />
-            Создаём заявку…
+            РЎРѕР·РґР°С‘Рј Р·Р°СЏРІРєСѓвЂ¦
           </>
         ) : (
           <>
             <Upload className="w-4 h-4" />
-            Создать заявку и перейти к загрузке договора
+            РЎРѕР·РґР°С‚СЊ Р·Р°СЏРІРєСѓ Рё РїРµСЂРµР№С‚Рё Рє Р·Р°РіСЂСѓР·РєРµ РґРѕРіРѕРІРѕСЂР°
           </>
         )}
       </button>
@@ -1151,31 +1178,62 @@ function EmptyState() {
       <div className="mx-auto w-14 h-14 rounded-2xl bg-blue-50 flex items-center justify-center mb-4">
         <FileText className="w-6 h-6 text-[#1D4ED8]" />
       </div>
-      <h2 className={`text-xl ${HEADING} mb-2`}>У вас пока нет заявок</h2>
+      <h2 className={`text-xl ${HEADING} mb-2`}>РЈ РІР°СЃ РїРѕРєР° РЅРµС‚ Р·Р°СЏРІРѕРє</h2>
       <p className="text-slate-500 text-sm max-w-md mx-auto mb-6">
-        Начните с экспресс-расчёта на главной странице — мы подготовим вилку возврата и
-        проведём вас по всем этапам дела.
+        РќР°С‡РЅРёС‚Рµ СЃ СЌРєСЃРїСЂРµСЃСЃ-СЂР°СЃС‡С‘С‚Р° РЅР° РіР»Р°РІРЅРѕР№ СЃС‚СЂР°РЅРёС†Рµ вЂ” РјС‹ РїРѕРґРіРѕС‚РѕРІРёРј РІРёР»РєСѓ РІРѕР·РІСЂР°С‚Р° Рё
+        РїСЂРѕРІРµРґС‘Рј РІР°СЃ РїРѕ РІСЃРµРј СЌС‚Р°РїР°Рј РґРµР»Р°.
       </p>
       <Link href="/" className={`inline-flex ${PRIMARY_BTN}`}>
-        Рассчитать возврат
+        Р Р°СЃСЃС‡РёС‚Р°С‚СЊ РІРѕР·РІСЂР°С‚
       </Link>
     </div>
   );
 }
 
+// ---- Tab navigation model ----
+
+type CabinetTab = "chat" | "case" | "profile";
+
+// Persisted key for the "install app popup dismissed" flag.
+const PWA_POPUP_KEY = "vernicredit_pwa_popup_dismissed";
+
+// Detects whether the page is running as an installed PWA (standalone) rather
+// than in a regular browser tab. Guards against SSR by checking window first.
+function isStandalonePwa(): boolean {
+  if (typeof window === "undefined") return false;
+  const displayMode = window.matchMedia("(display-mode: standalone)").matches;
+  const iosStandalone = (window.navigator as { standalone?: boolean }).standalone === true;
+  return displayMode || iosStandalone;
+}
+
+// Heuristic iOS Safari detection used to show the manual "Share -> Home Screen"
+// instruction instead of the native install button.
+function isIosSafari(): boolean {
+  if (typeof window === "undefined") return false;
+  const ua = window.navigator.userAgent || "";
+  const isIos = /iPad|iPhone|iPod/.test(ua);
+  return isIos;
+}
+
+// Full dashboard: 3 tabs (manager chat, case & documents, profile settings).
+// On mobile it renders a fixed bottom navigation bar with icons.
 function Dashboard({
+  user,
   applications,
   onUpload,
   onSubmit,
+  onProfileUpdate,
   onError,
   onRequestNotifications,
   onInstallApp,
   canInstallApp,
   pushPermission,
 }: {
+  user: User;
   applications: Application[];
   onUpload: (applicationId: number, file: File) => Promise<ApplicationDocument>;
   onSubmit: (applicationId: number) => Promise<Application>;
+  onProfileUpdate: (updated: User) => void;
   onError: (message: string) => void;
   onRequestNotifications: () => Promise<void>;
   onInstallApp: () => Promise<void>;
@@ -1184,7 +1242,612 @@ function Dashboard({
 }) {
   // Defensive: the parent may momentarily pass a non-array during state churn.
   const safeApps = Array.isArray(applications) ? applications : [];
+
+  const [tab, setTab] = useState<CabinetTab>("chat");
+
+  // Default tab is the chat; other tabs are reachable without applications.
+  const tabs: { id: CabinetTab; label: string; short: string; Icon: typeof MessageSquare }[] = [
+    { id: "chat", label: "Р§Р°С‚ СЃ РјРµРЅРµРґР¶РµСЂРѕРј", short: "Р§Р°С‚", Icon: MessageSquare },
+    { id: "case", label: "Р”РµР»Рѕ Рё РґРѕРєСѓРјРµРЅС‚С‹", short: "Р”РµР»Рѕ", Icon: FolderOpen },
+    { id: "profile", label: "Р›РёС‡РЅС‹Рµ РЅР°СЃС‚СЂРѕР№РєРё", short: "РџСЂРѕС„РёР»СЊ", Icon: UserCog },
+  ];
+
+  return (
+    <div className="pb-20 lg:pb-0">
+      {/* Desktop tab bar */}
+      <div className="hidden lg:flex items-center gap-1.5 mb-6 bg-white rounded-2xl border border-slate-200/80 p-1.5 shadow-[0_12px_36px_rgba(15,23,42,0.05)]">
+        {tabs.map(({ id, label, Icon }) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setTab(id)}
+            className={`flex-1 inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all ${
+              tab === id
+                ? "bg-[#1D4ED8] text-white shadow-sm"
+                : "text-slate-600 hover:bg-slate-100"
+            }`}
+          >
+            <Icon className="w-4 h-4" />
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {/* Tab content */}
+      {tab === "chat" && (
+        <ManagerChatTab
+          user={user}
+          applications={safeApps}
+          onProfileUpdate={onProfileUpdate}
+          onUpload={onUpload}
+          onError={onError}
+        />
+      )}
+
+      {tab === "case" && (
+        <CaseDocumentsTab
+          applications={safeApps}
+          onUpload={onUpload}
+          onSubmit={onSubmit}
+          onError={onError}
+        />
+      )}
+
+      {tab === "profile" && (
+        <ProfileSettingsTab
+          user={user}
+          applications={safeApps}
+          onProfileUpdate={onProfileUpdate}
+          onError={onError}
+          onRequestNotifications={onRequestNotifications}
+          onInstallApp={onInstallApp}
+          canInstallApp={canInstallApp}
+          pushPermission={pushPermission}
+        />
+      )}
+
+      {/* Mobile bottom tab bar */}
+      <nav
+        className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 grid grid-cols-3 lg:hidden"
+        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      >
+        {tabs.map(({ id, short, Icon }) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setTab(id)}
+            className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-semibold transition-colors ${
+              tab === id ? "text-[#1D4ED8]" : "text-slate-500"
+            }`}
+          >
+            <Icon className="w-5 h-5" />
+            {short}
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+// ---- Tab 1: manager chat ----
+
+function ManagerChatTab({
+  user,
+  applications,
+  onProfileUpdate,
+  onUpload,
+  onError,
+}: {
+  user: User;
+  applications: Application[];
+  onProfileUpdate: (updated: User) => void;
+  onUpload: (applicationId: number, file: File) => Promise<ApplicationDocument>;
+  onError: (message: string) => void;
+}) {
+  // The chat is bound to the first (active) application when it exists.
+  const activeApp = applications[0];
+
+  const [messages, setMessages] = useState<ApplicationMessage[]>([]);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [text, setText] = useState<string>("");
+  const [sending, setSending] = useState<boolean>(false);
+  const [localError, setLocalError] = useState<string>("");
+
+  // Inline name entry (shown under the greeting when the profile has no name).
+  const displayName = typeof user.full_name === "string" ? user.full_name.trim() : "";
+  const [nameDraft, setNameDraft] = useState<string>("");
+  const [savingName, setSavingName] = useState<boolean>(false);
+  const [nameCardDismissed, setNameCardDismissed] = useState<boolean>(false);
+
+  // Attach / voice / callback UI state.
+  const docInputRef = useRef<HTMLInputElement>(null);
+  const voiceInputRef = useRef<HTMLInputElement>(null);
+  const [attaching, setAttaching] = useState<boolean>(false);
+  const [showCallback, setShowCallback] = useState<boolean>(false);
+  const [phoneDraft, setPhoneDraft] = useState<string>(
+    typeof user.phone === "string" ? user.phone : "",
+  );
+  const [callbackSending, setCallbackSending] = useState<boolean>(false);
+  const [callbackDone, setCallbackDone] = useState<boolean>(false);
+
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+
+  // Load the thread whenever the active application changes.
+  useEffect(() => {
+    if (!activeApp) {
+      setMessages([]);
+      return;
+    }
+    let alive = true;
+    setLoading(true);
+    getApplicationMessages(activeApp.id)
+      .then((list) => {
+        if (alive) setMessages(Array.isArray(list) ? list : []);
+      })
+      .catch(() => {
+        // A missing/failed thread must not break the chat UI.
+        if (alive) setMessages([]);
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [activeApp]);
+
+  // Keep the message list scrolled to the newest entry.
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [messages.length, loading]);
+
+  // Save the name entered in the greeting card through the profile API.
+  const saveName = async () => {
+    const value = nameDraft.trim();
+    if (!value) return;
+    setSavingName(true);
+    setLocalError("");
+    try {
+      const updated = await updateMyProfile({ full_name: value });
+      onProfileUpdate(updated);
+      setNameCardDismissed(true);
+    } catch (err: unknown) {
+      setLocalError(extractErrorMessage(err));
+    } finally {
+      setSavingName(false);
+    }
+  };
+
+  const handleSend = async () => {
+    const value = text.trim();
+    if (!value || sending) return;
+    if (!activeApp) {
+      setLocalError("РЎРЅР°С‡Р°Р»Р° СЃРѕР·РґР°Р№С‚Рµ Р·Р°СЏРІРєСѓ вЂ” С‚РѕРіРґР° РјРµРЅРµРґР¶РµСЂ РїРѕРґРєР»СЋС‡РёС‚СЃСЏ Рє С‡Р°С‚Сѓ.");
+      return;
+    }
+    setSending(true);
+    setLocalError("");
+    try {
+      const created = await sendApplicationMessage(activeApp.id, value);
+      setText("");
+      if (created && typeof created === "object") {
+        setMessages((prev) => [...prev, created]);
+      } else {
+        const list = await getApplicationMessages(activeApp.id);
+        setMessages(Array.isArray(list) ? list : []);
+      }
+    } catch (err: unknown) {
+      setLocalError(extractErrorMessage(err));
+    } finally {
+      setSending(false);
+    }
+  };
+
+
+  // Upload a contract page (photo / PDF) straight from the chat input.
+  const handleAttach = async (files: FileList | null) => {
+    const file = files?.[0];
+    if (!file) return;
+    if (!activeApp) {
+      setLocalError("РЎРЅР°С‡Р°Р»Р° СЃРѕР·РґР°Р№С‚Рµ Р·Р°СЏРІРєСѓ, С‡С‚РѕР±С‹ РїСЂРёРєСЂРµРїРёС‚СЊ СЃС‚СЂР°РЅРёС†С‹ РґРѕРіРѕРІРѕСЂР°.");
+      return;
+    }
+    setAttaching(true);
+    setLocalError("");
+    try {
+      await onUpload(activeApp.id, file);
+      const systemMessage = await sendApplicationMessage(
+        activeApp.id,
+        `РџСЂРёРєСЂРµРїРёР» С„Р°Р№Р»: ${file.name}`,
+      );
+      if (systemMessage && typeof systemMessage === "object") {
+        setMessages((prev) => [...prev, systemMessage]);
+      }
+    } catch (err: unknown) {
+      setLocalError(extractErrorMessage(err));
+    } finally {
+      setAttaching(false);
+      if (docInputRef.current) docInputRef.current.value = "";
+    }
+  };
+
+  // A voice recording is treated like any other attachment (the browser records
+  // an audio file which is uploaded through the same endpoint).
+  const handleVoice = async (files: FileList | null) => {
+    const file = files?.[0];
+    if (!file) return;
+    if (!activeApp) {
+      setLocalError("РЎРЅР°С‡Р°Р»Р° СЃРѕР·РґР°Р№С‚Рµ Р·Р°СЏРІРєСѓ, С‡С‚РѕР±С‹ Р·Р°РїРёСЃР°С‚СЊ РіРѕР»РѕСЃРѕРІРѕРµ.");
+      return;
+    }
+    setAttaching(true);
+    setLocalError("");
+    try {
+      await onUpload(activeApp.id, file);
+      const systemMessage = await sendApplicationMessage(
+        activeApp.id,
+        "РћС‚РїСЂР°РІРёР» РіРѕР»РѕСЃРѕРІРѕРµ СЃРѕРѕР±С‰РµРЅРёРµ",
+      );
+      if (systemMessage && typeof systemMessage === "object") {
+        setMessages((prev) => [...prev, systemMessage]);
+      }
+    } catch (err: unknown) {
+      setLocalError(extractErrorMessage(err));
+    } finally {
+      setAttaching(false);
+      if (voiceInputRef.current) voiceInputRef.current.value = "";
+    }
+  };
+
+  const submitCallback = async () => {
+    const value = phoneDraft.trim();
+    if (!value || !activeApp) return;
+    setCallbackSending(true);
+    setLocalError("");
+    try {
+      const created = await requestCallback(activeApp.id, value);
+      if (created && typeof created === "object") {
+        setMessages((prev) => [...prev, created]);
+      }
+      setCallbackDone(true);
+      setShowCallback(false);
+      // Reflect the now-saved phone on the local user object.
+      onProfileUpdate({ ...user, phone: value });
+    } catch (err: unknown) {
+      setLocalError(extractErrorMessage(err));
+    } finally {
+      setCallbackSending(false);
+    }
+  };
+
+
+  return (
+    <div className="grid lg:grid-cols-3 gap-6 lg:gap-8 items-start">
+      {/* Chat column */}
+      <div className="lg:col-span-2">
+        <div className={`${CARD} flex flex-col h-[70vh] lg:h-[76vh] overflow-hidden`}>
+          {/* Chat header */}
+          <div className="flex items-center gap-3 px-5 py-4 border-b border-slate-200/80">
+            <span className="relative shrink-0">
+              <span className="w-11 h-11 rounded-full bg-[#1D4ED8] text-white flex items-center justify-center font-bold">
+                Рђ
+              </span>
+              <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white" />
+            </span>
+            <div className="min-w-0">
+              <p className={`text-base ${HEADING}`}>РђР»РёРЅР°</p>
+              <p className="text-xs text-slate-500 truncate">
+                СЋСЂРёСЃС‚-РєРѕРѕСЂРґРёРЅР°С‚РѕСЂ Vernicredit В· РЅР° СЃРІСЏР·Рё
+              </p>
+            </div>
+          </div>
+
+          {/* Message feed */}
+          <div
+            ref={scrollRef}
+            className="flex-1 overflow-y-auto px-4 sm:px-5 py-5 space-y-4 bg-[#F4F7FB]"
+          >
+            {/* Greeting from the manager */}
+            <ChatBubble side="manager">
+              Р—РґСЂР°РІСЃС‚РІСѓР№С‚Рµ! РњРµРЅСЏ Р·РѕРІСѓС‚ РђР»РёРЅР°, СЏ РІР°С€ СЋСЂРёСЃС‚-РєРѕРѕСЂРґРёРЅР°С‚РѕСЂ Vernicredit.
+              Р§С‚РѕР±С‹ С‚РѕС‡РЅРѕ СЂР°СЃСЃС‡РёС‚Р°С‚СЊ РІРѕР·РІСЂР°С‚, РїСЂРёРєСЂРµРїРёС‚Рµ, РїРѕР¶Р°Р»СѓР№СЃС‚Р°, СЃС‚СЂР°РЅРёС†С‹ РґРѕРіРѕРІРѕСЂР°,
+              РЅР°РїРёС€РёС‚Рµ РґРµС‚Р°Р»Рё РІР°С€РµР№ СЃРёС‚СѓР°С†РёРё СЃР»РѕРІР°РјРё РёР»Рё Р·Р°РїРёС€РёС‚Рµ РіРѕР»РѕСЃРѕРІРѕРµ СЃРѕРѕР±С‰РµРЅРёРµ вЂ”
+              СЂР°Р·Р±РµСЂС‘РјСЃСЏ РІРјРµСЃС‚Рµ.
+            </ChatBubble>
+
+            {/* Inline name card: only while the profile has no full_name */}
+            {!displayName && !nameCardDismissed && (
+              <div className="rounded-2xl border border-[#1D4ED8]/25 bg-white p-4 shadow-sm">
+                <p className="font-semibold text-[rgb(6,25,69)] mb-1">
+                  РљР°Рє Рє РІР°Рј РѕР±СЂР°С‰Р°С‚СЊСЃСЏ?
+                </p>
+                <p className="text-xs text-slate-500 mb-3">
+                  РЈРєР°Р¶РёС‚Рµ РёРјСЏ вЂ” С‚Р°Рє Рє РІР°Рј Р±СѓРґРµС‚ РѕР±СЂР°С‰Р°С‚СЊСЃСЏ РјРµРЅРµРґР¶РµСЂ, Рё РѕРЅРѕ РїРѕСЏРІРёС‚СЃСЏ РІ
+                  СЂР°Р·РґРµР»Рµ В«Р›РёС‡РЅС‹Рµ РЅР°СЃС‚СЂРѕР№РєРёВ».
+                </p>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    value={nameDraft}
+                    onChange={(e) => setNameDraft(e.target.value)}
+                    placeholder="РќР°РїСЂРёРјРµСЂ, РРІР°РЅ"
+                    className="flex-1 bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20"
+                  />
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={saveName}
+                      disabled={!nameDraft.trim() || savingName}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-sm font-semibold px-4 py-2.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {savingName ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Check className="w-4 h-4" />
+                      )}
+                      РЎРѕС…СЂР°РЅРёС‚СЊ
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNameCardDismissed(true)}
+                      className="rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold px-4 py-2.5 hover:bg-slate-50 transition-colors"
+                    >
+                      РџРѕР·Р¶Рµ
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {loading && (
+              <div className="flex items-center gap-2 text-sm text-slate-500">
+                <Loader2 className="w-4 h-4 animate-spin" /> Р—Р°РіСЂСѓР¶Р°РµРј РёСЃС‚РѕСЂРёСЋвЂ¦
+              </div>
+            )}
+
+            {messages.map((m) => (
+              <ChatBubble key={m.id} side={m.sender_id === user.id ? "user" : "manager"}>
+                {m.text}
+              </ChatBubble>
+            ))}
+
+            {callbackDone && (
+              <ChatBubble side="manager">
+                РћС‚Р»РёС‡РЅРѕ! Р—Р°РїРёСЃР°Р» РЅРѕРјРµСЂ вЂ” РїРµСЂРµР·РІРѕРЅРёРј РІ Р±Р»РёР¶Р°Р№С€РµРµ РІСЂРµРјСЏ.
+              </ChatBubble>
+            )}
+          </div>
+
+
+          {/* Callback inline form */}
+          {showCallback && (
+            <div className="px-4 sm:px-5 py-3 border-t border-slate-200/80 bg-white">
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="tel"
+                  value={phoneDraft}
+                  onChange={(e) => setPhoneDraft(e.target.value)}
+                  placeholder="+7 (___) ___-__-__"
+                  className="flex-1 bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20"
+                />
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={submitCallback}
+                    disabled={phoneDraft.trim().length < 3 || callbackSending}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-sm font-semibold px-4 py-2.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {callbackSending ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Phone className="w-4 h-4" />
+                    )}
+                    Р–РґСѓ Р·РІРѕРЅРєР°
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowCallback(false)}
+                    className="rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold px-3 py-2.5 hover:bg-slate-50 transition-colors"
+                  >
+                    РћС‚РјРµРЅР°
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {localError && (
+            <div className="mx-4 sm:mx-5 mt-3 flex items-start gap-2 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-4 py-2.5 text-sm">
+              <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
+              <span>{localError}</span>
+            </div>
+          )}
+
+
+          {/* Composer */}
+          <div className="px-3 sm:px-4 py-3 border-t border-slate-200/80 bg-white">
+            <div className="flex items-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowCallback((v) => !v)}
+                title="Р—Р°РєР°Р·Р°С‚СЊ Р·РІРѕРЅРѕРє"
+                className={`shrink-0 w-10 h-10 rounded-xl border flex items-center justify-center transition-colors ${
+                  showCallback
+                    ? "bg-[#1D4ED8] border-[#1D4ED8] text-white"
+                    : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                <Phone className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => docInputRef.current?.click()}
+                disabled={attaching}
+                title="РџСЂРёРєСЂРµРїРёС‚СЊ С„РѕС‚Рѕ/PDF РґРѕРіРѕРІРѕСЂР°"
+                className="shrink-0 w-10 h-10 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 flex items-center justify-center transition-colors disabled:opacity-50"
+              >
+                {attaching ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : (
+                  <Paperclip className="w-5 h-5" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => voiceInputRef.current?.click()}
+                disabled={attaching}
+                title="Р—Р°РїРёСЃР°С‚СЊ РіРѕР»РѕСЃРѕРІРѕРµ"
+                className="shrink-0 w-10 h-10 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 flex items-center justify-center transition-colors disabled:opacity-50"
+              >
+                <Mic className="w-5 h-5" />
+              </button>
+              <textarea
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSend();
+                  }
+                }}
+                rows={1}
+                placeholder="РќР°РїРёС€РёС‚Рµ СЃРѕРѕР±С‰РµРЅРёРµвЂ¦"
+                className="flex-1 resize-none bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 max-h-32"
+              />
+              <button
+                type="button"
+                onClick={handleSend}
+                disabled={!text.trim() || sending}
+                className="shrink-0 w-10 h-10 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white flex items-center justify-center transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {sending ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : (
+                  <Send className="w-5 h-5" />
+                )}
+              </button>
+            </div>
+            {/* Hidden file inputs for attachment + voice capture */}
+            <input
+              ref={docInputRef}
+              type="file"
+              accept=".pdf,.jpg,.jpeg,.png"
+              className="hidden"
+              onChange={(e) => handleAttach(e.target.files)}
+            />
+            <input
+              ref={voiceInputRef}
+              type="file"
+              accept="audio/*"
+              capture
+              className="hidden"
+              onChange={(e) => handleVoice(e.target.files)}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Side column */}
+      <div className="space-y-6">
+        <ManagerAboutCard />
+        <TermsCard />
+      </div>
+    </div>
+  );
+}
+
+
+// ---- Chat bubble primitive ----
+
+function ChatBubble({
+  side,
+  children,
+}: {
+  side: "manager" | "user";
+  children: React.ReactNode;
+}) {
+  const isUser = side === "user";
+  return (
+    <div className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
+      <div
+        className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${
+          isUser
+            ? "bg-[#1D4ED8] text-white rounded-br-md"
+            : "bg-white text-slate-700 border border-slate-200/80 rounded-bl-md"
+        }`}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// ---- Compact side card: about the personal manager ----
+
+function ManagerAboutCard() {
+  return (
+    <div className={`${CARD} p-5 sm:p-6`}>
+      <div className={`${EMERALD_PANEL} rounded-xl p-4 mb-5`}>
+        <div className="flex items-start gap-2.5">
+          <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+          <p className="text-sm leading-relaxed">
+            Р’Р°С€ РїРµСЂСЃРѕРЅР°Р»СЊРЅС‹Р№ РјРµРЅРµРґР¶РµСЂ РЅР° СЃРІСЏР·Рё Рё РІРµРґС‘С‚ РґРµР»Рѕ РѕС‚ Р°СѓРґРёС‚Р° РґРѕ РІС‹РїР»Р°С‚С‹.
+          </p>
+        </div>
+      </div>
+
+      <h3 className={`text-lg ${HEADING} mb-1`}>Р’Р°С€ СЋСЂРёСЃС‚-РєРѕРѕСЂРґРёРЅР°С‚РѕСЂ</h3>
+      <p className="text-slate-500 text-sm mb-4">
+        Р’СЃРµ РґРѕРєСѓРјРµРЅС‚С‹, СЂР°СЃС‡С‘С‚С‹ Рё РІРѕРїСЂРѕСЃС‹ РґРѕСЃС‚СѓРїРЅС‹ РїСЂСЏРјРѕ Р·РґРµСЃСЊ Рё РґСѓР±Р»РёСЂСѓСЋС‚СЃСЏ РЅР° РІР°С€Сѓ РїРѕС‡С‚Сѓ.
+      </p>
+
+      <ul className="space-y-2 text-sm text-slate-600">
+        <li className="flex items-start gap-2">
+          <Check className="w-4 h-4 text-[#1D4ED8] mt-0.5 shrink-0" />
+          РћС‚РІРµС‚ РЅР° СЃРѕРѕР±С‰РµРЅРёРµ РІ С‚РµС‡РµРЅРёРµ 15 РјРёРЅСѓС‚ РІ СЂР°Р±РѕС‡РµРµ РІСЂРµРјСЏ
+        </li>
+        <li className="flex items-start gap-2">
+          <Check className="w-4 h-4 text-[#1D4ED8] mt-0.5 shrink-0" />
+          РђСѓРґРёС‚ РґРѕРіРѕРІРѕСЂР° Рё СЃС‚СЂР°С‚РµРіРёСЏ РІРѕР·РІСЂР°С‚Р° вЂ” Р±РµСЃРїР»Р°С‚РЅРѕ
+        </li>
+        <li className="flex items-start gap-2">
+          <Check className="w-4 h-4 text-[#1D4ED8] mt-0.5 shrink-0" />
+          РЎРІСЏР·СЊ РІ РєР°Р±РёРЅРµС‚Рµ, РїРѕ Email, РІ Telegram Рё MAX
+        </li>
+      </ul>
+    </div>
+  );
+}
+
+
+// ---- Tab 2: case & documents ----
+
+// Items a full legal audit expects the client to provide.
+const AUDIT_CHECKLIST = [
+  { key: "title", label: "РўРёС‚СѓР»СЊРЅС‹Р№ Р»РёСЃС‚ РґРѕРіРѕРІРѕСЂР°" },
+  { key: "terms", label: "РРЅРґРёРІРёРґСѓР°Р»СЊРЅС‹Рµ СѓСЃР»РѕРІРёСЏ" },
+  { key: "insurance", label: "Р—Р°СЏРІР»РµРЅРёРµ / РїРѕР»РёСЃ СЃС‚СЂР°С…РѕРІР°РЅРёСЏ" },
+];
+
+function CaseDocumentsTab({
+  applications,
+  onUpload,
+  onSubmit,
+  onError,
+}: {
+  applications: Application[];
+  onUpload: (applicationId: number, file: File) => Promise<ApplicationDocument>;
+  onSubmit: (applicationId: number) => Promise<Application>;
+  onError: (message: string) => void;
+}) {
+  const safeApps = Array.isArray(applications) ? applications : [];
   const [activeId, setActiveId] = useState<number>(safeApps[0]?.id ?? 0);
+
+  // Anchor used to scroll from the status badge straight to the upload block.
+  const uploadAnchorRef = useRef<HTMLDivElement>(null);
 
   // Keep the active application valid when the list changes.
   useEffect(() => {
@@ -1195,10 +1858,20 @@ function Dashboard({
 
   const active = safeApps.find((a) => a.id === activeId) ?? safeApps[0];
 
-  // Nothing to render yet — show the friendly empty state instead of crashing.
   if (!active) {
     return <EmptyState />;
   }
+
+  // Smoothly scroll to the document upload zone.
+  const scrollToUpload = () => {
+    uploadAnchorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  // A checklist item is "done" when at least one matching document exists.
+  const hasDocMatching = (needle: string) =>
+    (active.documents ?? []).some((d) =>
+      `${d.doc_type}`.toLowerCase().includes(needle),
+    );
 
   return (
     <div className="grid lg:grid-cols-3 gap-6 lg:gap-8 items-start">
@@ -1217,76 +1890,147 @@ function Dashboard({
                     : "bg-white border-slate-200 text-slate-600 hover:border-slate-300"
                 }`}
               >
-                {creditTypeLabel(app.credit_type)} · заявка №{app.id}
+                {creditTypeLabel(app.credit_type)} В· Р·Р°СЏРІРєР° в„–{app.id}
               </button>
             ))}
           </div>
         )}
 
-        <ActiveApplicationCard application={active} />
+        <ActiveApplicationCard application={active} onStatusClick={scrollToUpload} />
         <StageTracker status={active.status} />
-        <UploadBlock
-          application={active}
-          onUpload={onUpload}
-          onSubmit={onSubmit}
-          onError={onError}
-        />
+
+        {/* Audit checklist */}
+        <div className={`${CARD} p-5 sm:p-6`}>
+          <h3 className={`text-lg ${HEADING} mb-1`}>Р§РµРіРѕ РЅРµ С…РІР°С‚Р°РµС‚ РґР»СЏ РїРѕР»РЅРѕРіРѕ Р°СѓРґРёС‚Р°</h3>
+          <p className="text-slate-500 text-sm mb-4">
+            РџСЂРёРєСЂРµРїРёС‚Рµ СЌС‚Рё СЃС‚СЂР°РЅРёС†С‹, С‡С‚РѕР±С‹ СЋСЂРёСЃС‚ РїРѕРґРіРѕС‚РѕРІРёР» С‚РѕС‡РЅС‹Р№ РїР»Р°РЅ РІРѕР·РІСЂР°С‚Р°.
+          </p>
+          <ul className="space-y-2.5">
+            {AUDIT_CHECKLIST.map((item) => {
+              const done = hasDocMatching(item.key);
+              return (
+                <li key={item.key} className="flex items-center gap-3">
+                  <span
+                    className={`w-6 h-6 rounded-full flex items-center justify-center border-2 shrink-0 ${
+                      done
+                        ? "bg-emerald-100 border-emerald-300 text-emerald-700"
+                        : "bg-white border-slate-200 text-slate-400"
+                    }`}
+                  >
+                    {done ? <Check className="w-3.5 h-3.5" /> : <Circle className="w-2.5 h-2.5 fill-current" />}
+                  </span>
+                  <span
+                    className={`text-sm ${done ? "text-slate-400 line-through" : "text-slate-700"}`}
+                  >
+                    {item.label}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        {/* Upload + download block (scroll anchor) */}
+        <div ref={uploadAnchorRef} className="scroll-mt-24">
+          <UploadBlock
+            application={active}
+            onUpload={onUpload}
+            onSubmit={onSubmit}
+            onError={onError}
+          />
+        </div>
       </div>
 
       {/* Side column */}
       <div className="space-y-6">
-        <PwaCard
-          onRequestNotifications={onRequestNotifications}
-          onInstallApp={onInstallApp}
-          canInstallApp={canInstallApp}
-          pushPermission={pushPermission}
-        />
-        <ManagerCard />
+        <CaseStrategyCard status={active.status} />
         <TermsCard />
       </div>
     </div>
   );
 }
 
-function ActiveApplicationCard({ application }: { application: Application }) {
+// Side card explaining the return strategy for the current status.
+function CaseStrategyCard({ status }: { status: string }) {
+  return (
+    <div className={`${CARD} p-5 sm:p-6`}>
+      <div className="flex items-center gap-2 mb-1">
+        <ShieldCheck className="w-5 h-5 text-[#1D4ED8]" />
+        <h3 className={`text-lg ${HEADING}`}>РЎС‚СЂР°С‚РµРіРёСЏ РІРѕР·РІСЂР°С‚Р°</h3>
+      </div>
+      <p className="text-slate-500 text-sm mb-4">
+        Р®СЂРёСЃС‚ РїРѕРґР±РµСЂС‘С‚ РѕСЃРЅРѕРІР°РЅРёСЏ РґР»СЏ РІРѕР·РІСЂР°С‚Р° Рё СЃРѕРіР»Р°СЃСѓРµС‚ С€Р°РіРё СЃ Р±Р°РЅРєРѕРј.
+      </p>
+      <div className={`${EMERALD_PANEL} rounded-xl px-4 py-3 text-sm font-medium`}>
+        РўРµРєСѓС‰РёР№ СЌС‚Р°Рї: {statusLabel(status)}
+      </div>
+      <ul className="mt-4 space-y-2 text-sm text-slate-600">
+        <li className="flex items-start gap-2">
+          <Check className="w-4 h-4 text-[#1D4ED8] mt-0.5 shrink-0" />
+          РљРѕРјРёСЃСЃРёСЋ РІС‹ РїР»Р°С‚РёС‚Рµ С‚РѕР»СЊРєРѕ РїРѕСЃР»Рµ Р·Р°С‡РёСЃР»РµРЅРёСЏ СЃСЂРµРґСЃС‚РІ Р±Р°РЅРєРѕРј
+        </li>
+        <li className="flex items-start gap-2">
+          <Check className="w-4 h-4 text-[#1D4ED8] mt-0.5 shrink-0" />
+          РќРёРєР°РєРёС… РїСЂРµРґРѕРїР»Р°С‚ Р·Р° СЂР°Р±РѕС‚Сѓ РїРѕ РІР°С€РµРјСѓ РґРµР»Сѓ
+        </li>
+      </ul>
+    </div>
+  );
+}
+
+
+// ---- Reusable: active application summary card ----
+
+function ActiveApplicationCard({
+  application,
+  onStatusClick,
+}: {
+  application: Application;
+  onStatusClick?: () => void;
+}) {
   return (
     <div className={`${CARD} p-5 sm:p-7`}>
       <div className="flex items-start justify-between gap-4 mb-5">
         <div>
           <h2 className={`text-xl ${HEADING}`}>{application.bank}</h2>
           <p className="text-slate-500 text-sm mt-0.5">
-            {creditTypeLabel(application.credit_type)} · заявка №{application.id}
+            {creditTypeLabel(application.credit_type)} В· Р·Р°СЏРІРєР° в„–{application.id}
           </p>
         </div>
-        <span
-          className={`text-xs font-semibold px-3 py-1.5 rounded-full whitespace-nowrap ${statusBadgeClass(
+        {/* Clickable status badge: scrolls to the document upload zone. */}
+        <button
+          type="button"
+          onClick={onStatusClick}
+          title="РџРµСЂРµР№С‚Рё Рє Р·Р°РіСЂСѓР·РєРµ РґРѕРєСѓРјРµРЅС‚РѕРІ"
+          className={`inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full whitespace-nowrap transition-transform hover:scale-[1.03] ${statusBadgeClass(
             application.status,
           )}`}
         >
           {statusLabel(application.status)}
-        </span>
+          {onStatusClick && <ChevronRight className="w-3.5 h-3.5" />}
+        </button>
       </div>
 
       <div className="grid sm:grid-cols-2 gap-4 mb-5">
         <div className="rounded-xl border border-slate-200/80 p-4">
-          <p className="text-xs text-slate-500 mb-1">Сумма кредита</p>
-          <p className={`text-lg ${HEADING}`}>{formatRub(application.loan_amount)} ₽</p>
+          <p className="text-xs text-slate-500 mb-1">РЎСѓРјРјР° РєСЂРµРґРёС‚Р°</p>
+          <p className={`text-lg ${HEADING}`}>{formatRub(application.loan_amount)} в‚Ѕ</p>
         </div>
         <div className="rounded-xl border border-slate-200/80 p-4">
-          <p className="text-xs text-slate-500 mb-1">Дата заявки</p>
+          <p className="text-xs text-slate-500 mb-1">Р”Р°С‚Р° Р·Р°СЏРІРєРё</p>
           <p className={`text-lg ${HEADING}`}>{formatDate(application.created_at)}</p>
         </div>
       </div>
 
       <div className={`${EMERALD_PANEL} rounded-xl p-4`}>
         <p className="text-xs font-medium text-emerald-800/80 mb-1">
-          Предварительная вилка возврата
+          РџСЂРµРґРІР°СЂРёС‚РµР»СЊРЅР°СЏ РІРёР»РєР° РІРѕР·РІСЂР°С‚Р°
         </p>
         <p className="text-2xl font-extrabold">
-          {formatRub(application.pre_return_min)} – {formatRub(application.pre_return_max)} ₽
+          {formatRub(application.pre_return_min)} вЂ“ {formatRub(application.pre_return_max)} в‚Ѕ
         </p>
         <p className="text-xs text-emerald-900/70 mt-1">
-          Итоговая сумма зависит от условий банка и результатов аудита договора.
+          РС‚РѕРіРѕРІР°СЏ СЃСѓРјРјР° Р·Р°РІРёСЃРёС‚ РѕС‚ СѓСЃР»РѕРІРёР№ Р±Р°РЅРєР° Рё СЂРµР·СѓР»СЊС‚Р°С‚РѕРІ Р°СѓРґРёС‚Р° РґРѕРіРѕРІРѕСЂР°.
         </p>
       </div>
     </div>
@@ -1298,7 +2042,7 @@ function StageTracker({ status }: { status: string }) {
 
   return (
     <div className={`${CARD} p-5 sm:p-7`}>
-      <h3 className={`text-lg ${HEADING} mb-5`}>Этапы дела</h3>
+      <h3 className={`text-lg ${HEADING} mb-5`}>Р­С‚Р°РїС‹ РґРµР»Р°</h3>
       <ol className="space-y-4">
         {STAGES.map((stage) => {
           const done = stage.id < currentStage;
@@ -1339,6 +2083,9 @@ function StageTracker({ status }: { status: string }) {
     </div>
   );
 }
+
+
+// ---- Document upload / download block ----
 
 function UploadBlock({
   application,
@@ -1388,11 +2135,11 @@ function UploadBlock({
 
     const ext = `.${file.name.split(".").pop()?.toLowerCase() ?? ""}`;
     if (!ALLOWED.includes(ext)) {
-      setLocalError("Разрешены только файлы PDF, JPG и PNG.");
+      setLocalError("Р Р°Р·СЂРµС€РµРЅС‹ С‚РѕР»СЊРєРѕ С„Р°Р№Р»С‹ PDF, JPG Рё PNG.");
       return;
     }
     if (file.size > MAX_BYTES) {
-      setLocalError("Файл превышает лимит 15 МБ.");
+      setLocalError("Р¤Р°Р№Р» РїСЂРµРІС‹С€Р°РµС‚ Р»РёРјРёС‚ 15 РњР‘.");
       return;
     }
 
@@ -1426,11 +2173,13 @@ function UploadBlock({
     }
   };
 
+
   return (
     <div className={`${CARD} p-5 sm:p-7`}>
-      <h3 className={`text-lg ${HEADING} mb-1`}>Загрузка страниц договора</h3>
+      <h3 className={`text-lg ${HEADING} mb-1`}>Р—Р°РіСЂСѓР·РєР° СЃС‚СЂР°РЅРёС† РґРѕРіРѕРІРѕСЂР°</h3>
       <p className="text-slate-500 text-sm mb-5">
-        Прикрепите фотографии или скан договора — юрист проверит условия и подготовит план возврата.
+        РџСЂРёРєСЂРµРїРёС‚Рµ С„РѕС‚РѕРіСЂР°С„РёРё РёР»Рё СЃРєР°РЅ РґРѕРіРѕРІРѕСЂР° вЂ” СЋСЂРёСЃС‚ РїСЂРѕРІРµСЂРёС‚ СѓСЃР»РѕРІРёСЏ Рё РїРѕРґРіРѕС‚РѕРІРёС‚ РїР»Р°РЅ
+        РІРѕР·РІСЂР°С‚Р°.
       </p>
 
       <div
@@ -1461,7 +2210,7 @@ function UploadBlock({
         {uploading ? (
           <div className="flex flex-col items-center text-[#1D4ED8]">
             <Loader2 className="w-8 h-8 animate-spin mb-3" />
-            <p className="font-medium text-sm">Загружаем файл…</p>
+            <p className="font-medium text-sm">Р—Р°РіСЂСѓР¶Р°РµРј С„Р°Р№Р»вЂ¦</p>
           </div>
         ) : (
           <div className="flex flex-col items-center">
@@ -1469,14 +2218,14 @@ function UploadBlock({
               <Upload className="w-6 h-6 text-[#1D4ED8]" />
             </span>
             <p className="font-semibold text-[rgb(6,25,69)]">
-              Перетащите файл сюда или нажмите для выбора
+              РџРµСЂРµС‚Р°С‰РёС‚Рµ С„Р°Р№Р» СЃСЋРґР° РёР»Рё РЅР°Р¶РјРёС‚Рµ РґР»СЏ РІС‹Р±РѕСЂР°
             </p>
-            <p className="text-xs text-slate-500 mt-1.5">PDF, JPG или PNG · до 15 МБ</p>
+            <p className="text-xs text-slate-500 mt-1.5">PDF, JPG РёР»Рё PNG В· РґРѕ 15 РњР‘</p>
           </div>
         )}
       </div>
 
-      {/* Mobile camera capture: opens the rear camera and uploads the shot at once. */}
+      {/* Mobile camera capture: opens the camera and uploads the shot at once. */}
       <input
         ref={cameraRef}
         type="file"
@@ -1492,7 +2241,7 @@ function UploadBlock({
         className="sm:hidden mt-3 w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#1D4ED8] text-[#1D4ED8] font-semibold py-3.5 hover:bg-blue-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <Camera className="w-5 h-5" />
-        Сделать фото страницы
+        РЎРґРµР»Р°С‚СЊ С„РѕС‚Рѕ СЃС‚СЂР°РЅРёС†С‹
       </button>
 
       {typeof localError === "string" && localError && (
@@ -1501,6 +2250,7 @@ function UploadBlock({
           <span>{localError}</span>
         </div>
       )}
+
 
       {uploaded.length > 0 && (
         <ul className="mt-5 space-y-2">
@@ -1514,16 +2264,16 @@ function UploadBlock({
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-[rgb(6,25,69)] truncate">
-                  {docTypeLabel(doc.doc_type)} · файл №{doc.id}
+                  {docTypeLabel(doc.doc_type)} В· С„Р°Р№Р» в„–{doc.id}
                 </p>
-                <p className="text-xs text-slate-500">Загружен {formatDate(doc.created_at)}</p>
+                <p className="text-xs text-slate-500">Р—Р°РіСЂСѓР¶РµРЅ {formatDate(doc.created_at)}</p>
               </div>
               <span className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-1 shrink-0">
                 {doc.status === "uploaded"
-                  ? "Загружен"
+                  ? "Р—Р°РіСЂСѓР¶РµРЅ"
                   : typeof doc.status === "string" && doc.status
                     ? doc.status
-                    : "Загружен"}
+                    : "Р—Р°РіСЂСѓР¶РµРЅ"}
               </span>
             </li>
           ))}
@@ -1535,13 +2285,13 @@ function UploadBlock({
           {submitting ? (
             <div className="w-full flex items-center justify-center gap-2 bg-[#1D4ED8] text-white font-semibold rounded-xl py-3.5">
               <Loader2 className="w-5 h-5 animate-spin" />
-              Отправляем пакет документов...
+              РћС‚РїСЂР°РІР»СЏРµРј РїР°РєРµС‚ РґРѕРєСѓРјРµРЅС‚РѕРІвЂ¦
             </div>
           ) : submitted ? (
             <div className="w-full flex items-start gap-2 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl px-4 py-3.5 text-sm font-medium">
               <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
               <span>
-                Документы переданы юристу • Заявка взята в аудит (ответ в течение 15 минут)
+                Р”РѕРєСѓРјРµРЅС‚С‹ РїРµСЂРµРґР°РЅС‹ СЋСЂРёСЃС‚Сѓ вЂў Р—Р°СЏРІРєР° РІР·СЏС‚Р° РІ Р°СѓРґРёС‚ (РѕС‚РІРµС‚ РІ С‚РµС‡РµРЅРёРµ 15 РјРёРЅСѓС‚)
               </span>
             </div>
           ) : (
@@ -1553,8 +2303,8 @@ function UploadBlock({
             >
               <Send className="w-5 h-5" />
               {application.status === "audit"
-                ? "Отправить обновлённый пакет на проверку"
-                : "Отправить документы на проверку юристу"}
+                ? "РћС‚РїСЂР°РІРёС‚СЊ РѕР±РЅРѕРІР»С‘РЅРЅС‹Р№ РїР°РєРµС‚ РЅР° РїСЂРѕРІРµСЂРєСѓ"
+                : "РћС‚РїСЂР°РІРёС‚СЊ РґРѕРєСѓРјРµРЅС‚С‹ РЅР° РїСЂРѕРІРµСЂРєСѓ СЋСЂРёСЃС‚Сѓ"}
             </button>
           )}
         </div>
@@ -1564,18 +2314,334 @@ function UploadBlock({
 }
 
 
-function PwaCard({
+// ---- Tab 3: profile settings ----
+
+// Preferred notification channel persisted locally (until a backend field
+// exists). Kept as a small enum so the select stays strictly typed.
+type NotifyChannel = "email" | "telegram" | "max";
+
+const NOTIFY_CHANNEL_KEY = "vernicredit_notify_channel";
+
+function ProfileSettingsTab({
+  user,
+  applications,
+  onProfileUpdate,
+  onError,
   onRequestNotifications,
   onInstallApp,
   canInstallApp,
   pushPermission,
 }: {
+  user: User;
+  applications: Application[];
+  onProfileUpdate: (updated: User) => void;
+  onError: (message: string) => void;
   onRequestNotifications: () => Promise<void>;
   onInstallApp: () => Promise<void>;
   canInstallApp: boolean;
   pushPermission: NotificationPermission;
 }) {
-  // Tracks the in-flight state of the permission request button.
+  const [fullName, setFullName] = useState<string>(
+    typeof user.full_name === "string" ? user.full_name : "",
+  );
+  const [phone, setPhone] = useState<string>(
+    typeof user.phone === "string" ? user.phone : "",
+  );
+  const email = typeof user.email === "string" ? user.email : "";
+  const [saving, setSaving] = useState<boolean>(false);
+  const [saved, setSaved] = useState<boolean>(false);
+  const [localError, setLocalError] = useState<string>("");
+
+  const [channel, setChannel] = useState<NotifyChannel>("email");
+
+  // Only render the "install app" card when the page is NOT already a PWA.
+  const [standalone, setStandalone] = useState<boolean>(false);
+
+  useEffect(() => {
+    setFullName(typeof user.full_name === "string" ? user.full_name : "");
+    setPhone(typeof user.phone === "string" ? user.phone : "");
+  }, [user.full_name, user.phone]);
+
+  // Detect standalone mode after hydration and restore the saved channel.
+  useEffect(() => {
+    setStandalone(isStandalonePwa());
+    if (typeof window !== "undefined") {
+      const stored = window.localStorage.getItem(NOTIFY_CHANNEL_KEY);
+      if (stored === "email" || stored === "telegram" || stored === "max") {
+        setChannel(stored);
+      }
+    }
+  }, []);
+
+  // Persist the selected notification channel locally.
+  const changeChannel = (value: NotifyChannel) => {
+    setChannel(value);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(NOTIFY_CHANNEL_KEY, value);
+    }
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    setSaved(false);
+    setLocalError("");
+    try {
+      const updated = await updateMyProfile({
+        full_name: fullName.trim() || null,
+        phone: phone.trim() || null,
+      });
+      onProfileUpdate(updated);
+      setSaved(true);
+    } catch (err: unknown) {
+      const message = extractErrorMessage(err);
+      setLocalError(message);
+      onError(message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Referral program unlocks once any application reached a fully paid state.
+  const hasPaid = (Array.isArray(applications) ? applications : []).some(
+    (a) => a.status === "paid",
+  );
+
+
+  return (
+    <div className="grid lg:grid-cols-3 gap-6 lg:gap-8 items-start">
+      <div className="lg:col-span-2 space-y-6">
+        {/* Editable profile card */}
+        <div className={`${CARD} p-5 sm:p-7`}>
+          <h3 className={`text-lg ${HEADING} mb-1`}>Р›РёС‡РЅС‹Рµ РґР°РЅРЅС‹Рµ</h3>
+          <p className="text-slate-500 text-sm mb-5">
+            РўР°Рє Рє РІР°Рј РѕР±СЂР°С‰Р°РµС‚СЃСЏ РјРµРЅРµРґР¶РµСЂ, Рё РЅР° СЌС‚Рё РєРѕРЅС‚Р°РєС‚С‹ РїСЂРёС…РѕРґСЏС‚ СЃС‚Р°С‚СѓСЃС‹ РїРѕ РґРµР»Сѓ.
+          </p>
+
+          <div className="space-y-4">
+            <label className="block">
+              <span className="block text-sm font-medium text-slate-700 mb-1.5">РРјСЏ / Р¤РРћ</span>
+              <input
+                type="text"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="РљР°Рє Рє РІР°Рј РѕР±СЂР°С‰Р°С‚СЊСЃСЏ?"
+                className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20"
+              />
+            </label>
+
+            <label className="block">
+              <span className="block text-sm font-medium text-slate-700 mb-1.5">Email</span>
+              <input
+                type="email"
+                value={email}
+                readOnly
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-500 text-sm cursor-not-allowed"
+              />
+            </label>
+
+            <label className="block">
+              <span className="block text-sm font-medium text-slate-700 mb-1.5">РўРµР»РµС„РѕРЅ</span>
+              <input
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+7 (___) ___-__-__"
+                className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20"
+              />
+            </label>
+
+            <label className="block">
+              <span className="block text-sm font-medium text-slate-700 mb-1.5">
+                РџСЂРµРґРїРѕС‡С‚РёС‚РµР»СЊРЅС‹Р№ РєР°РЅР°Р» СѓРІРµРґРѕРјР»РµРЅРёР№
+              </span>
+              <select
+                value={channel}
+                onChange={(e) => changeChannel(e.target.value as NotifyChannel)}
+                className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20"
+              >
+                <option value="email">Email</option>
+                <option value="telegram">Telegram</option>
+                <option value="max">MAX</option>
+              </select>
+            </label>
+          </div>
+
+          {localError && (
+            <div className="mt-4 flex items-start gap-2 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-4 py-3 text-sm">
+              <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
+              <span>{localError}</span>
+            </div>
+          )}
+
+          {saved && (
+            <div className="mt-4 flex items-start gap-2 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl px-4 py-3 text-sm font-medium">
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+              <span>РџСЂРѕС„РёР»СЊ СЃРѕС…СЂР°РЅС‘РЅ</span>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={saving || (!fullName.trim() && !phone.trim())}
+            className={`${PRIMARY_BTN} w-full mt-5 inline-flex items-center justify-center gap-2`}
+          >
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+            РЎРѕС…СЂР°РЅРёС‚СЊ РЅР°СЃС‚СЂРѕР№РєРё
+          </button>
+        </div>
+
+
+        {/* Install-to-homescreen card: hidden entirely inside a standalone PWA. */}
+        {!standalone && (
+          <div className={`${CARD} p-5 sm:p-7`}>
+            <div className="flex items-center gap-2 mb-1">
+              <Smartphone className="w-5 h-5 text-[#1D4ED8]" />
+              <h3 className={`text-lg ${HEADING}`}>РЈСЃС‚Р°РЅРѕРІРёС‚СЊ РїСЂРёР»РѕР¶РµРЅРёРµ Рё СЃРѕР·РґР°С‚СЊ СЏСЂР»С‹Рє</h3>
+            </div>
+            <p className="text-slate-500 text-sm mb-4">
+              Р”РѕР±Р°РІСЊС‚Рµ РєР°Р±РёРЅРµС‚ РЅР° РіР»Р°РІРЅС‹Р№ СЌРєСЂР°РЅ вЂ” РєР°Рє РѕР±С‹С‡РЅРѕРµ РїСЂРёР»РѕР¶РµРЅРёРµ.
+            </p>
+
+            <ul className="space-y-2.5 mb-5">
+              <li className="flex items-start gap-2 text-sm text-slate-700">
+                <Check className="w-4 h-4 text-[#1D4ED8] mt-0.5 shrink-0" />
+                РњРіРЅРѕРІРµРЅРЅС‹Рµ СЃС‚Р°С‚СѓСЃС‹ РїРѕ РґРµР»Сѓ
+              </li>
+              <li className="flex items-start gap-2 text-sm text-slate-700">
+                <Check className="w-4 h-4 text-[#1D4ED8] mt-0.5 shrink-0" />
+                Р‘С‹СЃС‚СЂС‹Р№ С‡Р°С‚ СЃ СЋСЂРёСЃС‚РѕРј
+              </li>
+              <li className="flex items-start gap-2 text-sm text-slate-700">
+                <Check className="w-4 h-4 text-[#1D4ED8] mt-0.5 shrink-0" />
+                Р”РѕСЃС‚СѓРї Рє РґРѕРєСѓРјРµРЅС‚Р°Рј РІ 1 РєР°СЃР°РЅРёРµ
+              </li>
+            </ul>
+
+            {canInstallApp ? (
+              <button
+                type="button"
+                onClick={onInstallApp}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold px-6 py-3 transition-colors"
+              >
+                <Download className="w-5 h-5" />
+                РЈСЃС‚Р°РЅРѕРІРёС‚СЊ РїСЂРёР»РѕР¶РµРЅРёРµ
+              </button>
+            ) : (
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-4 py-3">
+                <p className="text-xs text-slate-600 leading-relaxed flex items-start gap-2">
+                  <Download className="w-4 h-4 text-[#1D4ED8] shrink-0 mt-0.5" />
+                  <span>
+                    РќР° iPhone РІ Safari РЅР°Р¶РјРёС‚Рµ В«РџРѕРґРµР»РёС‚СЊСЃСЏВ» в†’ В«РќР° СЌРєСЂР°РЅ Р”РѕРјРѕР№В». Р’ Chrome РЅР°
+                    Android вЂ” РјРµРЅСЋ В«в‹®В» в†’ В«РЈСЃС‚Р°РЅРѕРІРёС‚СЊ РїСЂРёР»РѕР¶РµРЅРёРµВ».
+                  </span>
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Referral program & video review */}
+        {hasPaid ? (
+          <ReferralUnlockedCard />
+        ) : (
+          <div className={`${CARD} p-5 sm:p-7`}>
+            <div className="flex items-center gap-2 mb-1">
+              <Lock className="w-5 h-5 text-slate-400" />
+              <h3 className={`text-lg ${HEADING}`}>Р РµС„РµСЂР°Р»СЊРЅР°СЏ РїСЂРѕРіСЂР°РјРјР° Рё РІРёРґРµРѕРѕС‚Р·С‹РІ</h3>
+            </div>
+            <p className="text-slate-500 text-sm leading-relaxed">
+              РћС‚РєСЂРѕРµС‚СЃСЏ РїРѕСЃР»Рµ СѓСЃРїРµС€РЅРѕРіРѕ РІРѕР·РІСЂР°С‚Р° СЃСЂРµРґСЃС‚РІ РїРѕ РІР°С€РµРјСѓ РєСЂРµРґРёС‚Сѓ: РґРµР»РёС‚РµСЃСЊ
+              СЂРµС„РµСЂР°Р»СЊРЅРѕР№ СЃСЃС‹Р»РєРѕР№ СЃ РґСЂСѓР·СЊСЏРјРё Рё РїРѕР»СѓС‡Р°Р№С‚Рµ Р±РѕРЅСѓСЃ Р·Р° РІРёРґРµРѕРѕС‚Р·С‹РІ.
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* Side column */}
+      <div className="space-y-6">
+        <PwaCard
+          onRequestNotifications={onRequestNotifications}
+          pushPermission={pushPermission}
+        />
+        <ManagerAboutCard />
+      </div>
+    </div>
+  );
+}
+
+// Unlocked referral card: shown once an application reached the paid status.
+function ReferralUnlockedCard() {
+  const [copied, setCopied] = useState<boolean>(false);
+  const referralLink = "https://vernicredit.ru/?ref=friend";
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(referralLink);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard access may be blocked; the link stays visible for manual copy.
+    }
+  };
+
+  return (
+    <div className={`${CARD} p-5 sm:p-7`}>
+      <div className="flex items-center gap-2 mb-1">
+        <Gift className="w-5 h-5 text-[#1D4ED8]" />
+        <h3 className={`text-lg ${HEADING}`}>Р РµС„РµСЂР°Р»СЊРЅР°СЏ РїСЂРѕРіСЂР°РјРјР° Рё РІРёРґРµРѕРѕС‚Р·С‹РІ</h3>
+      </div>
+      <p className="text-slate-500 text-sm mb-4">
+        РЎРїР°СЃРёР±Рѕ, С‡С‚Рѕ Р±С‹Р»Рё СЃ РЅР°РјРё! Р”РµР»РёС‚РµСЃСЊ СЃСЃС‹Р»РєРѕР№ Рё РїРѕР»СѓС‡Р°Р№С‚Рµ Р±РѕРЅСѓСЃС‹.
+      </p>
+
+      <div className={`${EMERALD_PANEL} rounded-xl p-4 mb-4`}>
+        <p className="text-xs font-medium text-emerald-800/80 mb-1">
+          РџСЂРёРіР»Р°С€РµРЅРѕ РґСЂСѓР·РµР№
+        </p>
+        <p className="text-2xl font-extrabold">0 РґСЂСѓР·РµР№ В· 0 в‚Ѕ РЅР°С‡РёСЃР»РµРЅРѕ</p>
+      </div>
+
+      <label className="block mb-4">
+        <span className="block text-sm font-medium text-slate-700 mb-1.5">
+          Р’Р°С€Р° РїРµСЂСЃРѕРЅР°Р»СЊРЅР°СЏ СЃСЃС‹Р»РєР°
+        </span>
+        <div className="flex gap-2">
+          <input
+            type="text"
+            value={referralLink}
+            readOnly
+            className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-600 text-sm"
+          />
+          <button
+            type="button"
+            onClick={handleCopy}
+            className="shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 text-[rgb(6,25,69)] font-semibold px-4 py-3 hover:bg-slate-50 transition-colors"
+          >
+            {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+            {copied ? "РЎРєРѕРїРёСЂРѕРІР°РЅРѕ" : "РљРѕРїРёСЂРѕРІР°С‚СЊ"}
+          </button>
+        </div>
+      </label>
+
+      <button type="button" className={`${PRIMARY_BTN} w-full inline-flex items-center justify-center gap-2`}>
+        <Video className="w-5 h-5" />
+        Р—Р°РїРёСЃР°С‚СЊ РІРёРґРµРѕРѕС‚Р·С‹РІ РїРѕ С€Р°Р±Р»РѕРЅСѓ (РѕС‚РІРµС‚С‹ РЅР° 3 РІРѕРїСЂРѕСЃР°) Рё РїРѕР»СѓС‡РёС‚СЊ Р±РѕРЅСѓСЃ
+      </button>
+    </div>
+  );
+}
+
+
+// ---- Notifications side card ----
+
+function PwaCard({
+  onRequestNotifications,
+  pushPermission,
+}: {
+  onRequestNotifications: () => Promise<void>;
+  pushPermission: NotificationPermission;
+}) {
   const [requesting, setRequesting] = useState<boolean>(false);
 
   const notificationsEnabled = pushPermission === "granted";
@@ -1594,145 +2660,128 @@ function PwaCard({
     <div className={`${CARD} p-5 sm:p-6`}>
       <div className="flex items-center gap-2 mb-1">
         <Bell className="w-5 h-5 text-[#1D4ED8]" />
-        <h3 className={`text-lg ${HEADING}`}>Уведомления и приложение (PWA)</h3>
+        <h3 className={`text-lg ${HEADING}`}>РЈРІРµРґРѕРјР»РµРЅРёСЏ</h3>
       </div>
       <p className="text-slate-500 text-sm mb-4">
-        Следите за делом как в обычном приложении — прямо с экрана телефона.
+        РЎР»РµРґРёС‚Рµ Р·Р° РґРµР»РѕРј РїСЂСЏРјРѕ СЃ СЌРєСЂР°РЅР° С‚РµР»РµС„РѕРЅР°.
       </p>
 
-      <div className="space-y-3">
-        {/* Push notifications */}
-        {notificationsEnabled ? (
-          <div className={`${EMERALD_PANEL} rounded-xl px-4 py-3 text-sm font-medium flex items-start gap-2`}>
-            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-            <span>Уведомления включены • Продублируем на Email</span>
-          </div>
-        ) : (
-          <>
-            <button
-              type="button"
-              onClick={handleEnable}
-              disabled={requesting || notificationsBlocked}
-              className={`${PRIMARY_BTN} w-full inline-flex items-center justify-center gap-2`}
-            >
-              {requesting ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
-              ) : (
-                <Bell className="w-5 h-5" />
-              )}
-              Включить Push-уведомления
-            </button>
-            {notificationsBlocked && (
-              <p className="text-xs text-slate-500 leading-relaxed">
-                Уведомления заблокированы в настройках браузера. Разрешите их для
-                Vernicredit — и мы продублируем каждое обновление на Email.
-              </p>
-            )}
-          </>
-        )}
-
-        {/* PWA install */}
-        {canInstallApp ? (
+      {notificationsEnabled ? (
+        <div className={`${EMERALD_PANEL} rounded-xl px-4 py-3 text-sm font-medium flex items-start gap-2`}>
+          <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+          <span>РЈРІРµРґРѕРјР»РµРЅРёСЏ РІРєР»СЋС‡РµРЅС‹ вЂў РџСЂРѕРґСѓР±Р»РёСЂСѓРµРј РЅР° Email</span>
+        </div>
+      ) : (
+        <>
           <button
             type="button"
-            onClick={onInstallApp}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#1D4ED8] text-[#1D4ED8] font-semibold px-6 py-3 hover:bg-blue-50 transition-colors"
+            onClick={handleEnable}
+            disabled={requesting || notificationsBlocked}
+            className={`${PRIMARY_BTN} w-full inline-flex items-center justify-center gap-2`}
           >
-            <Download className="w-5 h-5" />
-            Установить как приложение
+            {requesting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Bell className="w-5 h-5" />}
+            Р’РєР»СЋС‡РёС‚СЊ Push-СѓРІРµРґРѕРјР»РµРЅРёСЏ
           </button>
-        ) : (
-          <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-4 py-3">
-            <p className="text-xs text-slate-600 leading-relaxed flex items-start gap-2">
-              <Download className="w-4 h-4 text-[#1D4ED8] shrink-0 mt-0.5" />
-              <span>
-                Нажмите «Поделиться» → «На экран Домой» в Safari/Chrome, чтобы
-                следить за делом как в приложении.
-              </span>
+          {notificationsBlocked && (
+            <p className="text-xs text-slate-500 leading-relaxed mt-3">
+              РЈРІРµРґРѕРјР»РµРЅРёСЏ Р·Р°Р±Р»РѕРєРёСЂРѕРІР°РЅС‹ РІ РЅР°СЃС‚СЂРѕР№РєР°С… Р±СЂР°СѓР·РµСЂР°. Р Р°Р·СЂРµС€РёС‚Рµ РёС… РґР»СЏ Vernicredit вЂ”
+              Рё РјС‹ РїСЂРѕРґСѓР±Р»РёСЂСѓРµРј РєР°Р¶РґРѕРµ РѕР±РЅРѕРІР»РµРЅРёРµ РЅР° Email.
             </p>
-          </div>
-        )}
-      </div>
+          )}
+        </>
+      )}
     </div>
   );
 }
 
-function ManagerCard() {
-  return (
-    <div className={`${CARD} p-5 sm:p-6`}>
-      <div className={`${EMERALD_PANEL} rounded-xl p-4 mb-5`}>
-        <div className="flex items-start gap-2.5">
-          <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-          <p className="text-sm leading-relaxed">
-            Ваш персональный менеджер на связи и ведёт дело от аудита до выплаты.
-          </p>
-        </div>
-      </div>
-
-      <h3 className={`text-lg ${HEADING} mb-1`}>Связь с менеджером</h3>
-      <p className="text-slate-500 text-sm mb-4">
-        Все документы, расчёты и вопросы доступны прямо здесь и дублируются на вашу почту.
-      </p>
-
-      {/* Primary channels: in-cabinet messages and email */}
-      <div className="space-y-2 mb-4">
-        <div className="flex items-center gap-2.5 rounded-xl border border-[#1D4ED8]/25 bg-blue-50/70 px-4 py-3">
-          <MessageSquare className="w-5 h-5 text-[#1D4ED8] shrink-0" />
-          <span className="text-sm font-semibold text-[rgb(6,25,69)]">
-            Переписка в кабинете и по Email
-          </span>
-        </div>
-        <p className="text-xs text-slate-500 leading-relaxed pl-1">
-          Все документы, расчёты и вопросы доступны прямо здесь и дублируются на вашу
-          почту.
-        </p>
-      </div>
-
-      {/* Telegram stays as an optional extra channel */}
-      <p className="text-xs text-slate-500 mb-2">Или написать в Telegram, если удобнее</p>
-      <a
-        href="https://t.me/vernicredit_support"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 text-[rgb(6,25,69)] font-semibold px-6 py-3 mb-5 hover:bg-slate-50 transition-colors"
-      >
-        <Send className="w-4 h-4" />
-        Написать менеджеру в Telegram
-      </a>
-
-      <p className="text-sm font-medium text-[rgb(6,25,69)] mb-2">
-        Какие страницы договора лучше сфотографировать:
-      </p>
-      <ul className="space-y-2 text-sm text-slate-600">
-        <li className="flex items-start gap-2">
-          <Check className="w-4 h-4 text-[#1D4ED8] mt-0.5 shrink-0" />
-          Титульный лист договора
-        </li>
-        <li className="flex items-start gap-2">
-          <Check className="w-4 h-4 text-[#1D4ED8] mt-0.5 shrink-0" />
-          Индивидуальные условия
-        </li>
-        <li className="flex items-start gap-2">
-          <Check className="w-4 h-4 text-[#1D4ED8] mt-0.5 shrink-0" />
-          Заявление и полис страхования
-        </li>
-      </ul>
-    </div>
-  );
-}
-
+// Terms / zero-prepayment card reused across tabs.
 function TermsCard() {
   return (
     <div className={`${CARD} p-5 sm:p-6`}>
-      <h3 className={`text-lg ${HEADING} mb-3`}>Условия работы</h3>
+      <h3 className={`text-lg ${HEADING} mb-3`}>РЈСЃР»РѕРІРёСЏ СЂР°Р±РѕС‚С‹</h3>
       <div className={`${EMERALD_PANEL} rounded-xl p-4 mb-4`}>
-        <p className="text-2xl font-extrabold">0 ₽</p>
-        <p className="text-sm mt-0.5">предоплаты за работу по вашему делу</p>
+        <p className="text-2xl font-extrabold">0 в‚Ѕ</p>
+        <p className="text-sm mt-0.5">РїСЂРµРґРѕРїР»Р°С‚С‹ Р·Р° СЂР°Р±РѕС‚Сѓ РїРѕ РІР°С€РµРјСѓ РґРµР»Сѓ</p>
       </div>
       <p className="text-sm text-slate-600 leading-relaxed">
-        Комиссию вы оплачиваете только после того, как банк зачислит средства на вашу
-        карту. Никаких платежей вперёд.
+        РљРѕРјРёСЃСЃРёСЋ РІС‹ РѕРїР»Р°С‡РёРІР°РµС‚Рµ С‚РѕР»СЊРєРѕ РїРѕСЃР»Рµ С‚РѕРіРѕ, РєР°Рє Р±Р°РЅРє Р·Р°С‡РёСЃР»РёС‚ СЃСЂРµРґСЃС‚РІР° РЅР° РІР°С€Сѓ РєР°СЂС‚Сѓ.
+        РќРёРєР°РєРёС… РїР»Р°С‚РµР¶РµР№ РІРїРµСЂС‘Рґ.
       </p>
+    </div>
+  );
+}
+
+// ---- Deferred PWA install popup (12s delay, once per user) ----
+
+function InstallPopup({
+  canInstallApp,
+  onInstallApp,
+}: {
+  canInstallApp: boolean;
+  onInstallApp: () => Promise<void>;
+}) {
+  const [visible, setVisible] = useState<boolean>(false);
+  const [ios, setIos] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (isStandalonePwa()) return; // Never nag inside an installed PWA.
+    if (typeof window === "undefined") return;
+    if (window.localStorage.getItem(PWA_POPUP_KEY) === "1") return;
+
+    setIos(isIosSafari());
+    const timer = window.setTimeout(() => setVisible(true), 12000);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const dismiss = () => {
+    setVisible(false);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(PWA_POPUP_KEY, "1");
+    }
+  };
+
+  if (!visible) return null;
+
+  return (
+    <div className="fixed bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-sm">
+      <div className="relative bg-white rounded-2xl border border-slate-200 shadow-2xl p-5">
+        <button
+          type="button"
+          onClick={dismiss}
+          aria-label="Р—Р°РєСЂС‹С‚СЊ"
+          className="absolute top-3 right-3 text-slate-400 hover:text-slate-600"
+        >
+          <X className="w-4 h-4" />
+        </button>
+
+        <div className="flex items-center gap-2 mb-2">
+          <Smartphone className="w-5 h-5 text-[#1D4ED8]" />
+          <p className={`text-base ${HEADING}`}>РЈСЃС‚Р°РЅРѕРІРёС‚Рµ РєР°Р±РёРЅРµС‚ РЅР° С‚РµР»РµС„РѕРЅ</p>
+        </div>
+        <p className="text-sm text-slate-500 leading-relaxed mb-4">
+          РњРіРЅРѕРІРµРЅРЅС‹Рµ СЃС‚Р°С‚СѓСЃС‹ РїРѕ РґРµР»Сѓ, Р±С‹СЃС‚СЂС‹Р№ С‡Р°С‚ СЃ СЋСЂРёСЃС‚РѕРј Рё РґРѕРєСѓРјРµРЅС‚С‹ РІ 1 РєР°СЃР°РЅРёРµ.
+        </p>
+
+        {canInstallApp ? (
+          <button
+            type="button"
+            onClick={() => {
+              onInstallApp();
+              dismiss();
+            }}
+            className={`${PRIMARY_BTN} w-full inline-flex items-center justify-center gap-2`}
+          >
+            <Download className="w-4 h-4" />
+            РЈСЃС‚Р°РЅРѕРІРёС‚СЊ
+          </button>
+        ) : (
+          <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2.5 leading-relaxed">
+            {ios
+              ? "РќР°Р¶РјРёС‚Рµ В«РџРѕРґРµР»РёС‚СЊСЃСЏВ» в†’ В«РќР° СЌРєСЂР°РЅ Р”РѕРјРѕР№В», С‡С‚РѕР±С‹ РґРѕР±Р°РІРёС‚СЊ СЏСЂР»С‹Рє."
+              : "РћС‚РєСЂРѕР№С‚Рµ РјРµРЅСЋ Р±СЂР°СѓР·РµСЂР° Рё РІС‹Р±РµСЂРёС‚Рµ В«РЈСЃС‚Р°РЅРѕРІРёС‚СЊ РїСЂРёР»РѕР¶РµРЅРёРµВ»."}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

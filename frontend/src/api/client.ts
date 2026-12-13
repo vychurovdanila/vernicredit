@@ -93,6 +93,23 @@ export interface CreateApplicationPayload {
   loan_amount: number;
 }
 
+// A single chat message inside an application thread.
+export interface ApplicationMessage {
+  id: number;
+  application_id: number;
+  sender_id: number | null;
+  // Delivery channel, e.g. "lk" for the personal cabinet chat.
+  channel: string;
+  text: string;
+  created_at: string;
+}
+
+// Payload accepted by PATCH /api/auth/me.
+export interface ProfileUpdatePayload {
+  full_name?: string | null;
+  phone?: string | null;
+}
+
 // ---- Admin CRM types ----
 
 // An application enriched with the owner identity for the manager CRM.
@@ -149,6 +166,15 @@ export async function loginUser(payload: LoginPayload): Promise<AuthResponse> {
 
 export async function getMe(): Promise<User> {
   const { data } = await apiClient.get<User>("/api/auth/me");
+  return data;
+}
+
+// Updates the authenticated user's own profile (name and/or phone) and returns
+// the refreshed record. Backed by PATCH /api/auth/me.
+export async function updateMyProfile(
+  payload: ProfileUpdatePayload,
+): Promise<User> {
+  const { data } = await apiClient.patch<User>("/api/auth/me", payload);
   return data;
 }
 
@@ -240,6 +266,44 @@ export async function submitApplicationForReview(
 ): Promise<Application> {
   const { data } = await apiClient.post<Application>(
     `/api/applications/${applicationId}/submit`,
+  );
+  return data;
+}
+
+// ---- Application chat API ----
+
+// Fetches the chat history of an application the user owns.
+// The list is empty when the thread has no messages yet.
+export async function getApplicationMessages(
+  applicationId: number,
+): Promise<ApplicationMessage[]> {
+  const { data } = await apiClient.get<ApplicationMessage[]>(
+    `/api/applications/${applicationId}/messages`,
+  );
+  return data;
+}
+
+// Appends a client message to the application chat thread.
+export async function sendApplicationMessage(
+  applicationId: number,
+  text: string,
+): Promise<ApplicationMessage> {
+  const { data } = await apiClient.post<ApplicationMessage>(
+    `/api/applications/${applicationId}/messages`,
+    { text },
+  );
+  return data;
+}
+
+// Requests a callback: the backend stores the phone on the profile and drops a
+// system message into the chat thread. Returns the created message.
+export async function requestCallback(
+  applicationId: number,
+  phone: string,
+): Promise<ApplicationMessage> {
+  const { data } = await apiClient.post<ApplicationMessage>(
+    `/api/applications/${applicationId}/callback`,
+    { phone },
   );
   return data;
 }

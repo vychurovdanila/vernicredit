@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192" role="img" aria-label="Vernicredit">
+  <title>Vernicredit</title>
+  <!-- Rounded blue brand background -->
+  <rect width="192" height="192" rx="44" ry="44" fill="#1D4ED8" />
+  <!-- Subtle highlight for depth -->
+  <path d="M0 44A44 44 0 0 1 44 0h104a44 44 0 0 1 44 44v18C144 44 48 44 0 62Z" fill="#2563EB" opacity="0.55" />
+  <!-- White shield outline -->
+  <path
+    d="M96 42 138 58v34c0 26-17.5 44.6-42 52-24.5-7.4-42-26-42-52V58Z"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-width="9"
+    stroke-linejoin="round"
+  />
+  <!-- White check mark inside the shield -->
+  <path
+    d="M76 94.5 90 108.5 120 76"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-width="10"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

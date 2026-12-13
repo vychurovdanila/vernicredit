@@ -17,6 +17,10 @@ import {
   Check,
   Home,
   Plus,
+  Bell,
+  Download,
+  Mail,
+  MessageSquare,
 } from "lucide-react";
 import {
   registerUser,
@@ -161,6 +165,14 @@ function statusBadgeClass(status: string): string {
 
 // ---- Page shell ----
 
+// Chromium-only install prompt event, typed locally because it is not part of
+// the standard TypeScript DOM lib.
+interface BeforeInstallPromptEvent extends Event {
+  readonly platforms?: string[];
+  readonly userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
+  prompt: () => Promise<void>;
+}
+
 export default function PersonalCabinetPage() {
   // Tracks whether a user session is active so the header can gate the
   // logout button. Reported upward by CabinetContent.
@@ -261,9 +273,72 @@ function CabinetContent({
   // client-side exceptions from server/client markup mismatches.
   const [mounted, setMounted] = useState<boolean>(false);
 
+  // ---- PWA state ----
+  // Deferred "install app" event captured from `beforeinstallprompt`.
+  const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
+  // Current browser push permission ("default" | "granted" | "denied").
+  const [pushPermission, setPushPermission] = useState<NotificationPermission>("default");
+
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Register the service worker and hook the PWA install prompt.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {
+        // Registration failures (e.g. plain HTTP in dev) must stay silent.
+      });
+    }
+
+    if ("Notification" in window) {
+      setPushPermission(Notification.permission);
+    }
+
+    const handleBeforeInstall = (event: Event) => {
+      // Prevent the default mini-infobar so we can show our own CTA.
+      event.preventDefault();
+      setInstallEvent(event as BeforeInstallPromptEvent);
+    };
+
+    window.addEventListener("beforeinstallprompt", handleBeforeInstall);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
+    };
+  }, []);
+
+  // Ask the browser for notification permission; also touches the SW so the
+  // registration is active before a backend subscription is ever created.
+  const requestPushNotifications = useCallback(async () => {
+    if (typeof window === "undefined" || !("Notification" in window)) return;
+    try {
+      const permission = await Notification.requestPermission();
+      setPushPermission(permission);
+      if (permission === "granted" && "serviceWorker" in navigator) {
+        await navigator.serviceWorker.ready;
+      }
+    } catch {
+      // Ignore: the UI simply keeps the previous permission state.
+    }
+  }, []);
+
+  // Trigger the native install dialog when the browser exposed the event.
+  const promptInstallApp = useCallback(async () => {
+    if (!installEvent) return;
+    try {
+      await installEvent.prompt();
+      await installEvent.userChoice;
+    } catch {
+      // Ignore dismissals/unsupported flows.
+    } finally {
+      setInstallEvent(null);
+    }
+  }, [installEvent]);
+
+  // True only when the browser actually offers the native install dialog.
+  const canInstallApp = installEvent !== null;
 
   // Load the current user and their applications.
   // Staff accounts (admin/manager) are redirected straight to the CRM.
@@ -457,6 +532,10 @@ function CabinetContent({
           onUpload={handleUpload}
           onSubmit={handleSubmit}
           onError={(message) => setError(asErrorMessage(message))}
+          onRequestNotifications={requestPushNotifications}
+          onInstallApp={promptInstallApp}
+          canInstallApp={canInstallApp}
+          pushPermission={pushPermission}
         />
       )}
 
@@ -902,11 +981,19 @@ function Dashboard({
   onUpload,
   onSubmit,
   onError,
+  onRequestNotifications,
+  onInstallApp,
+  canInstallApp,
+  pushPermission,
 }: {
   applications: Application[];
   onUpload: (applicationId: number, file: File) => Promise<ApplicationDocument>;
   onSubmit: (applicationId: number) => Promise<Application>;
   onError: (message: string) => void;
+  onRequestNotifications: () => Promise<void>;
+  onInstallApp: () => Promise<void>;
+  canInstallApp: boolean;
+  pushPermission: NotificationPermission;
 }) {
   // Defensive: the parent may momentarily pass a non-array during state churn.
   const safeApps = Array.isArray(applications) ? applications : [];
@@ -961,6 +1048,12 @@ function Dashboard({
 
       {/* Side column */}
       <div className="space-y-6">
+        <PwaCard
+          onRequestNotifications={onRequestNotifications}
+          onInstallApp={onInstallApp}
+          canInstallApp={canInstallApp}
+          pushPermission={pushPermission}
+        />
         <ManagerCard />
         <TermsCard />
       </div>
@@ -1284,6 +1377,99 @@ function UploadBlock({
 }
 
 
+function PwaCard({
+  onRequestNotifications,
+  onInstallApp,
+  canInstallApp,
+  pushPermission,
+}: {
+  onRequestNotifications: () => Promise<void>;
+  onInstallApp: () => Promise<void>;
+  canInstallApp: boolean;
+  pushPermission: NotificationPermission;
+}) {
+  // Tracks the in-flight state of the permission request button.
+  const [requesting, setRequesting] = useState<boolean>(false);
+
+  const notificationsEnabled = pushPermission === "granted";
+  const notificationsBlocked = pushPermission === "denied";
+
+  const handleEnable = async () => {
+    setRequesting(true);
+    try {
+      await onRequestNotifications();
+    } finally {
+      setRequesting(false);
+    }
+  };
+
+  return (
+    <div className={`${CARD} p-5 sm:p-6`}>
+      <div className="flex items-center gap-2 mb-1">
+        <Bell className="w-5 h-5 text-[#1D4ED8]" />
+        <h3 className={`text-lg ${HEADING}`}>Уведомления и приложение (PWA)</h3>
+      </div>
+      <p className="text-slate-500 text-sm mb-4">
+        Следите за делом как в обычном приложении — прямо с экрана телефона.
+      </p>
+
+      <div className="space-y-3">
+        {/* Push notifications */}
+        {notificationsEnabled ? (
+          <div className={`${EMERALD_PANEL} rounded-xl px-4 py-3 text-sm font-medium flex items-start gap-2`}>
+            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+            <span>Уведомления включены • Продублируем на Email</span>
+          </div>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={handleEnable}
+              disabled={requesting || notificationsBlocked}
+              className={`${PRIMARY_BTN} w-full inline-flex items-center justify-center gap-2`}
+            >
+              {requesting ? (
+                <Loader2 className="w-5 h-5 animate-spin" />
+              ) : (
+                <Bell className="w-5 h-5" />
+              )}
+              Включить Push-уведомления
+            </button>
+            {notificationsBlocked && (
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Уведомления заблокированы в настройках браузера. Разрешите их для
+                Vernicredit — и мы продублируем каждое обновление на Email.
+              </p>
+            )}
+          </>
+        )}
+
+        {/* PWA install */}
+        {canInstallApp ? (
+          <button
+            type="button"
+            onClick={onInstallApp}
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#1D4ED8] text-[#1D4ED8] font-semibold px-6 py-3 hover:bg-blue-50 transition-colors"
+          >
+            <Download className="w-5 h-5" />
+            Установить как приложение
+          </button>
+        ) : (
+          <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-4 py-3">
+            <p className="text-xs text-slate-600 leading-relaxed flex items-start gap-2">
+              <Download className="w-4 h-4 text-[#1D4ED8] shrink-0 mt-0.5" />
+              <span>
+                Нажмите «Поделиться» → «На экран Домой» в Safari/Chrome, чтобы
+                следить за делом как в приложении.
+              </span>
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function ManagerCard() {
   return (
     <div className={`${CARD} p-5 sm:p-6`}>
@@ -1296,12 +1482,32 @@ function ManagerCard() {
         </div>
       </div>
 
-      <h3 className={`text-lg ${HEADING} mb-3`}>Связь с менеджером</h3>
+      <h3 className={`text-lg ${HEADING} mb-1`}>Связь с менеджером</h3>
+      <p className="text-slate-500 text-sm mb-4">
+        Все документы, расчёты и вопросы доступны прямо здесь и дублируются на вашу почту.
+      </p>
+
+      {/* Primary channels: in-cabinet messages and email */}
+      <div className="space-y-2 mb-4">
+        <div className="flex items-center gap-2.5 rounded-xl border border-[#1D4ED8]/25 bg-blue-50/70 px-4 py-3">
+          <MessageSquare className="w-5 h-5 text-[#1D4ED8] shrink-0" />
+          <span className="text-sm font-semibold text-[rgb(6,25,69)]">
+            Переписка в кабинете и по Email
+          </span>
+        </div>
+        <p className="text-xs text-slate-500 leading-relaxed pl-1">
+          Все документы, расчёты и вопросы доступны прямо здесь и дублируются на вашу
+          почту.
+        </p>
+      </div>
+
+      {/* Telegram stays as an optional extra channel */}
+      <p className="text-xs text-slate-500 mb-2">Или написать в Telegram, если удобнее</p>
       <a
         href="https://t.me/vernicredit_support"
         target="_blank"
         rel="noopener noreferrer"
-        className={`${PRIMARY_BTN} w-full inline-flex items-center justify-center gap-2 mb-5`}
+        className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 text-[rgb(6,25,69)] font-semibold px-6 py-3 mb-5 hover:bg-slate-50 transition-colors"
       >
         <Send className="w-4 h-4" />
         Написать менеджеру в Telegram

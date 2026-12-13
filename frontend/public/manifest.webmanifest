@@ -1,0 +1,26 @@
+{
+  "name": "Vernicredit — Возврат страховок и переплат",
+  "short_name": "Vernicredit",
+  "description": "Законный возврат страховок и переплат по кредитам: аудит договора юристом и сопровождение до выплаты.",
+  "lang": "ru",
+  "start_url": "/lk",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F4F7FB",
+  "theme_color": "#1D4ED8",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

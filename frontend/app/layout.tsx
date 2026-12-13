@@ -5,6 +5,10 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Vernicredit — законный возврат страховок и переплат по кредитам",
   description: "Vernicredit — законный возврат страховок и переплат по кредитам",
+  // PWA: link the web app manifest and the brand icon used by browsers and
+  // the iOS "add to home screen" flow.
+  manifest: "/manifest.webmanifest",
+  icons: { icon: "/icon.svg", apple: "/icon.svg" },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

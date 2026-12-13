@@ -29,6 +29,16 @@ class Token(BaseModel):
     token_type: str = "bearer"
 
 
+class UserProfileUpdate(BaseModel):
+    """Payload for PATCH /api/auth/me.
+
+    Both fields are optional: only the provided ones are applied by the router.
+    """
+
+    full_name: str | None = Field(default=None, max_length=255)
+    phone: str | None = Field(default=None, max_length=32)
+
+
 class UserResponse(BaseModel):
     """Public user representation. Never exposes the password hash."""
 

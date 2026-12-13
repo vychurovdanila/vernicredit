@@ -75,3 +75,28 @@ class AdminApplicationUpdate(BaseModel):
     total_returned: Decimal | None = Field(default=None, ge=0)
     total_commission: Decimal | None = Field(default=None, ge=0)
     comment: str | None = Field(default=None, max_length=2000)
+
+
+class MessageCreate(BaseModel):
+    """Payload for POST /api/applications/{application_id}/messages."""
+
+    text: str = Field(min_length=1, max_length=4000)
+
+
+class MessageOut(BaseModel):
+    """Public representation of a single chat message."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    application_id: int
+    sender_id: int | None = None
+    channel: str
+    text: str
+    created_at: datetime
+
+
+class CallbackRequest(BaseModel):
+    """Payload for POST /api/applications/{application_id}/callback."""
+
+    phone: str = Field(min_length=3, max_length=32)

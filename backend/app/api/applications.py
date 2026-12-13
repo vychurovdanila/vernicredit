@@ -16,12 +16,20 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from app.api.deps import get_current_user, get_db
+from app.api.deps import _user_role_codes, get_current_user, get_db
 from app.core.config import settings
 from app.models.application import Application, StatusHistory
+from app.models.communication import Message
 from app.models.document import Document
 from app.models.user import User
-from app.schemas.application import ApplicationOut, DocumentOut, DraftAuditCreate
+from app.schemas.application import (
+    ApplicationOut,
+    CallbackRequest,
+    DocumentOut,
+    DraftAuditCreate,
+    MessageCreate,
+    MessageOut,
+)
 from app.services.telegram_notify import send_admin_notification
 
 router = APIRouter(prefix="/api/applications", tags=["applications"])
@@ -329,3 +337,128 @@ async def submit_application(
     await send_admin_notification(text)
 
     return application
+
+
+def _get_accessible_application(
+    db: Session, application_id: int, current_user: User
+) -> Application:
+    """Return the application if the current user owns it or is staff.
+
+    Access is granted to the owner plus users holding the "admin" or "manager"
+    role. A missing or unauthorized application yields 404 to avoid leaking
+    whether an id exists.
+    """
+    application = db.get(Application, application_id)
+    if application is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Application not found",
+        )
+
+    roles = _user_role_codes(current_user)
+    if application.user_id != current_user.id and not ({"admin", "manager"} & roles):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Application not found",
+        )
+    return application
+
+
+@router.get("/{application_id}/messages", response_model=list[MessageOut])
+def list_application_messages(
+    application_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> list[Message]:
+    """Return the chat history for an application the user may access.
+
+    The list is empty when the application has no messages yet.
+    """
+    _get_accessible_application(db, application_id, current_user)
+
+    return list(
+        db.execute(
+            select(Message)
+            .where(Message.application_id == application_id)
+            .order_by(Message.created_at.asc(), Message.id.asc())
+        )
+        .scalars()
+        .all()
+    )
+
+
+@router.post(
+    "/{application_id}/messages",
+    response_model=MessageOut,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_application_message(
+    application_id: int,
+    payload: MessageCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Message:
+    """Append a client message to the application chat and notify the admin."""
+    application = _get_accessible_application(db, application_id, current_user)
+
+    message = Message(
+        application_id=application.id,
+        sender_id=current_user.id,
+        channel="lk",
+        text=payload.text,
+    )
+    db.add(message)
+    db.commit()
+    db.refresh(message)
+
+    text = (
+        f"💬 Новое сообщение по заявке #{application.id}\n"
+        f"Клиент: {current_user.full_name or '—'} ({current_user.email})\n"
+        f"{payload.text}\n"
+        f"Ссылка: {settings.SITE_URL}/admin"
+    )
+    await send_admin_notification(text)
+
+    return message
+
+
+@router.post(
+    "/{application_id}/callback",
+    response_model=MessageOut,
+    status_code=status.HTTP_201_CREATED,
+)
+async def request_callback(
+    application_id: int,
+    payload: CallbackRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Message:
+    """Save the phone number, log a chat message and notify the admin.
+
+    The phone is persisted on the user profile and a system message describing
+    the callback request is written into the application chat.
+    """
+    application = _get_accessible_application(db, application_id, current_user)
+
+    current_user.phone = payload.phone
+    db.add(current_user)
+
+    message = Message(
+        application_id=application.id,
+        sender_id=current_user.id,
+        channel="lk",
+        text=f"Заказан обратный звонок на номер {payload.phone}",
+    )
+    db.add(message)
+    db.commit()
+    db.refresh(message)
+
+    text = (
+        f"📞 Заказан обратный звонок (Заявка #{application.id})\n"
+        f"Клиент: {current_user.full_name or '—'} ({current_user.email})\n"
+        f"Телефон: {payload.phone}\n"
+        f"Ссылка: {settings.SITE_URL}/admin"
+    )
+    await send_admin_notification(text)
+
+    return message

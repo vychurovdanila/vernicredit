@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user, get_db
 from app.core.security import create_access_token, get_password_hash, verify_password
 from app.models.user import Role, User, UserRole
-from app.schemas.auth import Token, UserCreate, UserLogin, UserResponse
+from app.schemas.auth import Token, UserCreate, UserLogin, UserProfileUpdate, UserResponse
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -110,4 +110,26 @@ def login(payload: UserLogin, db: Session = Depends(get_db)) -> Token:
 @router.get("/me", response_model=UserResponse)
 def read_current_user(current_user: User = Depends(get_current_user)) -> UserResponse:
     """Return the authenticated user's profile with their role codes."""
+    return _build_user_response(current_user)
+
+
+@router.patch("/me", response_model=UserResponse)
+def update_current_user(
+    payload: UserProfileUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> UserResponse:
+    """Update the authenticated user's full_name and/or phone.
+
+    Only explicitly provided fields are applied; a null value is ignored so the
+    endpoint cannot accidentally wipe existing profile data.
+    """
+    if payload.full_name is not None:
+        current_user.full_name = payload.full_name
+    if payload.phone is not None:
+        current_user.phone = payload.phone
+
+    db.add(current_user)
+    db.commit()
+    db.refresh(current_user)
     return _build_user_response(current_user)

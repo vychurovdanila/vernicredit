@@ -30,6 +30,8 @@ import {
   Mic,
   Paperclip,
   Smartphone,
+  Calculator,
+  BadgeCheck,
   X,
   ChevronRight,
 } from "lucide-react";
@@ -643,6 +645,8 @@ type WizardHandoff = {
   creditType: string;
   amount: number;
   bank: string;
+  cardWidth?: number;
+  cardHeight?: number;
 };
 
 const CREDIT_TYPE_TEXT: Record<string, string> = {
@@ -656,12 +660,42 @@ const CREDIT_TYPE_TEXT: Record<string, string> = {
 //  - for the first 500ms it shows Step 2 (data restored from sessionStorage),
 //  - then it morphs to Step 3 with the 3rd indicator bar active.
 function WelcomeOnboarding({ onClose }: { onClose: () => void }) {
-  // Step 3 content rows (four ultra-concise lines keep the card compact).
-  const points: { title: string; desc: string }[] = [
-    { title: "Загрузка договора", desc: "фото или PDF страниц для аудита." },
-    { title: "Расчёт юриста за 15 мин", desc: "точная сумма и план возврата." },
-    { title: "Чат с менеджером", desc: "ответы в кабинете, Telegram или MAX." },
-    { title: "Документы и выплата", desc: "готовые претензии и деньги на карту." },
+  // Step 3 content — vertical feature cards styled like the calculator chips.
+  const points: {
+    title: string;
+    desc: string;
+    icon: typeof Upload;
+    badge: string;
+    panel: string;
+  }[] = [
+    {
+      title: "Загрузка договора",
+      desc: "Прикрепите фото или PDF страниц кредита для точного аудита.",
+      icon: Upload,
+      badge: "bg-blue-100 text-[#1D4ED8]",
+      panel: "bg-slate-50 border border-slate-200/80",
+    },
+    {
+      title: "Расчёт юриста за 15 минут",
+      desc: "Эксперт проверит условия банка и рассчитает точную сумму возврата.",
+      icon: Calculator,
+      badge: "bg-blue-100 text-[#1D4ED8]",
+      panel: "bg-slate-50 border border-slate-200/80",
+    },
+    {
+      title: "Чат с персональным менеджером",
+      desc: "Задавайте вопросы прямо в кабинете, в Telegram или MAX.",
+      icon: MessageCircle,
+      badge: "bg-blue-100 text-[#1D4ED8]",
+      panel: "bg-slate-50 border border-slate-200/80",
+    },
+    {
+      title: "Готовые документы и выплата",
+      desc: "Получите выверенные заявления в банк и зачисление денег на карту.",
+      icon: BadgeCheck,
+      badge: "bg-emerald-100 text-emerald-700",
+      panel: "bg-emerald-50/85 border border-emerald-200",
+    },
   ];
 
   // Handoff snapshot taken from the calculator (falls back to safe defaults).
@@ -691,8 +725,16 @@ function WelcomeOnboarding({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-sm p-3">
-      {/* Fixed dimensions identical to the calculator modal for a seamless morph. */}
-      <div className="relative w-full max-w-[440px] h-[550px] sm:h-[570px] bg-white rounded-3xl p-5 sm:p-6 flex flex-col justify-between overflow-hidden shadow-2xl">
+      {/* Dimensions mirror the natural calculator card captured in the handoff. */}
+      <div
+        style={{
+          width: "100%",
+          maxWidth: `${handoff?.cardWidth || 440}px`,
+          minHeight: `${Math.min(handoff?.cardHeight || 640, 680)}px`,
+          maxHeight: "90dvh",
+        }}
+        className="relative bg-white rounded-3xl p-5 sm:p-7 flex flex-col justify-between overflow-hidden shadow-2xl"
+      >
         {wizardPhase === 2 ? (
           /* ---- Phase 2: replay the Step 2 result card ---- */
           <div className="flex-1 flex flex-col animate-content-fade">
@@ -773,13 +815,16 @@ function WelcomeOnboarding({ onClose }: { onClose: () => void }) {
               </p>
             </div>
 
-            <ul className="space-y-2 mb-5">
-              {points.map(({ title, desc }) => (
-                <li
-                  key={title}
-                  className="text-xs sm:text-[13px] py-2 px-3 rounded-xl bg-slate-50 leading-snug text-slate-700"
-                >
-                  <span className="font-semibold text-[rgb(6,25,69)]">{title}</span> — {desc}
+            <ul className="space-y-3 my-auto">
+              {points.map(({ title, desc, icon: Icon, badge, panel }) => (
+                <li key={title} className={`flex items-start gap-3 rounded-2xl px-3.5 py-3 ${panel}`}>
+                  <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${badge}`}>
+                    <Icon className="w-5 h-5" />
+                  </span>
+                  <div>
+                    <p className="text-sm font-bold text-[rgb(6,25,69)]">{title}</p>
+                    <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">{desc}</p>
+                  </div>
                 </li>
               ))}
             </ul>

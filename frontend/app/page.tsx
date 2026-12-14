@@ -467,7 +467,7 @@ export default function HomePage() {
 
           <div className="lg:col-span-5 mt-8 lg:mt-0">
             {/* Mobile-only subheading introducing the four cards on small screens. */}
-            <p className="block lg:hidden text-lg font-extrabold text-[rgb(6,25,69)] mb-4">
+            <p className="block lg:hidden text-2xl sm:text-3xl font-extrabold text-[rgb(6,25,69)] leading-tight mb-5">
               Как мы доводим дело до выплаты
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -479,8 +479,10 @@ export default function HomePage() {
               ].map(({ icon: Icon, title, text }, idx) => (
                 <div
                   key={idx}
-                  className={`rounded-2xl border border-white p-5 shadow-[0_4px_20px_rgba(15,23,42,0.03)] flex flex-col justify-start ${
-                    idx === 3 ? "bg-emerald-50/85 border-emerald-200" : "bg-white/85"
+                  className={`rounded-2xl border p-5 flex flex-col justify-start ${
+                    idx === 3
+                      ? "bg-emerald-50/90 border border-emerald-300 shadow-xs"
+                      : "border-white bg-white/85 shadow-[0_4px_20px_rgba(15,23,42,0.03)]"
                   }`}
                 >
                   {/* First card uses a rose document icon, the emerald card uses emerald, the rest the blue primary accent */}

@@ -907,7 +907,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
             </div>
             {authTab === "register" ? (
               <>
-                <p className="text-sm text-slate-600 mb-3">
+                <p className="text-sm sm:text-[15px] font-semibold text-[rgb(6,25,69)] leading-snug mb-3">
                   Создайте личный кабинет в 1 клик, чтобы получить бесплатную консультацию и подробный аудит:
                 </p>
 

@@ -377,6 +377,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
 
 
   return (
+    <>
     <div
       id="audit-widget"
       ref={rootRef}
@@ -806,6 +807,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
           </div>
         </>
       )}
+    </div>
 
       {/* Compact combined modal: result + auth tabs. Opens as a centered pop-up
           over a dimmed, blurred backdrop. The card keeps the exact same fixed
@@ -1145,7 +1147,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
 

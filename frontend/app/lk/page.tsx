@@ -229,9 +229,19 @@ export default function PersonalCabinetPage() {
       <CabinetHeader authenticated={authed} />
       <Suspense
         fallback={
-          <div className="flex-1 flex items-center justify-center py-24">
-            <Loader2 className="w-8 h-8 animate-spin text-[#1D4ED8]" />
-          </div>
+          // While useSearchParams() is dehydrating, keep the welcome overlay
+          // visible on the very first frame if the URL carries ?welcome=1 so
+          // the modal never disappears for a single frame during hydration.
+          typeof window !== "undefined" &&
+          window.location.search.includes("welcome=1") ? (
+            <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
+              <WelcomeOnboarding onClose={() => {}} />
+            </main>
+          ) : (
+            <div className="flex-1 flex items-center justify-center py-24">
+              <Loader2 className="w-8 h-8 animate-spin text-[#1D4ED8]" />
+            </div>
+          )
         }
       >
         <CabinetContent onAuthChange={setAuthed} />
@@ -714,21 +724,22 @@ function WelcomeOnboarding({ onClose }: { onClose: () => void }) {
     },
   ];
 
-  // Handoff snapshot taken from the calculator (falls back to safe defaults).
-  const [handoff, setHandoff] = useState<WizardHandoff | null>(null);
-  // 2 = showing Step 2 for 500ms, 3 = final welcome Step 3.
-  const [wizardPhase, setWizardPhase] = useState<2 | 3>(2);
-
-  // Read the handoff snapshot once on mount.
-  useEffect(() => {
-    if (typeof window === "undefined") return;
+  // Handoff snapshot taken from the calculator. It is read synchronously in a
+  // lazy initializer so the very first painted frame already has the exact
+  // cardWidth/cardHeight and amounts (no 0 -> amount jump and no flicker).
+  // Returns null during SSR and falls back to safe defaults when absent.
+  const [handoff] = useState<WizardHandoff | null>(() => {
+    if (typeof window === "undefined") return null;
     try {
       const raw = window.sessionStorage.getItem("vernicredit_wizard_handoff");
-      if (raw) setHandoff(JSON.parse(raw) as WizardHandoff);
+      return raw ? (JSON.parse(raw) as WizardHandoff) : null;
     } catch {
       // A malformed snapshot must never break the overlay.
+      return null;
     }
-  }, []);
+  });
+  // 2 = showing Step 2 for 500ms, 3 = final welcome Step 3.
+  const [wizardPhase, setWizardPhase] = useState<2 | 3>(2);
 
   // After 500ms morph Step 2 -> Step 3 (the indicator bar moves to slot 3).
   useEffect(() => {

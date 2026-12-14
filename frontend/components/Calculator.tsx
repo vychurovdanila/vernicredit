@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import {
   createApplication,
@@ -93,6 +94,9 @@ type CalculatorProps = {
 };
 
 export default function Calculator({ initialMode = "params", photoSignal = 0 }: CalculatorProps) {
+  // Client-side navigation so the Step 2 -> Step 3 handoff happens instantly
+  // without a full page reload.
+  const router = useRouter();
   // Step state for the 3-step express audit widget.
   const [step, setStep] = useState<Step>(1);
   const [mode, setMode] = useState<InputMode>(initialMode);
@@ -351,7 +355,8 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
             cardHeight: flip.height,
           }),
         );
-        window.location.assign(`/lk?welcome=1&channel=${selected}`);
+        // Instant client-side navigation keeps the transition flicker-free.
+        router.push(`/lk?welcome=1&channel=${selected}`);
       }
     } catch (err: unknown) {
       const message = resolveAuthError(err);
@@ -377,9 +382,8 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
     try {
       await loginUser({ email: email.trim(), password });
       await persistApplicationAndFiles();
-      if (typeof window !== "undefined") {
-        window.location.assign("/lk");
-      }
+      // Instant client-side navigation keeps the transition flicker-free.
+      router.push("/lk");
     } catch (err: unknown) {
       setAuthError(resolveAuthError(err));
     } finally {

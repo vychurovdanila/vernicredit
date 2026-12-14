@@ -130,11 +130,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
   // first, apply that offset as a transform, then release it on the next frame.
   const cardRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
-  const [flip, setFlip] = useState<{ dx: number; dy: number; active: boolean }>({
-    dx: 0,
-    dy: 0,
-    active: false,
-  });
+  const [flip, setFlip] = useState<{ dx: number; dy: number; width: number; height: number; active: boolean }>({ dx: 0, dy: 0, width: 440, height: 640, active: false });
 
   // React to the external "open the photo tab" signal coming from the banner.
   useEffect(() => {
@@ -196,6 +192,9 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
 
     // Measure the card's current on-page position (FLIP "First" + "Last").
     const source = rootRef.current?.getBoundingClientRect();
+    // Capture the calculator's natural dimensions so Step 2 can match them.
+    const width = Math.round(source?.width || 440);
+    const height = Math.round(source?.height || 640);
     let dx = 0;
     let dy = 0;
     if (source && typeof window !== "undefined") {
@@ -211,12 +210,12 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
     // Open the modal immediately so the card is visible while it flies into
     // center and shows the thinking state.
     setStep(2);
-    setFlip({ dx, dy, active: true });
+    setFlip({ dx, dy, width, height, active: true });
 
     // On the next frame drop the offset so the transform animates to (0,0).
     window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
-        setFlip({ dx: 0, dy: 0, active: true });
+        setFlip({ dx: 0, dy: 0, width, height, active: true });
       });
     });
 
@@ -225,7 +224,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
     window.setTimeout(() => {
       setIsCalculating(false);
       // Allow the FLIP transform to settle back to a clean state.
-      window.setTimeout(() => setFlip({ dx: 0, dy: 0, active: false }), 320);
+      window.setTimeout(() => setFlip({ dx: 0, dy: 0, width, height, active: false }), 320);
     }, 450);
   };
 
@@ -336,6 +335,8 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
             creditType,
             amount,
             bank,
+            cardWidth: flip.width,
+            cardHeight: flip.height,
           }),
         );
         window.location.assign(`/lk?welcome=1&channel=${selected}`);
@@ -379,10 +380,8 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
     <div
       id="audit-widget"
       ref={rootRef}
-      className={`flex flex-col bg-white border border-slate-200/80 shadow-[0_20px_50px_rgba(15,23,42,0.08)] p-5 sm:p-7 ${
-        step === 1
-          ? "w-full max-w-[440px] h-[550px] sm:h-[570px] rounded-3xl overflow-hidden"
-          : "h-full rounded-2xl sm:rounded-3xl"
+      className={`h-full flex flex-col bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-[0_20px_50px_rgba(15,23,42,0.08)] p-5 sm:p-7 transition-opacity duration-200 ${
+        step === 2 ? "opacity-0 pointer-events-none" : "opacity-100"
       }`}>
       {/* Progress header */}
       <div className="flex items-center justify-between mb-3 sm:mb-4">
@@ -462,7 +461,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
             </button>
           </div>
 
-          <div className="flex-1 flex flex-col justify-between gap-3.5 overflow-y-auto">
+          <div className="flex-1 flex flex-col justify-between gap-3.5">
 
           {mode === "params" ? (
             <>
@@ -819,10 +818,14 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
           <div
             ref={cardRef}
             style={{
+              width: "100%",
+              maxWidth: `${flip.width}px`,
+              minHeight: `${Math.min(flip.height, 680)}px`,
+              maxHeight: "90dvh",
               transform: `translate(${flip.dx}px, ${flip.dy}px)`,
               transition: "transform 320ms cubic-bezier(0.22, 1, 0.36, 1)",
             }}
-            className="relative w-full max-w-[440px] h-[550px] sm:h-[570px] bg-white rounded-3xl p-5 sm:p-6 flex flex-col justify-between overflow-hidden shadow-2xl"
+            className="relative bg-white rounded-3xl p-5 sm:p-7 flex flex-col justify-between overflow-hidden shadow-2xl"
           >
             {isCalculating ? (
               /* Thinking state shown while the card flies into center. */
@@ -858,7 +861,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                   type="button"
                   onClick={() => {
                     setIsCalculating(false);
-                    setFlip({ dx: 0, dy: 0, active: false });
+                    setFlip({ dx: 0, dy: 0, width: flip.width, height: flip.height, active: false });
                     setStep(1);
                   }}
                   aria-label="Закрыть"

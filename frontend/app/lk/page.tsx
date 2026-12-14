@@ -306,6 +306,10 @@ function CabinetContent({
   const [mounted, setMounted] = useState<boolean>(false);
   // Step 3 onboarding overlay: shown once for a freshly registered user.
   const [showWelcome, setShowWelcome] = useState<boolean>(false);
+  // Tracks whether the user has closed the welcome overlay. Kept separate from
+  // showWelcome so the overlay can also be dismissed while the cabinet is still
+  // booting (before the profile / applications have loaded).
+  const [welcomeDismissed, setWelcomeDismissed] = useState<boolean>(false);
   // Optional late name entry stored locally until the profile API supports it.
   const [savedName, setSavedName] = useState<string>("");
 
@@ -454,6 +458,7 @@ function CabinetContent({
   // Close the onboarding overlay and strip ?welcome from the URL.
   const closeWelcome = () => {
     setShowWelcome(false);
+    setWelcomeDismissed(true);
     if (typeof window !== "undefined") {
       window.history.replaceState({}, "", "/lk");
     }
@@ -549,6 +554,17 @@ function CabinetContent({
   }, []);
 
   if (booting) {
+    // When the user arrives from the calculator with ?welcome=1, render the
+    // welcome overlay on the very first frame (even while the profile and
+    // applications are still loading in the background) so the master card never
+    // flickers or disappears during the handoff from the calculator page.
+    if (queryWelcome && !welcomeDismissed) {
+      return (
+        <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
+          <WelcomeOnboarding onClose={closeWelcome} />
+        </main>
+      );
+    }
     return (
       <div className="flex-1 flex items-center justify-center py-24">
         <Loader2 className="w-8 h-8 animate-spin text-[#1D4ED8]" />
@@ -730,8 +746,8 @@ function WelcomeOnboarding({ onClose }: { onClose: () => void }) {
         style={{
           width: "100%",
           maxWidth: `${handoff?.cardWidth || 440}px`,
-          minHeight: `${Math.min(handoff?.cardHeight || 640, 680)}px`,
-          maxHeight: "90dvh",
+          height: `${handoff?.cardHeight || 640}px`,
+          maxHeight: "92dvh",
         }}
         className="relative bg-white rounded-3xl p-5 sm:p-7 flex flex-col justify-between overflow-hidden shadow-2xl"
       >

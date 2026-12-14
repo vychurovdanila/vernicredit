@@ -99,6 +99,9 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
   const [analyzing, setAnalyzing] = useState(false);
   // Short-lived spinner state shown on the primary button before Step 2 opens.
   const [isCalculating, setIsCalculating] = useState<boolean>(false);
+  // Phase of the Step 2 modal: "flying" = card flies in keeping Step 1 look,
+  // "spinning" = 0.7s spinner sits on the primary button, "step2" = Step 2 content.
+  const [modalPhase, setModalPhase] = useState<"flying" | "spinning" | "step2">("step2");
   const [photoError, setPhotoError] = useState<boolean>(false);
   const [showQr, setShowQr] = useState<boolean>(false);
   // Step 1 - parameters mode inputs.
@@ -177,15 +180,18 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
         setPhotoError(true);
         return;
       }
+      setModalPhase("step2");
       setStep(2);
     }, 1500);
   };
 
   // FLIP transition for the parameters tab.
-  // 1. Capture the on-page position of the current calculator card.
-  // 2. Open the Step 2 modal with the card pre-offset to its old location.
-  // 3. Release the offset on the next frame so it smoothly flies into center.
-  // 4. Show an honest "thinking" state for 450ms, then reveal Step 2 content.
+  // 1. Capture the on-page position and size of the current calculator card.
+  // 2. Open the Step 2 modal with the card pre-offset to its old location and
+  //    keep the Step 1 look ("flying") so it flies into center unchanged.
+  // 3. Once it has arrived (320ms), spin a small spinner on the primary button
+  //    for 700ms ("spinning") while the card still shows Step 1.
+  // 4. Finally reveal the Step 2 content and animate the indicator to slot 2.
   const runParamsAudit = () => {
     if (isCalculating) return;
     setIsCalculating(true);
@@ -207,8 +213,9 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
       dy = sourceCenterY - targetCenterY;
     }
 
-    // Open the modal immediately so the card is visible while it flies into
-    // center and shows the thinking state.
+    // Open the modal immediately in the "flying" phase so the card keeps the
+    // Step 1 look while it flies into center (no separate thinking screen).
+    setModalPhase("flying");
     setStep(2);
     setFlip({ dx, dy, width, height, active: true });
 
@@ -219,13 +226,18 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
       });
     });
 
-    // Keep the thinking indicator on screen while the card flies, then reveal
-    // the Step 2 content with the indicator bar moving to the 2nd slot.
+    // After the card has flown into center (320ms) show the button spinner for
+    // 700ms while the card still renders the Step 1 view.
     window.setTimeout(() => {
-      setIsCalculating(false);
-      // Allow the FLIP transform to settle back to a clean state.
-      window.setTimeout(() => setFlip({ dx: 0, dy: 0, width, height, active: false }), 320);
-    }, 450);
+      setModalPhase("spinning");
+      // After the spinner, reveal the Step 2 content (1020ms from the click).
+      window.setTimeout(() => {
+        setIsCalculating(false);
+        setModalPhase("step2");
+        // Allow the FLIP transform to settle back to a clean state.
+        window.setTimeout(() => setFlip({ dx: 0, dy: 0, width, height, active: false }), 320);
+      }, 700);
+    }, 320);
   };
 
   const addFiles = (incoming: FileList | null) => {
@@ -771,11 +783,10 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                 disabled={isCalculating}
                 className="mt-5 mb-2 w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark disabled:opacity-70 disabled:cursor-not-allowed text-white font-semibold rounded-xl py-3.5 px-6 shadow-lg shadow-blue-600/20 transition-all duration-200"
               >
-                {isCalculating ? (
-                  <>
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    Рассчитываем возврат...
-                  </>
+                {modalPhase === "spinning" ? (
+                  /* Compact spinner shown right in the center of the primary
+                     button for 0.7s while the card keeps the Step 1 look. */
+                  <Loader2 className="w-5 h-5 animate-spin" />
                 ) : (
                   <>
                     <span className="sm:hidden">Рассчитать возврат</span>
@@ -822,27 +833,28 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
             style={{
               width: "100%",
               maxWidth: `${flip.width}px`,
-              minHeight: `${Math.min(flip.height, 680)}px`,
-              maxHeight: "90dvh",
+              height: `${flip.height}px`,
+              maxHeight: "92dvh",
               transform: `translate(${flip.dx}px, ${flip.dy}px)`,
               transition: "transform 320ms cubic-bezier(0.22, 1, 0.36, 1)",
             }}
             className="relative bg-white rounded-3xl p-5 sm:p-7 flex flex-col justify-between overflow-hidden shadow-2xl"
           >
-            {isCalculating ? (
-              /* Thinking state shown while the card flies into center. */
-              <div className="flex-1 flex flex-col items-center justify-center gap-4 text-center animate-content-fade">
-                <span className="relative flex items-center justify-center">
-                  <span className="absolute w-16 h-16 rounded-full bg-primary/10 animate-ping" />
-                  <Loader2 className="w-9 h-9 text-primary animate-spin" />
-                </span>
-                <p className="text-sm sm:text-[15px] font-semibold text-[rgb(6,25,69)]">
-                  Анализируем условия кредита...
-                </p>
-                <p className="text-xs text-slate-500 max-w-[260px] leading-relaxed">
-                  Подбираем основания для возврата по 353-ФЗ и считаем вилку выплаты.
-                </p>
-              </div>
+            {modalPhase !== "step2" ? (
+              /* While flying / spinning the card keeps the exact Step 1 look so
+                 the transition is seamless; the spinner sits on the primary
+                 button (see the button block below). */
+              <Step1Preview
+                mode={mode}
+                creditType={creditType}
+                amount={amount}
+                bank={bank}
+                issueDate={issueDate}
+                services={services}
+                closed={closed}
+                formatPlain={formatPlain}
+                spinning={modalPhase === "spinning"}
+              />
             ) : (
             <>
             {/* Header: "Шаг 2 из 3" label + step indicator bars on the right. */}
@@ -863,6 +875,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                   type="button"
                   onClick={() => {
                     setIsCalculating(false);
+                    setModalPhase("step2");
                     setFlip({ dx: 0, dy: 0, width: flip.width, height: flip.height, active: false });
                     setStep(1);
                   }}
@@ -1151,3 +1164,238 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
   );
 }
 
+type Step1PreviewProps = {
+  mode: InputMode;
+  creditType: CreditType;
+  amount: number;
+  bank: string;
+  issueDate: string;
+  services: string[];
+  closed: boolean;
+  formatPlain: (value: number) => string;
+  // When true, the primary button shows the compact loading spinner instead of
+  // its label (used during the 0.7s "spinning" phase of the flight transition).
+  spinning: boolean;
+};
+
+// Static visual replica of the Step 1 calculator view. It is rendered inside the
+// Step 2 modal while the card is flying in / spinning so the transition keeps
+// the exact Step 1 look and the layout never jumps.
+function Step1Preview({
+  mode,
+  creditType,
+  amount,
+  bank,
+  issueDate,
+  services,
+  closed,
+  formatPlain,
+  spinning,
+}: Step1PreviewProps) {
+  return (
+    <>
+      {/* Progress header: badge on the left, step indicator on the right. */}
+      <div className="flex items-center justify-between mb-3 sm:mb-4">
+        <span className="bg-blue-50 text-primary text-xs font-semibold px-3 py-1 rounded-full">
+          Экспресс-аудит за 30 секунд
+        </span>
+        <div className="flex items-center gap-1.5">
+          <span className="h-1.5 rounded-full transition-all duration-300 w-6 bg-primary" />
+          <span className="h-1.5 rounded-full transition-all duration-300 w-4 bg-slate-200" />
+          <span className="h-1.5 rounded-full transition-all duration-300 w-4 bg-slate-200" />
+        </div>
+      </div>
+
+      {/* Card header: title on the left, credit/type badge on the right. */}
+      <div className="flex items-center justify-between gap-3 mb-4">
+        <h2 className="text-sm sm:text-base font-bold text-[rgb(6,25,69)]">
+          Экспресс-аудит переплат
+        </h2>
+        <div className="overflow-hidden rounded-xl bg-blue-50/90 border border-blue-100 px-3 py-1.5 flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-primary shrink-0">
+          {mode === "photo" ? (
+            <>
+              <FileCheck2 className="w-3.5 h-3.5 shrink-0" />
+              <span className="whitespace-nowrap">Проверка по 353-ФЗ</span>
+            </>
+          ) : creditType === "auto" ? (
+            <>
+              <Car className="w-3.5 h-3.5 shrink-0" />
+              <span className="whitespace-nowrap">Автокредит • 8–18%</span>
+            </>
+          ) : creditType === "consumer" ? (
+            <>
+              <Wallet className="w-3.5 h-3.5 shrink-0" />
+              <span className="whitespace-nowrap">Потребкредит • 6–16%</span>
+            </>
+          ) : (
+            <>
+              <CreditCard className="w-3.5 h-3.5 shrink-0" />
+              <span className="whitespace-nowrap">Карта • 6–16%</span>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Mode switch: parameters vs contract photo (static, non-interactive). */}
+      <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl mb-4">
+        <div
+          className={`flex items-center justify-center gap-2 px-2.5 sm:px-3.5 py-2 text-xs sm:text-[13px] font-semibold leading-tight text-center rounded-lg transition-all ${
+            mode === "params" ? "bg-white text-primary shadow-sm" : "text-slate-600"
+          }`}
+        >
+          <Wallet className="w-4 h-4 shrink-0" />
+          По параметрам
+        </div>
+        <div
+          className={`flex items-center justify-center gap-2 px-2.5 sm:px-3.5 py-2 text-xs sm:text-[13px] font-semibold leading-tight text-center rounded-lg transition-all ${
+            mode === "photo" ? "bg-white text-primary shadow-sm" : "text-slate-600"
+          }`}
+        >
+          <FileText className="w-4 h-4 shrink-0" />
+          По фото договора
+        </div>
+      </div>
+
+      <div className="flex-1 flex flex-col justify-between gap-3.5">
+        {/* Credit type selector (static). */}
+        <div className="grid grid-cols-3 gap-2">
+          <div
+            className={`flex flex-col items-center gap-1 py-2 px-2 text-xs font-semibold transition-all ${
+              creditType === "auto" ? "bg-primary text-white rounded-xl shadow-md shadow-blue-600/10" : "bg-slate-50 text-slate-600 rounded-xl"
+            }`}
+          >
+            <Car className="w-5 h-5" />
+            <span>Автокредит</span>
+          </div>
+          <div
+            className={`flex flex-col items-center gap-1 py-2 px-2 text-xs font-semibold transition-all ${
+              creditType === "consumer" ? "bg-primary text-white rounded-xl shadow-md shadow-blue-600/10" : "bg-slate-50 text-slate-600 rounded-xl"
+            }`}
+          >
+            <Wallet className="w-5 h-5" />
+            <span>Потреб.</span>
+          </div>
+          <div
+            className={`flex flex-col items-center gap-1 py-2 px-2 text-xs font-semibold transition-all ${
+              creditType === "card" ? "bg-primary text-white rounded-xl shadow-md shadow-blue-600/10" : "bg-slate-50 text-slate-600 rounded-xl"
+            }`}
+          >
+            <CreditCard className="w-5 h-5" />
+            <span>Карта</span>
+          </div>
+        </div>
+
+        {/* Amount block (static). */}
+        <div>
+          <div className="flex items-baseline justify-between gap-2 mb-2">
+            <span className="text-sm font-medium text-slate-600">Сумма кредита</span>
+            <span className="text-xl sm:text-2xl font-bold text-slate-900">{formatPlain(amount)}</span>
+          </div>
+          <div className="py-2.5 block w-full">
+            <div className="relative w-full h-2 bg-blue-100 rounded-lg">
+              <div
+                className="absolute inset-y-0 left-0 bg-primary rounded-lg"
+                style={{
+                  width: `${Math.min(100, Math.max(0, ((amount - 50000) / (5000000 - 50000)) * 100))}%`,
+                }}
+              />
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2 mt-1.5">
+            {CHIPS.map((val) => (
+              <span
+                key={val}
+                className={`px-3 py-1.5 rounded-xl text-xs leading-snug border transition-all ${
+                  amount === val
+                    ? "bg-blue-50 text-primary border-primary/30 font-medium"
+                    : "bg-white text-slate-600 border-slate-200"
+                }`}
+              >
+                {formatPlain(val)}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* Bank block (static). */}
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 mb-2">Банк</label>
+          <div className="relative">
+            <div className="w-full h-11 bg-slate-50 border border-slate-200 rounded-xl pl-3.5 pr-11 flex items-center text-slate-900 text-sm truncate">
+              {bank}
+            </div>
+            <ChevronDown className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+          </div>
+        </div>
+
+        {/* Issue date block (static). */}
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 mb-2">
+            Когда оформлен кредит?
+          </label>
+          <div className="relative">
+            <div className="w-full h-11 bg-slate-50 border border-slate-200 rounded-xl pl-3.5 pr-11 flex items-center text-slate-900 text-sm truncate">
+              {ISSUE_DATE_OPTIONS.find((o) => o.value === issueDate)?.label ?? ""}
+            </div>
+            <ChevronDown className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+          </div>
+        </div>
+
+        {/* Services block (static). */}
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 mb-2">
+            Что было оформлено?
+          </label>
+          <div className="flex flex-wrap gap-2">
+            {SERVICE_OPTIONS_BY_TYPE[creditType].map((opt) => {
+              const active = services.includes(opt);
+              return (
+                <span
+                  key={opt}
+                  className={`px-3 py-1.5 rounded-xl text-xs leading-snug border transition-all ${
+                    active
+                      ? "bg-blue-50 text-primary border-primary/30 font-medium"
+                      : "bg-white text-slate-600 border-slate-200"
+                  }`}
+                >
+                  {active && <Check className="w-3 h-3 inline mr-1" />}
+                  {opt}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Closed credit toggle (static). */}
+        <div className="flex items-center gap-3 pt-1 select-none">
+          <span
+            className={`shrink-0 w-5 h-5 rounded-md border flex items-center justify-center transition-all ${
+              closed ? "bg-primary border-primary text-white" : "bg-white border-slate-300"
+            }`}
+          >
+            {closed && <Check className="w-3.5 h-3.5" />}
+          </span>
+          <span className="text-xs sm:text-[13.5px] font-medium text-slate-700 leading-snug">
+            Кредит закрыт (не более 3 лет после закрытия)
+          </span>
+        </div>
+
+        {/* Primary button: shows the compact spinner during the "spinning" phase. */}
+        <button
+          type="button"
+          disabled={spinning}
+          className="w-full flex items-center justify-center gap-2 bg-primary text-white font-semibold rounded-xl py-3.5 px-5 text-sm sm:text-[15px] shadow-md shadow-blue-600/20 transition-all"
+        >
+          {spinning ? (
+            <Loader2 className="w-5 h-5 animate-spin" />
+          ) : (
+            <>
+              <span className="sm:hidden">Рассчитать возврат</span>
+              <span className="hidden sm:inline">Рассчитать предварительный возврат</span>
+            </>
+          )}
+        </button>
+      </div>
+    </>
+  );
+}

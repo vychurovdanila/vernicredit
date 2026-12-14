@@ -3,6 +3,17 @@
 @tailwind utilities;
 
 @layer base {
+  /* Paint the whole page in the brand surface color on both html and body and
+     keep the document itself scrollable to the full dynamic viewport height.
+     This prevents the browser from ever showing a white system strip at the
+     bottom edge while rubber-band scrolling on iOS/Android. */
+  html,
+  body {
+    background-color: #F4F7FB;
+    min-height: 100dvh;
+    overscroll-behavior-y: none;
+  }
+
   body {
     font-family: var(--font-manrope), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   }
@@ -38,5 +49,37 @@
 
 .animate-modal-pop {
   animation: modalPop 0.28s ease-out;
+}
+
+/* Smooth content cross-fade used when the wizard swaps Step 2 -> Step 3 inside
+   the fixed-size modal card. */
+@keyframes contentFade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-content-fade {
+  animation: contentFade 0.34s ease-out;
+}
+
+/* Soft pulse used to highlight the currently active case stage label. */
+@keyframes softPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.animate-soft-pulse {
+  animation: softPulse 1.6s ease-in-out infinite;
 }
 

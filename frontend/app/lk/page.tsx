@@ -19,7 +19,9 @@ import {
   Plus,
   Bell,
   Download,
-  MessageSquare,
+  MessageCircle,
+  Briefcase,
+  User as UserIcon,
   Lock,
   Copy,
   Video,
@@ -30,8 +32,6 @@ import {
   Smartphone,
   X,
   ChevronRight,
-  UserCog,
-  FolderOpen,
 } from "lucide-react";
 import {
   registerUser,
@@ -140,6 +140,33 @@ function asErrorMessage(value: unknown): string {
   return String(value);
 }
 
+// Formats a Russian phone number into "+7 (900) 626-22-33" as the user types.
+// Strips everything but digits, normalizes the leading 8/7 country code, and
+// progressively inserts the standard grouping so the field always stays tidy.
+function formatRuPhone(value: string): string {
+  const digits = value.replace(/\D/g, "");
+  // Normalize a leading 7/8 country code to a single leading 7.
+  let normalized = digits;
+  if (normalized.startsWith("8")) {
+    normalized = "7" + normalized.slice(1);
+  } else if (!normalized.startsWith("7")) {
+    normalized = "7" + normalized;
+  }
+  const rest = normalized.slice(1, 11);
+  if (rest.length === 0) return "+7 ";
+  const area = rest.slice(0, 3);
+  const mid = rest.slice(3, 6);
+  const tail = rest.slice(6, 8);
+  const last = rest.slice(8, 10);
+  let out = "+7";
+  if (area) out += ` (${area}`;
+  if (area.length === 3) out += ")";
+  if (mid) out += ` ${mid}`;
+  if (tail) out += `-${tail}`;
+  if (last) out += `-${last}`;
+  return out;
+}
+
 function docTypeLabel(value: string): string {
   const map: Record<string, string> = {
     contract: "Договор",
@@ -207,7 +234,6 @@ export default function PersonalCabinetPage() {
       >
         <CabinetContent onAuthChange={setAuthed} />
       </Suspense>
-      <CabinetFooter />
     </div>
   );
 }
@@ -239,22 +265,6 @@ function CabinetHeader({ authenticated }: { authenticated: boolean }) {
         </div>
       </div>
     </header>
-  );
-}
-
-function CabinetFooter() {
-  return (
-    <footer className="bg-[rgb(5,20,55)] text-slate-300 mt-auto">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 text-center text-sm">
-        <p className="flex items-center justify-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-emerald-400" />
-          Данные защищены по 152-ФЗ
-        </p>
-        <p className="mt-2 text-slate-400 text-xs">
-          © {new Date().getFullYear()} Vernicredit. 0 ₽ предоплаты — комиссия только после зачисления средств банком.
-        </p>
-      </div>
-    </footer>
   );
 }
 
@@ -295,7 +305,6 @@ function CabinetContent({
   // Step 3 onboarding overlay: shown once for a freshly registered user.
   const [showWelcome, setShowWelcome] = useState<boolean>(false);
   // Optional late name entry stored locally until the profile API supports it.
-  const [nameDraft, setNameDraft] = useState<string>("");
   const [savedName, setSavedName] = useState<string>("");
 
   // ---- PWA state ----
@@ -431,25 +440,14 @@ function CabinetContent({
     }
   }, [mounted, queryWelcome, user]);
 
-  // Restore a locally saved name so the inline field is pre-filled.
+  // Restore a locally saved name so the greeting title stays in sync.
   useEffect(() => {
     if (typeof window === "undefined") return;
     const stored = window.localStorage.getItem("vernicredit_full_name");
     if (stored) {
       setSavedName(stored);
-      setNameDraft(stored);
     }
   }, []);
-
-  // Persist the late-entered name locally (the profile API has no name update).
-  const saveName = () => {
-    const value = nameDraft.trim();
-    if (!value || typeof window === "undefined") return;
-    window.localStorage.setItem("vernicredit_full_name", value);
-    setSavedName(value);
-    // Saving the name is a target action -> enable the deferred PWA prompt.
-    setHasCompletedAction(true);
-  };
 
   // Close the onboarding overlay and strip ?welcome from the URL.
   const closeWelcome = () => {
@@ -571,54 +569,16 @@ function CabinetContent({
 
   return (
     <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className={`text-2xl sm:text-3xl ${HEADING}`}>
-            Личный кабинет
-            {typeof user.full_name === "string" && user.full_name
-              ? `, ${user.full_name}`
-              : savedName
-                ? `, ${savedName}`
-                : ""}
-          </h1>
-          <p className="text-slate-500 mt-1 text-sm">{typeof user.email === "string" ? user.email : ""}</p>
-
-          {/* Inline late name entry: only while the profile has no full name. */}
-          {!(typeof user.full_name === "string" && user.full_name) && !savedName && (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="text-sm text-slate-500">Как к вам обращаться?</span>
-              <input
-                type="text"
-                value={nameDraft}
-                onChange={(e) => setNameDraft(e.target.value)}
-                placeholder="Ваше имя"
-                className="bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20"
-              />
-              <button
-                type="button"
-                onClick={saveName}
-                disabled={!nameDraft.trim()}
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1D4ED8] border border-slate-200 rounded-xl px-3 py-1.5 hover:bg-blue-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              >
-                <Check className="w-4 h-4" />
-                Сохранить
-              </button>
-            </div>
-          )}
-        </div>
-        {applications.length > 0 && (
-          <button
-            type="button"
-            onClick={() => {
-              setError("");
-              setMode("create");
-            }}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1D4ED8] border border-slate-200 rounded-xl px-4 py-2 hover:bg-blue-50 transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            Новая заявка
-          </button>
-        )}
+      <div className="mb-6">
+        <h1 className={`text-2xl sm:text-3xl ${HEADING}`}>
+          Личный кабинет
+          {typeof user.full_name === "string" && user.full_name
+            ? `, ${user.full_name}`
+            : savedName
+              ? `, ${savedName}`
+              : ""}
+        </h1>
+        <p className="text-slate-500 mt-1 text-sm">{typeof user.email === "string" ? user.email : ""}</p>
       </div>
 
       {typeof error === "string" && error && (
@@ -645,6 +605,10 @@ function CabinetContent({
           canInstallApp={canInstallApp}
           pushPermission={pushPermission}
           onActionComplete={markActionComplete}
+          onNewApplication={() => {
+            setError("");
+            setMode("create");
+          }}
         />
       )}
 
@@ -670,13 +634,29 @@ function CabinetContent({
 
 
 
-// ---- Step 3: welcome onboarding overlay ----
+// ---- Step 2 -> Step 3: seamless welcome handoff overlay ----
 
-// Compact onboarding shown once to a freshly registered user. Mirrors the
-// calculator modal styling (same size, 3rd step indicator bar active).
+// Shape of the snapshot saved by the calculator right before the redirect.
+type WizardHandoff = {
+  preReturnMin: number;
+  preReturnMax: number;
+  creditType: string;
+  amount: number;
+  bank: string;
+};
+
+const CREDIT_TYPE_TEXT: Record<string, string> = {
+  auto: "Автокредит",
+  consumer: "Потребкредит",
+  card: "Кредитная карта",
+};
+
+// Compact onboarding overlay. Opens on /lk?welcome=1 and replays the last step
+// of the calculator flow without changing the card dimensions:
+//  - for the first 500ms it shows Step 2 (data restored from sessionStorage),
+//  - then it morphs to Step 3 with the 3rd indicator bar active.
 function WelcomeOnboarding({ onClose }: { onClose: () => void }) {
-  // Four ultra-concise rows: one short line each keeps the card compact so the
-  // Step 2 -> Step 3 transition never grows taller than the calculator modal.
+  // Step 3 content rows (four ultra-concise lines keep the card compact).
   const points: { title: string; desc: string }[] = [
     { title: "Загрузка договора", desc: "фото или PDF страниц для аудита." },
     { title: "Расчёт юриста за 15 мин", desc: "точная сумма и план возврата." },
@@ -684,51 +664,135 @@ function WelcomeOnboarding({ onClose }: { onClose: () => void }) {
     { title: "Документы и выплата", desc: "готовые претензии и деньги на карту." },
   ];
 
+  // Handoff snapshot taken from the calculator (falls back to safe defaults).
+  const [handoff, setHandoff] = useState<WizardHandoff | null>(null);
+  // 2 = showing Step 2 for 500ms, 3 = final welcome Step 3.
+  const [wizardPhase, setWizardPhase] = useState<2 | 3>(2);
+
+  // Read the handoff snapshot once on mount.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const raw = window.sessionStorage.getItem("vernicredit_wizard_handoff");
+      if (raw) setHandoff(JSON.parse(raw) as WizardHandoff);
+    } catch {
+      // A malformed snapshot must never break the overlay.
+    }
+  }, []);
+
+  // After 500ms morph Step 2 -> Step 3 (the indicator bar moves to slot 3).
+  useEffect(() => {
+    const timer = window.setTimeout(() => setWizardPhase(3), 500);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const formatRub = (value: number) =>
+    Number.isFinite(value) ? value.toLocaleString("ru-RU") : "0";
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-sm p-3">
-      <div className="relative max-w-md w-full bg-white rounded-3xl p-5 sm:p-6 shadow-2xl animate-modal-pop">
-        {/* Header: "Шаг 3 из 3" + step indicator with the 3rd bar active. */}
-        <div className="flex items-center justify-between gap-3 mb-4">
-          <span className="text-[11px] sm:text-xs font-semibold text-slate-500">
-            Шаг 3 из 3
-          </span>
-          <div className="flex items-center gap-1.5">
-            {[1, 2, 3].map((n) => (
-              <span
-                key={n}
-                className={`h-1.5 rounded-full transition-all duration-300 ${
-                  n === 3 ? "w-6 bg-primary" : n < 3 ? "w-4 bg-primary/50" : "w-4 bg-slate-200"
-                }`}
-              />
-            ))}
+      {/* Fixed dimensions identical to the calculator modal for a seamless morph. */}
+      <div className="relative w-full max-w-[440px] h-[550px] sm:h-[570px] bg-white rounded-3xl p-5 sm:p-6 flex flex-col justify-between overflow-hidden shadow-2xl">
+        {wizardPhase === 2 ? (
+          /* ---- Phase 2: replay the Step 2 result card ---- */
+          <div className="flex-1 flex flex-col animate-content-fade">
+            <div className="flex items-center justify-between gap-3 mb-3 shrink-0">
+              <span className="text-[11px] sm:text-xs font-semibold text-slate-500">
+                Шаг 2 из 3
+              </span>
+              <div className="flex items-center gap-1.5">
+                {[1, 2, 3].map((n) => (
+                  <span
+                    key={n}
+                    className={`h-1.5 rounded-full transition-all duration-300 ${
+                      n === 2 ? "w-6 bg-primary" : n < 2 ? "w-4 bg-primary/50" : "w-4 bg-slate-200"
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* Compact restored parameter summary. */}
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 mb-3">
+              <div className="flex items-center gap-2 text-xs text-slate-700 flex-wrap">
+                <span className="inline-flex items-center gap-1 font-semibold text-[rgb(6,25,69)]">
+                  {CREDIT_TYPE_TEXT[handoff?.creditType ?? "auto"] ?? "Автокредит"}
+                </span>
+                <span className="text-slate-300">•</span>
+                <span>{formatRub(handoff?.amount ?? 0)} ₽</span>
+                <span className="text-slate-300">•</span>
+                <span>{handoff?.bank ?? "Банк"}</span>
+              </div>
+            </div>
+
+            {/* Restored refund range. */}
+            <div className="bg-gradient-to-r from-blue-50 to-emerald-50 border border-blue-100 rounded-2xl px-4 py-3">
+              <div className="text-[11px] font-semibold text-blue-700 uppercase tracking-wider mb-0.5">
+                Возможный возврат по 353-ФЗ
+              </div>
+              <div className="text-primary font-extrabold text-2xl sm:text-3xl tracking-tight">
+                до {formatRub(handoff?.preReturnMax ?? 0)} ₽
+              </div>
+              <div className="text-xs text-slate-600 mt-0.5">
+                Предварительный диапазон: от {formatRub(handoff?.preReturnMin ?? 0)} до{" "}
+                {formatRub(handoff?.preReturnMax ?? 0)} ₽
+              </div>
+            </div>
+
+            {/* Status line: the cabinet is being finalized. */}
+            <div className="mt-auto flex items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl px-4 py-3 text-sm">
+              <Loader2 className="w-4 h-4 animate-spin text-emerald-600 shrink-0" />
+              Кабинет создан, завершаем настройку...
+            </div>
           </div>
-        </div>
+        ) : (
+          /* ---- Phase 3: final welcome card ---- */
+          <div className="flex-1 flex flex-col animate-content-fade">
+            <div className="flex items-center justify-between gap-3 mb-4 shrink-0">
+              <span className="text-[11px] sm:text-xs font-semibold text-slate-500">
+                Шаг 3 из 3
+              </span>
+              <div className="flex items-center gap-1.5">
+                {[1, 2, 3].map((n) => (
+                  <span
+                    key={n}
+                    className={`h-1.5 rounded-full transition-all duration-300 ${
+                      n === 3 ? "w-6 bg-primary" : n < 3 ? "w-4 bg-primary/50" : "w-4 bg-slate-200"
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
 
-        <div className="mb-4">
-          <h2 className="text-xl font-extrabold text-[rgb(6,25,69)]">
-            Добро пожаловать в кабинет!
-          </h2>
-          <p className="text-sm text-slate-500 mt-1">Заявка создана. Здесь вы управляете возвратом:</p>
-        </div>
+            <div className="mb-4">
+              <h2 className="text-xl font-extrabold text-[rgb(6,25,69)]">
+                Добро пожаловать в кабинет!
+              </h2>
+              <p className="text-sm text-slate-500 mt-1">
+                Заявка создана. Здесь вы управляете возвратом:
+              </p>
+            </div>
 
-        <ul className="space-y-2 mb-5">
-          {points.map(({ title, desc }) => (
-            <li
-              key={title}
-              className="text-xs sm:text-[13px] py-2 px-3 rounded-xl bg-slate-50 leading-snug text-slate-700"
+            <ul className="space-y-2 mb-5">
+              {points.map(({ title, desc }) => (
+                <li
+                  key={title}
+                  className="text-xs sm:text-[13px] py-2 px-3 rounded-xl bg-slate-50 leading-snug text-slate-700"
+                >
+                  <span className="font-semibold text-[rgb(6,25,69)]">{title}</span> — {desc}
+                </li>
+              ))}
+            </ul>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="mt-auto w-full py-3 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold transition-colors"
             >
-              <span className="font-semibold text-[rgb(6,25,69)]">{title}</span> — {desc}
-            </li>
-          ))}
-        </ul>
-
-        <button
-          type="button"
-          onClick={onClose}
-          className="w-full py-3 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold transition-colors"
-        >
-          Понятно
-        </button>
+              Понятно
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -1209,6 +1273,7 @@ function Dashboard({
   canInstallApp,
   pushPermission,
   onActionComplete,
+  onNewApplication,
 }: {
   user: User;
   applications: Application[];
@@ -1221,6 +1286,7 @@ function Dashboard({
   canInstallApp: boolean;
   pushPermission: NotificationPermission;
   onActionComplete: () => void;
+  onNewApplication: () => void;
 }) {
   // Defensive: the parent may momentarily pass a non-array during state churn.
   const safeApps = Array.isArray(applications) ? applications : [];
@@ -1228,14 +1294,15 @@ function Dashboard({
   const [tab, setTab] = useState<CabinetTab>("chat");
 
   // Default tab is the chat; other tabs are reachable without applications.
-  const tabs: { id: CabinetTab; label: string; short: string; Icon: typeof MessageSquare }[] = [
-    { id: "chat", label: "Чат с менеджером", short: "Чат", Icon: MessageSquare },
-    { id: "case", label: "Дело и документы", short: "Дело", Icon: FolderOpen },
-    { id: "profile", label: "Личные настройки", short: "Профиль", Icon: UserCog },
+  // `strokeWidth={1.75}` keeps the tab icons minimalist and consistent.
+  const tabs: { id: CabinetTab; label: string; short: string; Icon: typeof MessageCircle }[] = [
+    { id: "chat", label: "Чат", short: "Чат", Icon: MessageCircle },
+    { id: "case", label: "Дела", short: "Дела", Icon: Briefcase },
+    { id: "profile", label: "Профиль", short: "Профиль", Icon: UserIcon },
   ];
 
   return (
-    <div className="pb-20 lg:pb-0">
+    <div className="pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
       {/* Desktop tab bar */}
       <div className="hidden lg:flex items-center gap-1.5 mb-6 bg-white rounded-2xl border border-slate-200/80 p-1.5 shadow-[0_12px_36px_rgba(15,23,42,0.05)]">
         {tabs.map(({ id, label, Icon }) => (
@@ -1249,7 +1316,7 @@ function Dashboard({
                 : "text-slate-600 hover:bg-slate-100"
             }`}
           >
-            <Icon className="w-4 h-4" />
+            <Icon className="w-4 h-4" strokeWidth={1.75} />
             {label}
           </button>
         ))}
@@ -1274,6 +1341,7 @@ function Dashboard({
           onSubmit={onSubmit}
           onError={onError}
           onActionComplete={onActionComplete}
+          onNewApplication={onNewApplication}
         />
       )}
 
@@ -1291,10 +1359,9 @@ function Dashboard({
         />
       )}
 
-      {/* Mobile bottom tab bar */}
+      {/* Mobile bottom tab bar (respects the iOS home-indicator safe area). */}
       <nav
-        className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 grid grid-cols-3 lg:hidden"
-        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 grid grid-cols-3 lg:hidden pb-[env(safe-area-inset-bottom)]"
       >
         {tabs.map(({ id, short, Icon }) => (
           <button
@@ -1305,7 +1372,7 @@ function Dashboard({
               tab === id ? "text-[#1D4ED8]" : "text-slate-500"
             }`}
           >
-            <Icon className="w-5 h-5" />
+            <Icon className="w-5 h-5" strokeWidth={1.75} />
             {short}
           </button>
         ))}
@@ -1517,9 +1584,9 @@ function ManagerChatTab({
 
 
   return (
-    <div className="grid lg:grid-cols-3 gap-6 lg:gap-8 items-start">
-      {/* Chat column */}
-      <div className="lg:col-span-2">
+    <div className="max-w-3xl mx-auto">
+      {/* Chat column: clean dialogue only, no extra side cards. */}
+      <div>
         <div className={`${CARD} flex flex-col h-[70vh] lg:h-[76vh] overflow-hidden`}>
           {/* Chat header */}
           <div className="flex items-center gap-3 px-5 py-4 border-b border-slate-200/80">
@@ -1741,12 +1808,6 @@ function ManagerChatTab({
           </div>
         </div>
       </div>
-
-      {/* Side column */}
-      <div className="space-y-6">
-        <ManagerAboutCard />
-        <TermsCard />
-      </div>
     </div>
   );
 }
@@ -1830,12 +1891,14 @@ function CaseDocumentsTab({
   onSubmit,
   onError,
   onActionComplete,
+  onNewApplication,
 }: {
   applications: Application[];
   onUpload: (applicationId: number, file: File) => Promise<ApplicationDocument>;
   onSubmit: (applicationId: number) => Promise<Application>;
   onError: (message: string) => void;
   onActionComplete: () => void;
+  onNewApplication: () => void;
 }) {
   const safeApps = Array.isArray(applications) ? applications : [];
   const [activeId, setActiveId] = useState<number>(safeApps[0]?.id ?? 0);
@@ -1852,14 +1915,34 @@ function CaseDocumentsTab({
 
   const active = safeApps.find((a) => a.id === activeId) ?? safeApps[0];
 
-  if (!active) {
-    return <EmptyState />;
-  }
-
   // Smoothly scroll to the document upload zone.
   const scrollToUpload = () => {
     uploadAnchorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+
+  // The "+ Новая заявка" action lives inside the "Дела" tab header.
+  const newApplicationButton = (
+    <button
+      type="button"
+      onClick={onNewApplication}
+      className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1D4ED8] border border-slate-200 rounded-xl px-4 py-2 hover:bg-blue-50 transition-colors"
+    >
+      <Plus className="w-4 h-4" />
+      Новая заявка
+    </button>
+  );
+
+  if (!active) {
+    return (
+      <div className="max-w-3xl mx-auto space-y-6">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className={`text-xl ${HEADING}`}>Ваши дела</h2>
+          {newApplicationButton}
+        </div>
+        <EmptyState />
+      </div>
+    );
+  }
 
   // A checklist item is "done" when at least one matching document exists.
   const hasDocMatching = (needle: string) =>
@@ -1871,6 +1954,11 @@ function CaseDocumentsTab({
     <div className="grid lg:grid-cols-3 gap-6 lg:gap-8 items-start">
       {/* Main column */}
       <div className="lg:col-span-2 space-y-6">
+        {/* Tab header: title + the "+ Новая заявка" action moved here. */}
+        <div className="flex items-center justify-between gap-3">
+          <h2 className={`text-xl ${HEADING}`}>Ваши дела</h2>
+          {newApplicationButton}
+        </div>
         {safeApps.length > 1 && (
           <div className="flex flex-wrap gap-2">
             {safeApps.map((app) => (
@@ -1939,7 +2027,7 @@ function CaseDocumentsTab({
       {/* Side column */}
       <div className="space-y-6">
         <CaseStrategyCard status={active.status} />
-        <TermsCard />
+        <TermsCard onUploadClick={scrollToUpload} />
       </div>
     </div>
   );
@@ -1956,9 +2044,6 @@ function CaseStrategyCard({ status }: { status: string }) {
       <p className="text-slate-500 text-sm mb-4">
         Юрист подберёт основания для возврата и согласует шаги с банком.
       </p>
-      <div className={`${EMERALD_PANEL} rounded-xl px-4 py-3 text-sm font-medium`}>
-        Текущий этап: {statusLabel(status)}
-      </div>
       <ul className="mt-4 space-y-2 text-sm text-slate-600">
         <li className="flex items-start gap-2">
           <Check className="w-4 h-4 text-[#1D4ED8] mt-0.5 shrink-0" />
@@ -2063,9 +2148,11 @@ function StageTracker({ status }: { status: string }) {
               </span>
               <div className="pt-1">
                 <p
-                  className={`font-semibold ${
-                    done || isCurrent ? "text-[rgb(6,25,69)]" : "text-slate-400"
-                  }`}
+                  className={
+                    isCurrent
+                      ? "text-[#1D4ED8] font-bold animate-soft-pulse"
+                      : `font-semibold ${done ? "text-[rgb(6,25,69)]" : "text-slate-400"}`
+                  }
                 >
                   {stage.title}
                 </p>
@@ -2420,12 +2507,12 @@ function ProfileSettingsTab({
 
           <div className="space-y-4">
             <label className="block">
-              <span className="block text-sm font-medium text-slate-700 mb-1.5">Имя / ФИО</span>
+              <span className="block text-sm font-medium text-slate-700 mb-1.5">ФИО</span>
               <input
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                placeholder="Как к вам обращаться?"
+                placeholder="Иванов Иван Иванович"
                 className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20"
               />
             </label>
@@ -2445,8 +2532,13 @@ function ProfileSettingsTab({
               <input
                 type="tel"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={(e) => setPhone(formatRuPhone(e.target.value))}
+                onFocus={() => {
+                  // Auto-prefill "+7 " the first time the empty field is focused.
+                  if (!phone.trim()) setPhone("+7 ");
+                }}
                 placeholder="+7 (___) ___-__-__"
+                inputMode="tel"
                 className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20"
               />
             </label>
@@ -2696,7 +2788,7 @@ function PwaCard({
 }
 
 // Terms / zero-prepayment card reused across tabs.
-function TermsCard() {
+function TermsCard({ onUploadClick }: { onUploadClick?: () => void }) {
   return (
     <div className={`${CARD} p-5 sm:p-6`}>
       <h3 className={`text-lg ${HEADING} mb-3`}>Условия работы</h3>
@@ -2708,6 +2800,19 @@ function TermsCard() {
         Комиссию вы оплачиваете только после того, как банк зачислит средства на вашу карту.
         Никаких платежей вперёд.
       </p>
+      <p className="text-sm text-slate-600 leading-relaxed mt-3">
+        Договор на сопровождение будет сформирован после бесплатного аудита документов.
+      </p>
+      {onUploadClick && (
+        <button
+          type="button"
+          onClick={onUploadClick}
+          className={`${PRIMARY_BTN} w-full mt-4 inline-flex items-center justify-center gap-2`}
+        >
+          <Upload className="w-5 h-5" />
+          Загрузить документы
+        </button>
+      )}
     </div>
   );
 }
@@ -2729,6 +2834,9 @@ function InstallPopup({
 }) {
   const [visible, setVisible] = useState<boolean>(false);
   const [ios, setIos] = useState<boolean>(false);
+  // For iOS (no beforeinstallprompt) the "Установить" button reveals a compact
+  // two-step "Поделиться → На экран Домой" hint instead of a native dialog.
+  const [showIosHint, setShowIosHint] = useState<boolean>(false);
 
   // The popup only arms itself AFTER the user has done something meaningful in
   // the cabinet, and only in a browser tab (never inside an installed PWA) and
@@ -2767,30 +2875,46 @@ function InstallPopup({
 
         <div className="flex items-center gap-2 mb-2">
           <Smartphone className="w-5 h-5 text-[#1D4ED8]" />
-          <p className={`text-base ${HEADING}`}>Установите кабинет на телефон</p>
+          <p className={`text-base ${HEADING}`}>Установите Vernicredit на телефон</p>
         </div>
         <p className="text-sm text-slate-500 leading-relaxed mb-4">
           Мгновенные статусы по делу, быстрый чат с юристом и документы в 1 касание.
         </p>
 
-        {canInstallApp ? (
-          <button
-            type="button"
-            onClick={() => {
+        {/* Bright blue primary CTA: triggers the native prompt, or reveals the
+            compact iOS 2-step hint when no install event is available. */}
+        <button
+          type="button"
+          onClick={() => {
+            if (canInstallApp) {
               onInstallApp();
               dismiss();
-            }}
-            className={`${PRIMARY_BTN} w-full inline-flex items-center justify-center gap-2`}
-          >
-            <Download className="w-4 h-4" />
-            Установить
-          </button>
-        ) : (
-          <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2.5 leading-relaxed">
-            {ios
-              ? "Нажмите «Поделиться» → «На экран Домой», чтобы добавить ярлык."
-              : "Откройте меню браузера и выберите «Установить приложение»."}
-          </p>
+            } else {
+              setShowIosHint(true);
+            }
+          }}
+          className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold px-6 py-3 shadow-lg shadow-blue-600/25 transition-colors"
+        >
+          <Download className="w-5 h-5" />
+          Установить
+        </button>
+
+        {!canInstallApp && showIosHint && (
+          <div className="mt-3 rounded-xl bg-blue-50 border border-blue-100 px-3.5 py-3">
+            <p className="text-xs text-slate-700 leading-relaxed">
+              {ios ? (
+                <>
+                  <span className="font-semibold text-[rgb(6,25,69)]">Шаг 1.</span> Нажмите
+                  «Поделиться» в Safari.
+                  <br />
+                  <span className="font-semibold text-[rgb(6,25,69)]">Шаг 2.</span> Выберите
+                  «На экран Домой».
+                </>
+              ) : (
+                <>Откройте меню браузера и выберите «Установить приложение».</>
+              )}
+            </p>
+          </div>
         )}
       </div>
     </div>

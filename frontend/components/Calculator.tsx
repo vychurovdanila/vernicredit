@@ -124,6 +124,18 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
   const [authFiles, setAuthFiles] = useState<File[]>([]);
   const authFileInputRef = useRef<HTMLInputElement>(null);
 
+  // ---- FLIP morphing modal state ----
+  // The card is rendered inside a fixed overlay on Step 2. To make it "fly" from
+  // its original spot on the page into the center we capture its bounding rect
+  // first, apply that offset as a transform, then release it on the next frame.
+  const cardRef = useRef<HTMLDivElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const [flip, setFlip] = useState<{ dx: number; dy: number; active: boolean }>({
+    dx: 0,
+    dy: 0,
+    active: false,
+  });
+
   // React to the external "open the photo tab" signal coming from the banner.
   useEffect(() => {
     if (photoSignal <= 0) return;
@@ -173,15 +185,47 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
     }, 1500);
   };
 
-  // Instant calculation for the parameters tab (no fake analysis phase).
-  // Parameters mode: show a short "calculating" spinner (450ms) on the primary
-  // button, then open the Step 2 modal for a smoother perceived transition.
+  // FLIP transition for the parameters tab.
+  // 1. Capture the on-page position of the current calculator card.
+  // 2. Open the Step 2 modal with the card pre-offset to its old location.
+  // 3. Release the offset on the next frame so it smoothly flies into center.
+  // 4. Show an honest "thinking" state for 450ms, then reveal Step 2 content.
   const runParamsAudit = () => {
     if (isCalculating) return;
     setIsCalculating(true);
+
+    // Measure the card's current on-page position (FLIP "First" + "Last").
+    const source = rootRef.current?.getBoundingClientRect();
+    let dx = 0;
+    let dy = 0;
+    if (source && typeof window !== "undefined") {
+      // The modal card is horizontally centered; approximate its center target.
+      const targetCenterX = window.innerWidth / 2;
+      const targetCenterY = window.innerHeight / 2;
+      const sourceCenterX = source.left + source.width / 2;
+      const sourceCenterY = source.top + source.height / 2;
+      dx = sourceCenterX - targetCenterX;
+      dy = sourceCenterY - targetCenterY;
+    }
+
+    // Open the modal immediately so the card is visible while it flies into
+    // center and shows the thinking state.
+    setStep(2);
+    setFlip({ dx, dy, active: true });
+
+    // On the next frame drop the offset so the transform animates to (0,0).
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        setFlip({ dx: 0, dy: 0, active: true });
+      });
+    });
+
+    // Keep the thinking indicator on screen while the card flies, then reveal
+    // the Step 2 content with the indicator bar moving to the 2nd slot.
     window.setTimeout(() => {
       setIsCalculating(false);
-      setStep(2);
+      // Allow the FLIP transform to settle back to a clean state.
+      window.setTimeout(() => setFlip({ dx: 0, dy: 0, active: false }), 320);
     }, 450);
   };
 
@@ -282,6 +326,18 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
       }
       await persistApplicationAndFiles();
       if (typeof window !== "undefined") {
+        // Snapshot the Step 2 context so /lk can resume exactly at Step 2 and
+        // then seamlessly morph into Step 3 with identical data.
+        window.sessionStorage.setItem(
+          "vernicredit_wizard_handoff",
+          JSON.stringify({
+            preReturnMin: refundRange.min,
+            preReturnMax: refundRange.max,
+            creditType,
+            amount,
+            bank,
+          }),
+        );
         window.location.assign(`/lk?welcome=1&channel=${selected}`);
       }
     } catch (err: unknown) {
@@ -323,7 +379,11 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
     <div
       id="audit-widget"
       ref={rootRef}
-      className="h-full flex flex-col bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-[0_20px_50px_rgba(15,23,42,0.08)] p-5 sm:p-7">
+      className={`flex flex-col bg-white border border-slate-200/80 shadow-[0_20px_50px_rgba(15,23,42,0.08)] p-5 sm:p-7 ${
+        step === 1
+          ? "w-full max-w-[440px] h-[550px] sm:h-[570px] rounded-3xl overflow-hidden"
+          : "h-full rounded-2xl sm:rounded-3xl"
+      }`}>
       {/* Progress header */}
       <div className="flex items-center justify-between mb-3 sm:mb-4">
         <span className="bg-blue-50 text-primary text-xs font-semibold px-3 py-1 rounded-full">
@@ -402,7 +462,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
             </button>
           </div>
 
-          <div className="flex-1 flex flex-col justify-between gap-3.5">
+          <div className="flex-1 flex flex-col justify-between gap-3.5 overflow-y-auto">
 
           {mode === "params" ? (
             <>
@@ -748,13 +808,40 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
         </>
       )}
 
-      {/* Compact combined modal: result + auth tabs, fits a phone screen with no
-          scroll. Opens as a centered pop-up over a dimmed, blurred backdrop. */}
+      {/* Compact combined modal: result + auth tabs. Opens as a centered pop-up
+          over a dimmed, blurred backdrop. The card keeps the exact same fixed
+          dimensions as Step 1 and flies (FLIP) from its former on-page spot. */}
       {step === 2 && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-sm p-3 overflow-y-auto">
-          <div className="relative max-w-md w-full bg-white rounded-3xl p-5 sm:p-6 shadow-2xl animate-modal-pop">
+        <div
+          ref={overlayRef}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-sm p-3 overflow-y-auto"
+        >
+          <div
+            ref={cardRef}
+            style={{
+              transform: `translate(${flip.dx}px, ${flip.dy}px)`,
+              transition: "transform 320ms cubic-bezier(0.22, 1, 0.36, 1)",
+            }}
+            className="relative w-full max-w-[440px] h-[550px] sm:h-[570px] bg-white rounded-3xl p-5 sm:p-6 flex flex-col justify-between overflow-hidden shadow-2xl"
+          >
+            {isCalculating ? (
+              /* Thinking state shown while the card flies into center. */
+              <div className="flex-1 flex flex-col items-center justify-center gap-4 text-center animate-content-fade">
+                <span className="relative flex items-center justify-center">
+                  <span className="absolute w-16 h-16 rounded-full bg-primary/10 animate-ping" />
+                  <Loader2 className="w-9 h-9 text-primary animate-spin" />
+                </span>
+                <p className="text-sm sm:text-[15px] font-semibold text-[rgb(6,25,69)]">
+                  Анализируем условия кредита...
+                </p>
+                <p className="text-xs text-slate-500 max-w-[260px] leading-relaxed">
+                  Подбираем основания для возврата по 353-ФЗ и считаем вилку выплаты.
+                </p>
+              </div>
+            ) : (
+            <>
             {/* Header: "Шаг 2 из 3" label + step indicator bars on the right. */}
-            <div className="flex items-center justify-between gap-3 mb-3">
+            <div className="flex items-center justify-between gap-3 mb-3 shrink-0">
               <span className="text-[11px] sm:text-xs font-semibold text-slate-500">
                 Шаг 2 из 3
               </span>
@@ -769,7 +856,11 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                 ))}
                 <button
                   type="button"
-                  onClick={() => setStep(1)}
+                  onClick={() => {
+                    setIsCalculating(false);
+                    setFlip({ dx: 0, dy: 0, active: false });
+                    setStep(1);
+                  }}
                   aria-label="Закрыть"
                   className="ml-1 w-7 h-7 flex items-center justify-center rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors shrink-0"
                 >
@@ -777,6 +868,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                 </button>
               </div>
             </div>
+            <div className="flex-1 flex flex-col overflow-y-auto animate-content-fade">
 
             {/* Compact summary of the selected parameters. */}
             <div className="bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 mb-3">
@@ -1036,15 +1128,17 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                 </form>
               </>
             )}
+            </div>
 
             {/* Single security line at the very bottom. */}
-            <p className="flex items-center justify-center gap-2 text-xs text-slate-500 mt-4">
+            <p className="flex items-center justify-center gap-2 text-xs text-slate-500 mt-3 shrink-0">
               <ShieldCheck className="w-3.5 h-3.5 text-primary shrink-0" />
               Данные защищены по 152-ФЗ
             </p>
 
 
-
+            </>
+            )}
           </div>
         </div>
       )}

@@ -1,6 +1,16 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
+
+// Lock the mobile viewport to the device width and cover the whole screen
+// (viewport-fit=cover) so the OS/browser never paints a white system strip at
+// the bottom edge on iOS/Android.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#F4F7FB",
+};
 
 export const metadata: Metadata = {
   title: "Vernicredit — законный возврат страховок и переплат по кредитам",

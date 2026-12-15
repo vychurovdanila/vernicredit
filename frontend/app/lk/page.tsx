@@ -580,7 +580,13 @@ function Dashboard({
   ];
 
   return (
-    <div className="pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
+    <div
+      className={
+        tab === "chat"
+          ? "lg:pb-0"
+          : "pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0"
+      }
+    >
       {/* Desktop tab bar */}
       <div className="hidden lg:flex items-center gap-1.5 mb-6 mt-6 bg-white rounded-2xl border border-slate-200/80 p-1.5 shadow-[0_12px_36px_rgba(15,23,42,0.05)]">
         {tabs.map(({ id, label, Icon }) => (

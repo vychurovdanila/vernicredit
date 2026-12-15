@@ -211,7 +211,9 @@ export function ManagerChatTab({
     <div className="max-w-3xl mx-auto">
       {/* Full-bleed on mobile (no outer card / radius) so the chat fills the
           viewport between the sticky header and the bottom tab bar. */}
-      <div className={`${CARD} flex flex-col h-[calc(100dvh-4rem-3.75rem-env(safe-area-inset-bottom))] lg:h-[76vh] overflow-hidden rounded-none border-0 sm:rounded-3xl sm:border`}>
+      <div className={`${CARD} flex flex-col justify-between h-[calc(100dvh-4rem-3.5rem-env(safe-area-inset-bottom))] lg:h-[76vh] overflow-hidden rounded-none border-0 sm:rounded-3xl sm:border`}>
+        {/* Sticky-style chat header: avatar + name on the left, callback phone
+            action on the right (no overflow menu). */}
         <div className="flex items-center gap-3 px-5 py-4 border-b border-slate-200/80">
           <span className="relative shrink-0">
             <span className="w-11 h-11 rounded-full bg-[#1D4ED8] text-white flex items-center justify-center font-bold">
@@ -222,9 +224,22 @@ export function ManagerChatTab({
           <div className="min-w-0">
             <p className={`text-base ${HEADING}`}>Алина</p>
             <p className="text-xs text-slate-500 truncate">
-              юрист-координатор Vernicredit · на связи
+              юрист-координатор · на связи
             </p>
           </div>
+          <button
+            type="button"
+            onClick={() => setShowCallback((v) => !v)}
+            title="Заказать звонок"
+            aria-label="Заказать звонок"
+            className={`ml-auto shrink-0 w-10 h-10 rounded-xl border flex items-center justify-center transition-colors ${
+              showCallback
+                ? "bg-[#1D4ED8] border-[#1D4ED8] text-white"
+                : "border-slate-200 text-slate-600 hover:bg-slate-50"
+            }`}
+          >
+            <Phone className="w-5 h-5" />
+          </button>
         </div>
 
         <div
@@ -350,85 +365,85 @@ export function ManagerChatTab({
           </div>
         )}
 
-        <div className="border-t border-slate-200/80 px-3 sm:px-4 py-3 bg-white flex items-end gap-2">
-          <button
-            type="button"
-            onClick={() => setShowCallback((v) => !v)}
-            title="Заказать звонок"
-            className={`shrink-0 w-10 h-10 rounded-xl border flex items-center justify-center transition-colors ${
-              showCallback
-                ? "bg-[#1D4ED8] border-[#1D4ED8] text-white"
-                : "border-slate-200 text-slate-600 hover:bg-slate-50"
-            }`}
-          >
-            <Phone className="w-5 h-5" />
-          </button>
+        {/* Telegram-style single capsule composer: text field on the left, and
+            a dynamic action cluster on the right that swaps attachment/mic for
+            a send button as soon as the user starts typing. */}
+        <div className="border-t border-slate-200/80 px-3 sm:px-4 py-3 bg-white">
+          <div className="rounded-2xl bg-slate-100/90 border border-slate-200 px-3.5 py-2 flex items-end gap-2">
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  handleSend();
+                }
+              }}
+              rows={1}
+              placeholder="Сообщение"
+              className="flex-1 resize-none bg-transparent border-0 focus:outline-none text-sm text-slate-900 max-h-32"
+            />
 
-          <button
-            type="button"
-            onClick={() => docInputRef.current?.click()}
-            disabled={attaching}
-            title="Прикрепить фото/PDF договора"
-            className="shrink-0 w-10 h-10 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 flex items-center justify-center transition-colors disabled:opacity-50"
-          >
-            {attaching ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
+            {!text.trim() ? (
+              <div className="shrink-0 flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => docInputRef.current?.click()}
+                  disabled={attaching}
+                  title="Прикрепить фото/PDF договора"
+                  aria-label="Прикрепить файл"
+                  className="w-9 h-9 rounded-full text-slate-500 hover:bg-slate-200/70 flex items-center justify-center transition-colors disabled:opacity-50"
+                >
+                  {attaching ? (
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                  ) : (
+                    <Paperclip className="w-5 h-5" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => voiceInputRef.current?.click()}
+                  disabled={attaching}
+                  title="Записать голосовое"
+                  aria-label="Записать голосовое"
+                  className="w-9 h-9 rounded-full text-slate-500 hover:bg-slate-200/70 flex items-center justify-center transition-colors disabled:opacity-50"
+                >
+                  <Mic className="w-5 h-5" />
+                </button>
+              </div>
             ) : (
-              <Paperclip className="w-5 h-5" />
+              <button
+                type="button"
+                onClick={handleSend}
+                disabled={sending}
+                title="Отправить"
+                aria-label="Отправить сообщение"
+                className="shrink-0 w-9 h-9 rounded-full bg-[#1D4ED8] text-white flex items-center justify-center transition-colors hover:bg-[#1E40AF] disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {sending ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : (
+                  <Send className="w-5 h-5" />
+                )}
+              </button>
             )}
-          </button>
 
-          <button
-            type="button"
-            onClick={() => voiceInputRef.current?.click()}
-            disabled={attaching}
-            title="Записать голосовое"
-            className="shrink-0 w-10 h-10 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 flex items-center justify-center transition-colors disabled:opacity-50"
-          >
-            <Mic className="w-5 h-5" />
-          </button>
-
-          <textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                handleSend();
-              }
-            }}
-            rows={1}
-            placeholder="Напишите сообщение…"
-            className="flex-1 resize-none bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 max-h-32"
-          />
-          <button
-            type="button"
-            onClick={handleSend}
-            disabled={!text.trim() || sending}
-            className="shrink-0 w-10 h-10 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white flex items-center justify-center transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {sending ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
-            ) : (
-              <Send className="w-5 h-5" />
-            )}
-          </button>
-
-          <input
-            ref={docInputRef}
-            type="file"
-            accept=".pdf,.jpg,.jpeg,.png"
-            className="hidden"
-            onChange={(e) => handleAttach(e.target.files)}
-          />
-          <input
-            ref={voiceInputRef}
-            type="file"
-            accept="audio/*"
-            capture
-            className="hidden"
-            onChange={(e) => handleVoice(e.target.files)}
-          />
+            <input
+              ref={docInputRef}
+              type="file"
+              accept=".pdf,.jpg,.jpeg,.png"
+              className="hidden"
+              onChange={(e) => handleAttach(e.target.files)}
+            />
+            <input
+              ref={voiceInputRef}
+              type="file"
+              accept="audio/*"
+              capture
+              className="hidden"
+              onChange={(e) => handleVoice(e.target.files)}
+            />
+          </div>
         </div>
       </div>
     </div>

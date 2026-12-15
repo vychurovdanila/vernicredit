@@ -171,7 +171,7 @@ export function CreateApplicationCard({
           {formatRub(rangeMin)} – {formatRub(rangeMax)} ₽
         </p>
         <p className="text-xs text-emerald-900/70 mt-1">
-          Ртоговая сумма зависит от условий банка и результатов аудита договора.
+          Итоговая сумма зависит от условий банка и результатов аудита договора.
         </p>
       </div>
 
@@ -254,7 +254,7 @@ export function CaseDocumentsTab({
 
   if (!active) {
     return (
-      <div className="max-w-3xl mx-auto space-y-6">
+      <div className="max-w-3xl mx-auto space-y-6 pt-5 sm:pt-0">
         <div className="flex items-center justify-between gap-3">
           <h2 className={`text-xl ${HEADING}`}>Ваши дела</h2>
           {newApplicationButton}
@@ -280,7 +280,7 @@ export function CaseDocumentsTab({
     );
 
   return (
-    <div className="grid lg:grid-cols-3 gap-6 lg:gap-8 items-start">
+    <div className="grid lg:grid-cols-3 gap-6 lg:gap-8 items-start pt-5 sm:pt-0">
       {/* Main column */}
       <div className="lg:col-span-2 space-y-6">
         {/* Tab header: title + the "+ Новая заявка" action moved here. */}
@@ -442,7 +442,7 @@ function ActiveApplicationCard({
           {formatRub(application.pre_return_min)} – {formatRub(application.pre_return_max)} ₽
         </p>
         <p className="text-xs text-emerald-900/70 mt-1">
-          Ртоговая сумма зависит от условий банка и результатов аудита договора.
+          Итоговая сумма зависит от условий банка и результатов аудита договора.
         </p>
       </div>
     </div>

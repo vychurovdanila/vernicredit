@@ -70,6 +70,15 @@ export function ProfileSettingsTab({
 
   const [channel, setChannel] = useState<NotifyChannel>("email");
 
+  // ---- Email / phone verification (demo, persisted locally per user) ----
+  // Verified flags and the currently open 4-digit code input are stored in
+  // localStorage so the demo state survives reloads without a backend field.
+  const verifyUserKey = `vernicredit_verify_${user.id}`;
+  const [emailVerified, setEmailVerified] = useState<boolean>(false);
+  const [phoneVerified, setPhoneVerified] = useState<boolean>(false);
+  const [verifyOpen, setVerifyOpen] = useState<"" | "email" | "phone">("");
+  const [verifyCode, setVerifyCode] = useState<string>("");
+
   // Only render the "install app" card when the page is NOT already a PWA.
   const [standalone, setStandalone] = useState<boolean>(false);
 
@@ -100,6 +109,47 @@ export function ProfileSettingsTab({
       }
     }
   }, []);
+
+  // Restore the locally persisted verification flags for the current user.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const raw = window.localStorage.getItem(verifyUserKey);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as { email?: boolean; phone?: boolean };
+      setEmailVerified(parsed.email === true);
+      setPhoneVerified(parsed.phone === true);
+    } catch {
+      // Corrupted storage entry: ignore and start from the unverified state.
+    }
+  }, [verifyUserKey]);
+
+  // Toggle the compact verification input for the given channel.
+  const openVerify = (target: "email" | "phone") => {
+    setVerifyCode("");
+    setVerifyOpen((prev) => (prev === target ? "" : target));
+  };
+
+  // Persist the verified flag for the given channel per user.
+  const persistVerification = (target: "email" | "phone", value: boolean) => {
+    if (target === "email") setEmailVerified(value);
+    else setPhoneVerified(value);
+    if (typeof window !== "undefined") {
+      const next = {
+        email: target === "email" ? value : emailVerified,
+        phone: target === "phone" ? value : phoneVerified,
+      };
+      window.localStorage.setItem(verifyUserKey, JSON.stringify(next));
+    }
+  };
+
+  // Demo confirmation: any 4 digits mark the channel as verified.
+  const confirmCode = (target: "email" | "phone") => {
+    if (verifyCode.length !== 4) return;
+    persistVerification(target, true);
+    setVerifyOpen("");
+    setVerifyCode("");
+  };
 
   // Persist the selected notification channel locally.
   const changeChannel = (value: NotifyChannel) => {
@@ -137,7 +187,7 @@ export function ProfileSettingsTab({
 
 
   return (
-    <div className="grid lg:grid-cols-3 gap-6 lg:gap-8 items-start">
+    <div className="grid lg:grid-cols-3 gap-6 lg:gap-8 items-start pt-5 sm:pt-0">
       <div className="lg:col-span-2 space-y-6">
         {/* Editable profile card */}
         <div className={`${CARD} p-5 sm:p-7`}>
@@ -160,18 +210,75 @@ export function ProfileSettingsTab({
               />
             </label>
 
-            <label className="block">
-              <span className="block text-sm font-medium text-slate-700 mb-1.5">Email</span>
+            <div className="block">
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <span className="text-sm font-medium text-slate-700">Email</span>
+                {emailVerified ? (
+                  <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1">
+                    Подтверждено ✓
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => openVerify("email")}
+                    className="text-xs font-semibold text-[#1D4ED8] bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg px-2.5 py-1"
+                  >
+                    Подтвердить
+                  </button>
+                )}
+              </div>
               <input
                 type="email"
                 value={email}
                 readOnly
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-500 text-sm cursor-not-allowed"
               />
-            </label>
+              {!emailVerified && (
+                <p className="text-xs text-slate-400 mt-1">
+                  Обязательно на этапе подписания договора на сопровождение
+                </p>
+              )}
+              {!emailVerified && verifyOpen === "email" && (
+                <div className="mt-2 flex items-center gap-2">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={4}
+                    value={verifyCode}
+                    onChange={(e) => setVerifyCode(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                    placeholder="Код из 4 цифр"
+                    className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 text-sm tracking-widest focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => confirmCode("email")}
+                    disabled={verifyCode.length !== 4}
+                    className="shrink-0 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold text-sm px-4 py-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    ОК
+                  </button>
+                </div>
+              )}
+            </div>
 
-            <label className="block">
-              <span className="block text-sm font-medium text-slate-700 mb-1.5">Телефон</span>
+            <div className="block">
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <span className="text-sm font-medium text-slate-700">Телефон</span>
+                {phone.replace(/\D/g, "").length >= 11 &&
+                  (phoneVerified ? (
+                    <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1">
+                      Подтверждено ✓
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => openVerify("phone")}
+                      className="text-xs font-semibold text-[#1D4ED8] bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg px-2.5 py-1"
+                    >
+                      Подтвердить
+                    </button>
+                  ))}
+              </div>
               <input
                 type="tel"
                 value={phone}
@@ -184,7 +291,33 @@ export function ProfileSettingsTab({
                 inputMode="tel"
                 className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20"
               />
-            </label>
+              {phone.replace(/\D/g, "").length >= 11 && !phoneVerified && (
+                <p className="text-xs text-slate-400 mt-1">
+                  Обязательно на этапе подписания договора на сопровождение
+                </p>
+              )}
+              {!phoneVerified && verifyOpen === "phone" && (
+                <div className="mt-2 flex items-center gap-2">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={4}
+                    value={verifyCode}
+                    onChange={(e) => setVerifyCode(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                    placeholder="Код из 4 цифр"
+                    className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 text-sm tracking-widest focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => confirmCode("phone")}
+                    disabled={verifyCode.length !== 4}
+                    className="shrink-0 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold text-sm px-4 py-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    ОК
+                  </button>
+                </div>
+              )}
+            </div>
 
             <label className="block">
               <span className="block text-sm font-medium text-slate-700 mb-1.5">
@@ -379,6 +512,16 @@ export function PwaCard({
   pushPermission: NotificationPermission;
 }) {
   const [requesting, setRequesting] = useState<boolean>(false);
+  // Push requires a secure origin: HTTPS or localhost. Plain HTTP over an IP
+  // silently blocks Notification.requestPermission, so we surface an honest note.
+  const [isSecureOrigin, setIsSecureOrigin] = useState<boolean>(true);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setIsSecureOrigin(
+      window.location.protocol === "https:" || window.location.hostname === "localhost",
+    );
+  }, []);
 
   const notificationsEnabled = pushPermission === "granted";
   const notificationsBlocked = pushPermission === "denied";
@@ -406,6 +549,11 @@ export function PwaCard({
         <div className={`${EMERALD_PANEL} rounded-xl px-4 py-3 text-sm font-medium flex items-start gap-2`}>
           <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
           <span>Уведомления включены • Продублируем на Email</span>
+        </div>
+      ) : !isSecureOrigin ? (
+        <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs text-slate-600 leading-relaxed">
+          Push-уведомления на экран телефона включатся автоматически после перевода на защищённый
+          домен HTTPS. Сейчас все статусы дублируются на ваш Email.
         </div>
       ) : (
         <>

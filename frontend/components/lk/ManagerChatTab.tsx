@@ -209,7 +209,9 @@ export function ManagerChatTab({
 
   return (
     <div className="max-w-3xl mx-auto">
-      <div className={`${CARD} flex flex-col h-[70vh] lg:h-[76vh] overflow-hidden`}>
+      {/* Full-bleed on mobile (no outer card / radius) so the chat fills the
+          viewport between the sticky header and the bottom tab bar. */}
+      <div className={`${CARD} flex flex-col h-[calc(100dvh-4rem-3.75rem-env(safe-area-inset-bottom))] lg:h-[76vh] overflow-hidden rounded-none border-0 sm:rounded-3xl sm:border`}>
         <div className="flex items-center gap-3 px-5 py-4 border-b border-slate-200/80">
           <span className="relative shrink-0">
             <span className="w-11 h-11 rounded-full bg-[#1D4ED8] text-white flex items-center justify-center font-bold">

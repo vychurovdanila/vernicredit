@@ -41,13 +41,25 @@ import { ProfileSettingsTab } from "components/lk/ProfileTab";
 
 export default function PersonalCabinetPage() {
   // Tracks whether a user session is active so the header can gate the
-  // logout button. Reported upward by CabinetContent.
+  // logout button.
   const [authed, setAuthed] = useState<boolean>(false);
+  // Loaded profile, lifted up so the header can show the name / shortcut.
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  // Incremented on every "Ваше имя" click to re-trigger the profile focus.
+  const [nameFocusRequest, setNameFocusRequest] = useState<number>(0);
+
+  const openNameEditor = useCallback(() => {
+    setNameFocusRequest((n) => n + 1);
+  }, []);
 
   // useSearchParams must live inside a Suspense boundary for a clean build.
   return (
     <div className="bg-[#F4F7FB] min-h-screen flex flex-col">
-      <CabinetHeader authenticated={authed} />
+      <CabinetHeader
+        authenticated={authed}
+        user={currentUser}
+        onNameClick={openNameEditor}
+      />
       <Suspense
         fallback={
           // While useSearchParams() is dehydrating, keep the welcome overlay
@@ -65,14 +77,29 @@ export default function PersonalCabinetPage() {
           )
         }
       >
-        <CabinetContent onAuthChange={setAuthed} />
+        <CabinetContent
+          onAuthChange={setAuthed}
+          onUserChange={setCurrentUser}
+          nameFocusRequest={nameFocusRequest}
+        />
       </Suspense>
     </div>
   );
 }
 
-function CabinetHeader({ authenticated }: { authenticated: boolean }) {
+function CabinetHeader({
+  authenticated,
+  user,
+  onNameClick,
+}: {
+  authenticated: boolean;
+  user: User | null;
+  onNameClick: () => void;
+}) {
   const router = useRouter();
+  // Trimmed display name; an empty string means "name not set yet".
+  const displayName =
+    user && typeof user.full_name === "string" ? user.full_name.trim() : "";
   return (
     <header className="bg-white/90 backdrop-blur border-b border-slate-200/80 sticky top-0 z-20">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
@@ -83,17 +110,32 @@ function CabinetHeader({ authenticated }: { authenticated: boolean }) {
         </div>
         <div className="flex items-center gap-2">
           {authenticated && (
-            <button
-              type="button"
-              onClick={() => {
-                clearToken();
-                router.replace("/");
-              }}
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-[rgb(6,25,69)] px-3 py-2 rounded-xl hover:bg-slate-100 transition-colors"
-            >
-              <LogOut className="w-4 h-4" />
-              <span className="hidden sm:inline">Выйти</span>
-            </button>
+            <>
+              {displayName ? (
+                <span className="text-xs sm:text-sm font-semibold text-slate-700 max-w-[9rem] sm:max-w-none truncate">
+                  {displayName}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onNameClick}
+                  className="text-xs sm:text-sm font-semibold text-[#1D4ED8] hover:underline"
+                >
+                  Ваше имя
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  clearToken();
+                  router.replace("/");
+                }}
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-[rgb(6,25,69)] px-3 py-2 rounded-xl hover:bg-slate-100 transition-colors"
+              >
+                <LogOut className="w-4 h-4" />
+                <span className="hidden sm:inline">Выйти</span>
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -105,8 +147,12 @@ function CabinetHeader({ authenticated }: { authenticated: boolean }) {
 
 function CabinetContent({
   onAuthChange,
+  onUserChange,
+  nameFocusRequest,
 }: {
   onAuthChange: (authed: boolean) => void;
+  onUserChange: (user: User | null) => void;
+  nameFocusRequest: number;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -266,6 +312,11 @@ function CabinetContent({
     onAuthChange(Boolean(user));
   }, [user, onAuthChange]);
 
+  // Mirror the profile upward so the header can render the name / shortcut.
+  useEffect(() => {
+    onUserChange(user);
+  }, [user, onUserChange]);
+
   // Open the Step 3 onboarding overlay once a freshly registered user lands in
   // the cabinet with the ?welcome=1 flag set.
   useEffect(() => {
@@ -405,33 +456,40 @@ function CabinetContent({
     );
   }
 
-  return (
-    <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
-      <div className="mb-6">
-        <h1 className={`text-2xl sm:text-3xl ${HEADING}`}>
-          Личный кабинет
-          {typeof user.full_name === "string" && user.full_name
-            ? `, ${user.full_name}`
-            : ""}
-        </h1>
-        <p className="text-slate-500 mt-1 text-sm">{typeof user.email === "string" ? user.email : ""}</p>
-      </div>
+  // Initial tab handed to the dashboard. Bumped together with `profileFocusNonce`
+  // so repeated "Ваше имя" clicks re-open the profile tab with focus.
+  const [initialTab, setInitialTab] = useState<CabinetTab>("chat");
+  const [profileFocusNonce, setProfileFocusNonce] = useState<number>(0);
 
+  // Header shortcut target: open the profile tab and focus the ФИО field.
+  useEffect(() => {
+    if (nameFocusRequest <= 0) return;
+    setMode("dashboard");
+    setInitialTab("profile");
+    setProfileFocusNonce(nameFocusRequest);
+  }, [nameFocusRequest]);
+
+  return (
+    <main className="flex-1 max-w-6xl w-full mx-auto px-0 py-0 sm:px-6 sm:py-6">
       {typeof error === "string" && error && (
-        <div className={`${EMERALD_PANEL} mb-5 rounded-xl px-4 py-3 text-sm`}>
+        <div className={`${EMERALD_PANEL} mx-4 sm:mx-0 mb-5 rounded-xl px-4 py-3 text-sm`}>
           {error}
         </div>
       )}
 
       {mode === "create" ? (
-        <CreateApplicationCard
-          onCreated={handleCreated}
-          onError={(message) => setError(asErrorMessage(message))}
-        />
+        <div className="px-4 sm:px-0">
+          <CreateApplicationCard
+            onCreated={handleCreated}
+            onError={(message) => setError(asErrorMessage(message))}
+          />
+        </div>
       ) : (
         <Dashboard
           user={user}
           applications={applications}
+          initialTab={initialTab}
+          profileFocusNonce={profileFocusNonce}
           onUpload={handleUpload}
           onSubmit={handleSubmit}
           onProfileUpdate={handleProfileUpdate}
@@ -471,6 +529,8 @@ function CabinetContent({
 function Dashboard({
   user,
   applications,
+  initialTab,
+  profileFocusNonce,
   onUpload,
   onSubmit,
   onProfileUpdate,
@@ -484,6 +544,10 @@ function Dashboard({
 }: {
   user: User;
   applications: Application[];
+  // Starting tab, updated by the parent when the header shortcut is used.
+  initialTab: CabinetTab;
+  // Bumped by the header shortcut to re-focus the profile name field.
+  profileFocusNonce: number;
   onUpload: (applicationId: number, file: File) => Promise<ApplicationDocument>;
   onSubmit: (applicationId: number) => Promise<Application>;
   onProfileUpdate: (updated: User) => void;
@@ -498,7 +562,12 @@ function Dashboard({
   // Defensive: the parent may momentarily pass a non-array during state churn.
   const safeApps = Array.isArray(applications) ? applications : [];
 
-  const [tab, setTab] = useState<CabinetTab>("chat");
+  const [tab, setTab] = useState<CabinetTab>(initialTab);
+
+  // Follow the tab requested by the header "Ваше имя" shortcut.
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab, profileFocusNonce]);
 
   // Default tab is the chat; other tabs are reachable without applications.
   // `strokeWidth={1.75}` keeps the tab icons minimalist and consistent.
@@ -511,7 +580,7 @@ function Dashboard({
   return (
     <div className="pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
       {/* Desktop tab bar */}
-      <div className="hidden lg:flex items-center gap-1.5 mb-6 bg-white rounded-2xl border border-slate-200/80 p-1.5 shadow-[0_12px_36px_rgba(15,23,42,0.05)]">
+      <div className="hidden lg:flex items-center gap-1.5 mb-6 mt-6 bg-white rounded-2xl border border-slate-200/80 p-1.5 shadow-[0_12px_36px_rgba(15,23,42,0.05)]">
         {tabs.map(({ id, label, Icon }) => (
           <button
             key={id}
@@ -541,28 +610,33 @@ function Dashboard({
       )}
 
       {tab === "case" && (
-        <CaseDocumentsTab
-          applications={safeApps}
-          onUpload={onUpload}
-          onSubmit={onSubmit}
-          onError={onError}
-          onActionComplete={onActionComplete}
-          onNewApplication={onNewApplication}
-        />
+        <div className="px-4 sm:px-0">
+          <CaseDocumentsTab
+            applications={safeApps}
+            onUpload={onUpload}
+            onSubmit={onSubmit}
+            onError={onError}
+            onActionComplete={onActionComplete}
+            onNewApplication={onNewApplication}
+          />
+        </div>
       )}
 
       {tab === "profile" && (
-        <ProfileSettingsTab
-          user={user}
-          applications={safeApps}
-          onProfileUpdate={onProfileUpdate}
-          onError={onError}
-          onRequestNotifications={onRequestNotifications}
-          onInstallApp={onInstallApp}
-          canInstallApp={canInstallApp}
-          pushPermission={pushPermission}
-          onActionComplete={onActionComplete}
-        />
+        <div className="px-4 sm:px-0">
+          <ProfileSettingsTab
+            user={user}
+            applications={safeApps}
+            onProfileUpdate={onProfileUpdate}
+            onError={onError}
+            onRequestNotifications={onRequestNotifications}
+            onInstallApp={onInstallApp}
+            canInstallApp={canInstallApp}
+            pushPermission={pushPermission}
+            onActionComplete={onActionComplete}
+            autoFocusName={profileFocusNonce > 0}
+          />
+        </div>
       )}
 
       {/* Mobile bottom tab bar (respects the iOS home-indicator safe area). */}

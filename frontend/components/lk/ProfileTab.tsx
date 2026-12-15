@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   Bell,
@@ -43,6 +43,7 @@ export function ProfileSettingsTab({
   canInstallApp,
   pushPermission,
   onActionComplete,
+  autoFocusName = false,
 }: {
   user: User;
   applications: Application[];
@@ -53,6 +54,8 @@ export function ProfileSettingsTab({
   canInstallApp: boolean;
   pushPermission: NotificationPermission;
   onActionComplete: () => void;
+  // When true the name field is focused and scrolled into view on mount.
+  autoFocusName?: boolean;
 }) {
   const [fullName, setFullName] = useState<string>(
     typeof user.full_name === "string" ? user.full_name : "",
@@ -69,6 +72,18 @@ export function ProfileSettingsTab({
 
   // Only render the "install app" card when the page is NOT already a PWA.
   const [standalone, setStandalone] = useState<boolean>(false);
+
+  // Focused name input, kept in a ref so the header shortcut can jump to it.
+  const nameInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!autoFocusName) return;
+    const input = nameInputRef.current;
+    if (!input) return;
+    // Smooth scroll first, then focus without the browser's instant jump.
+    input.scrollIntoView({ behavior: "smooth", block: "center" });
+    input.focus({ preventScroll: true });
+  }, [autoFocusName]);
 
   useEffect(() => {
     setFullName(typeof user.full_name === "string" ? user.full_name : "");
@@ -135,6 +150,8 @@ export function ProfileSettingsTab({
             <label className="block">
               <span className="block text-sm font-medium text-slate-700 mb-1.5">ФИО</span>
               <input
+                id="profile-fullname-input"
+                ref={nameInputRef}
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}

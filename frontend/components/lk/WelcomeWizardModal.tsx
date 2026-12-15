@@ -71,11 +71,11 @@ export function WelcomeOnboarding({ onClose }: { onClose: () => void }) {
         style={{
           width: "100%",
           maxWidth: `${handoff?.cardWidth || 440}px`,
-          height: `${handoff?.cardHeight || 640}px`,
+          height: `${handoff?.cardHeight || 600}px`,
           // Keep the card inside mobile viewports that have a bottom address bar.
-          maxHeight: "88dvh",
+          maxHeight: "calc(100dvh - 24px)",
         }}
-        className="relative bg-white rounded-3xl p-5 sm:p-7 flex flex-col justify-between overflow-hidden shadow-2xl"
+        className="relative bg-white rounded-3xl p-5 sm:p-7 flex flex-col overflow-hidden shadow-2xl"
       >
       {wizardPhase === 2 ? (
         <div className="flex flex-col h-full">

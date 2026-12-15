@@ -8,7 +8,6 @@ import {
   loginUser,
   registerUser,
   getApiErrorMessage,
-  uploadApplicationDocument,
 } from "@/src/api/client";
 import {
   Car,
@@ -28,7 +27,6 @@ import {
   QrCode,
   FileCheck2,
   ChevronDown,
-  Paperclip,
 } from "lucide-react";
 
 type CreditType = "auto" | "consumer" | "card";
@@ -114,8 +112,8 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
   const [bank, setBank] = useState<string>("Т-Банк");
   const [closed, setClosed] = useState<boolean>(false);
   const [issueDate, setIssueDate] = useState<string>(ISSUE_DATE_OPTIONS[0].value);
-  // Pre-selected service chip depends on the default credit type.
-  const [services, setServices] = useState<string[]>([DEFAULT_SERVICE_BY_TYPE.auto]);
+  // Refund calculation inputs (services chips were removed from Step 1).
+
   // Step 1 - photo mode inputs.
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -127,9 +125,8 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
   const [password, setPassword] = useState<string>("");
   const [authLoading, setAuthLoading] = useState<boolean>(false);
   const [authError, setAuthError] = useState<string>("");
-  // Documents attached right inside the Step 2 modal (detailed audit upload).
-  const [authFiles, setAuthFiles] = useState<File[]>([]);
-  const authFileInputRef = useRef<HTMLInputElement>(null);
+  // "services" holds the pre-selected product chip rendered in the Step 2 summary.
+  const [services] = useState<string[]>([DEFAULT_SERVICE_BY_TYPE.auto]);
 
   // ---- FLIP morphing modal state ----
   // The card is rendered inside a fixed overlay on Step 2. To make it "fly" from
@@ -149,12 +146,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
     window.setTimeout(() => fileInputRef.current?.focus(), 400);
   }, [photoSignal]);
 
-  // Service chips shown for the currently selected credit type.
-  const activeServiceOptions = useMemo(
-    () => SERVICE_OPTIONS_BY_TYPE[creditType],
-    [creditType]
-  );
-
+  // Preliminary refund range shown in the Step 2 summary.
   const refundRange = useMemo(() => {
     const isAuto = creditType === "auto";
     const minP = isAuto ? 8 : 6;
@@ -202,7 +194,8 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
 
     // Measure the card's current on-page position (FLIP "First" + "Last").
     const source = rootRef.current?.getBoundingClientRect();
-    // Capture the calculator's natural dimensions so Step 2 can match them.
+    // Capture the calculator's exact on-page dimensions so Step 2 (and Step 3)
+    // can match them pixel-for-pixel and never resize or shift.
     const width = Math.round(source?.width || 440);
     const height = Math.round(source?.height || 640);
     let dx = 0;
@@ -256,17 +249,10 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
     setFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const toggleService = (value: string) => {
-    setServices((prev) =>
-      prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value]
-    );
-  };
-
-  // Switching the credit type resets the selected service chips to the new defaults.
+  // Switching the credit type only changes the product (no service chips anymore).
   const selectCreditType = (next: CreditType) => {
     if (next === creditType) return;
     setCreditType(next);
-    setServices([DEFAULT_SERVICE_BY_TYPE[next]]);
   };
 
   // Camera button: real camera on mobile, QR handoff on desktop.
@@ -279,18 +265,6 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
     cameraInputRef.current?.click();
   };
 
-  // Add files selected inside the Step 2 modal (detailed audit upload).
-  const addAuthFiles = (incoming: FileList | null) => {
-    if (!incoming) return;
-    const allowed = ["image/jpeg", "image/png", "application/pdf"];
-    const next = Array.from(incoming).filter((f) => allowed.includes(f.type));
-    setAuthFiles((prev) => [...prev, ...next]);
-  };
-
-  const removeAuthFile = (index: number) => {
-    setAuthFiles((prev) => prev.filter((_, i) => i !== index));
-  };
-
   // Turn any thrown value into a readable Russian message for the modal.
   const resolveAuthError = (err: unknown): string =>
     getApiErrorMessage(
@@ -298,21 +272,13 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
       "Не удалось выполнить действие. Проверьте данные и попробуйте снова.",
     );
 
-  // Create the application for the current calculator context and immediately
-  // upload any files the user attached inside the Step 2 modal.
+  // Create the application for the current calculator context (Step 2 modal).
   const persistApplicationAndFiles = async (): Promise<void> => {
-    const created = await createApplication({
+    await createApplication({
       credit_type: creditType,
       bank,
       loan_amount: amount,
     });
-    for (const file of authFiles) {
-      try {
-        await uploadApplicationDocument(created.id, file);
-      } catch {
-        // A single failed upload must not abort the whole onboarding flow.
-      }
-    }
   };
 
   // Instant registration: generate a temporary password, register, login, then
@@ -397,7 +363,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
     <div
       id="audit-widget"
       ref={rootRef}
-      className={`h-full flex flex-col bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-[0_20px_50px_rgba(15,23,42,0.08)] p-5 sm:p-7 transition-opacity duration-200 ${
+      className={`h-[calc(100dvh-132px)] min-h-[520px] max-h-[640px] lg:h-[640px] lg:min-h-0 lg:max-h-none flex flex-col bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-[0_20px_50px_rgba(15,23,42,0.08)] p-5 sm:p-7 transition-opacity duration-200 ${
         step === 2 ? "opacity-0 pointer-events-none" : "opacity-100"
       }`}>
       {/* Progress header */}
@@ -582,32 +548,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-2">
-                  Что было оформлено?
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  {activeServiceOptions.map((opt) => {
-                    const active = services.includes(opt);
-                    return (
-                      <button
-                        key={opt}
-                        type="button"
-                        onClick={() => toggleService(opt)}
-                        aria-pressed={active}
-                        className={`px-3 py-1.5 rounded-xl text-xs leading-snug border transition-all ${
-                          active
-                            ? "bg-blue-50 text-primary border-primary/30 font-medium"
-                            : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"
-                        }`}
-                      >
-                        {active && <Check className="w-3 h-3 inline mr-1" />}
-                        {opt}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+              <div className="flex-1 flex flex-col justify-between gap-2 sm:gap-3 overflow-y-auto">
 
               <label className="flex items-center gap-3 pt-1 cursor-pointer select-none">
                 <span
@@ -627,6 +568,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                   Кредит закрыт (не более 3 лет после закрытия)
                 </span>
               </label>
+              </div>
             </>
           ) : (
 
@@ -951,48 +893,11 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
               </div>
             </div>
 
-            {/* Compact optional document upload for the detailed audit. */}
-            <input
-              ref={authFileInputRef}
-              type="file"
-              accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
-              multiple
-              className="hidden"
-              onChange={(e) => addAuthFiles(e.target.files)}
-            />
-            <button
-              type="button"
-              onClick={() => authFileInputRef.current?.click()}
-              className="w-full flex items-center gap-2.5 border border-dashed border-blue-200 bg-blue-50/40 hover:bg-blue-50 rounded-xl px-3.5 py-2.5 text-left transition-colors mb-2"
-            >
-              <Paperclip className="w-4 h-4 text-primary shrink-0" />
-              <span className="text-xs text-slate-700">
-                Прикрепить фото/PDF договора для подробного аудита (можно позже в личном кабинете)
-              </span>
-            </button>
-            {authFiles.length > 0 && (
-              <ul className="space-y-1.5 mb-2.5">
-                {authFiles.map((file, idx) => (
-                  <li
-                    key={`${file.name}-${idx}`}
-                    className="flex items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5"
-                  >
-                    <span className="flex items-center gap-2 min-w-0">
-                      <FileText className="w-3.5 h-3.5 text-primary shrink-0" />
-                      <span className="text-xs text-slate-700 truncate">{file.name}</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => removeAuthFile(idx)}
-                      aria-label="Удалить файл"
-                      className="text-slate-400 hover:text-red-500 transition-colors shrink-0"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+            {/* Primary CTA: bold call to action placed above the auth tabs. */}
+            <p className="text-base sm:text-[17px] font-extrabold text-[rgb(6,25,69)] leading-snug mb-3">
+              Создайте личный кабинет в 1 клик, чтобы получить бесплатную консультацию и подробный
+              аудит:
+            </p>
 
             {/* Stylish tabs: Регистрация (default) / Вход. */}
             <div className="grid grid-cols-2 p-1 rounded-xl bg-slate-100 mb-3.5">
@@ -1260,7 +1165,8 @@ function Step1Preview({
         </div>
       </div>
 
-      <div className="flex-1 flex flex-col justify-between gap-3.5">
+      <div className="flex-1 flex flex-col justify-between gap-2 sm:gap-3">
+
         {/* Credit type selector (static). */}
         <div className="grid grid-cols-3 gap-2">
           <div
@@ -1342,31 +1248,6 @@ function Step1Preview({
               {ISSUE_DATE_OPTIONS.find((o) => o.value === issueDate)?.label ?? ""}
             </div>
             <ChevronDown className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-          </div>
-        </div>
-
-        {/* Services block (static). */}
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-2">
-            Что было оформлено?
-          </label>
-          <div className="flex flex-wrap gap-2">
-            {SERVICE_OPTIONS_BY_TYPE[creditType].map((opt) => {
-              const active = services.includes(opt);
-              return (
-                <span
-                  key={opt}
-                  className={`px-3 py-1.5 rounded-xl text-xs leading-snug border transition-all ${
-                    active
-                      ? "bg-blue-50 text-primary border-primary/30 font-medium"
-                      : "bg-white text-slate-600 border-slate-200"
-                  }`}
-                >
-                  {active && <Check className="w-3 h-3 inline mr-1" />}
-                  {opt}
-                </span>
-              );
-            })}
           </div>
         </div>
 

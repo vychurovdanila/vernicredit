@@ -38,15 +38,15 @@ import {
   statusLabel,
 } from "./types";
 
-// ==== РЎРѕР·РґР°РЅРёРµ Р·Р°СЏРІРєРё ====
+// ==== Создание заявки ====
 
 const CREATION_BANKS = [
-  "Рў-Р‘Р°РЅРє",
-  "РЎР±РµСЂР±Р°РЅРє",
-  "Р’РўР‘",
-  "РђР»СЊС„Р°-Р‘Р°РЅРє",
-  "Р“Р°Р·РїСЂРѕРјР±Р°РЅРє",
-  "Р”СЂСѓРіРѕР№ Р±Р°РЅРє",
+  "Т-Банк",
+  "Сбербанк",
+  "ВТБ",
+  "Альфа-Банк",
+  "Газпромбанк",
+  "Другой банк",
 ];
 
 const CREATION_OPTIONS: {
@@ -56,9 +56,9 @@ const CREATION_OPTIONS: {
   maxPct: number;
   Icon: typeof Home;
 }[] = [
-  { value: "auto", label: "РђРІС‚РѕРєСЂРµРґРёС‚", minPct: 8, maxPct: 18, Icon: Home },
-  { value: "consumer", label: "РџРѕС‚СЂРµР±РёС‚РµР»СЊСЃРєРёР№", minPct: 6, maxPct: 16, Icon: FileText },
-  { value: "card", label: "РљР°СЂС‚Р°", minPct: 6, maxPct: 16, Icon: ShieldCheck },
+  { value: "auto", label: "Автокредит", minPct: 8, maxPct: 18, Icon: Home },
+  { value: "consumer", label: "Потребительский", minPct: 6, maxPct: 16, Icon: FileText },
+  { value: "card", label: "Карта", minPct: 6, maxPct: 16, Icon: ShieldCheck },
 ];
 
 export function CreateApplicationCard({
@@ -103,14 +103,14 @@ export function CreateApplicationCard({
           <Plus className="w-5 h-5 text-[#1D4ED8]" />
         </span>
         <div>
-          <h2 className={`text-xl ${HEADING}`}>РЎРѕР·РґР°С‚СЊ Р·Р°СЏРІРєСѓ РЅР° РІРѕР·РІСЂР°С‚</h2>
+          <h2 className={`text-xl ${HEADING}`}>Создать заявку на возврат</h2>
           <p className="text-slate-500 text-sm mt-0.5">
-            Р’С‹Р±РµСЂРёС‚Рµ РєСЂРµРґРёС‚, СѓРєР°Р¶РёС‚Рµ Р±Р°РЅРє Рё СЃСѓРјРјСѓ вЂ” СЂР°СЃС‡С‘С‚ РїРѕСЏРІРёС‚СЃСЏ СЃСЂР°Р·Сѓ.
+            Выберите кредит, укажите банк и сумму — расчёт появится сразу.
           </p>
         </div>
       </div>
 
-      <p className="text-sm font-medium text-slate-700 mb-2">РўРёРї РєСЂРµРґРёС‚Р°</p>
+      <p className="text-sm font-medium text-slate-700 mb-2">Тип кредита</p>
       <div className="grid grid-cols-3 gap-2 mb-5">
         {CREATION_OPTIONS.map((o) => {
           const Icon = o.Icon;
@@ -134,7 +134,7 @@ export function CreateApplicationCard({
       </div>
 <div className="grid sm:grid-cols-2 gap-4 mb-5">
         <label className="block">
-          <span className="block text-sm font-medium text-slate-700 mb-1.5">Р‘Р°РЅРє</span>
+          <span className="block text-sm font-medium text-slate-700 mb-1.5">Банк</span>
           <select
             value={bank}
             onChange={(e) => setBank(e.target.value)}
@@ -149,7 +149,7 @@ export function CreateApplicationCard({
         </label>
         <label className="block">
           <span className="block text-sm font-medium text-slate-700 mb-1.5">
-            РЎСѓРјРјР° РєСЂРµРґРёС‚Р°
+            Сумма кредита
           </span>
           <input
             type="number"
@@ -159,19 +159,19 @@ export function CreateApplicationCard({
             onChange={(e) => setAmount(Number(e.target.value) || 0)}
             className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20"
           />
-          <span className="block text-xs text-slate-400 mt-1">РњРёРЅРёРјСѓРј 50 000 в‚Ѕ</span>
+          <span className="block text-xs text-slate-400 mt-1">Минимум 50 000 ₽</span>
         </label>
       </div>
 
       <div className={`${EMERALD_PANEL} rounded-xl p-4 mb-5`}>
         <p className="text-xs font-medium text-emerald-800/80 mb-1">
-          РџСЂРµРґРІР°СЂРёС‚РµР»СЊРЅР°СЏ РІРёР»РєР° РІРѕР·РІСЂР°С‚Р° ({option.minPct}вЂ“{option.maxPct}%)
+          Предварительная вилка возврата ({option.minPct}–{option.maxPct}%)
         </p>
         <p className="text-2xl font-extrabold">
-          {formatRub(rangeMin)} вЂ“ {formatRub(rangeMax)} в‚Ѕ
+          {formatRub(rangeMin)} – {formatRub(rangeMax)} ₽
         </p>
         <p className="text-xs text-emerald-900/70 mt-1">
-          РС‚РѕРіРѕРІР°СЏ СЃСѓРјРјР° Р·Р°РІРёСЃРёС‚ РѕС‚ СѓСЃР»РѕРІРёР№ Р±Р°РЅРєР° Рё СЂРµР·СѓР»СЊС‚Р°С‚РѕРІ Р°СѓРґРёС‚Р° РґРѕРіРѕРІРѕСЂР°.
+          Ртоговая сумма зависит от условий банка и результатов аудита договора.
         </p>
       </div>
 
@@ -184,12 +184,12 @@ export function CreateApplicationCard({
         {creating ? (
           <>
             <Loader2 className="w-4 h-4 animate-spin" />
-            РЎРѕР·РґР°С‘Рј Р·Р°СЏРІРєСѓвЂ¦
+            Создаём заявку…
           </>
         ) : (
           <>
             <Upload className="w-4 h-4" />
-            РЎРѕР·РґР°С‚СЊ Р·Р°СЏРІРєСѓ Рё РїРµСЂРµР№С‚Рё Рє Р·Р°РіСЂСѓР·РєРµ РґРѕРіРѕРІРѕСЂР°
+            Создать заявку и перейти к загрузке договора
           </>
         )}
       </button>
@@ -197,12 +197,12 @@ export function CreateApplicationCard({
   );
 }
 
-// ==== Р”РµР»Р°: РґРѕРєСѓРјРµРЅС‚С‹, СЃС‚СЂР°С‚РµРіРёСЏ, СЌС‚Р°РїС‹, Р·Р°РіСЂСѓР·РєР° ====
+// ==== Дела: документы, стратегия, этапы, загрузка ====
 
 const AUDIT_CHECKLIST = [
-  { key: "title", label: "РўРёС‚СѓР»СЊРЅС‹Р№ Р»РёСЃС‚ РґРѕРіРѕРІРѕСЂР°" },
-  { key: "terms", label: "РРЅРґРёРІРёРґСѓР°Р»СЊРЅС‹Рµ СѓСЃР»РѕРІРёСЏ" },
-  { key: "insurance", label: "Р—Р°СЏРІР»РµРЅРёРµ / РїРѕР»РёСЃ СЃС‚СЂР°С…РѕРІР°РЅРёСЏ" },
+  { key: "title", label: "Титульный лист договора" },
+  { key: "terms", label: "Рндивидуальные условия" },
+  { key: "insurance", label: "Заявление / полис страхования" },
 ];
 
 export function CaseDocumentsTab({
@@ -240,7 +240,7 @@ export function CaseDocumentsTab({
     uploadAnchorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  // The "+ РќРѕРІР°СЏ Р·Р°СЏРІРєР°" action lives inside the "Р”РµР»Р°" tab header.
+  // The "+ Новая заявка" action lives inside the "Дела" tab header.
   const newApplicationButton = (
     <button
       type="button"
@@ -248,7 +248,7 @@ export function CaseDocumentsTab({
       className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1D4ED8] border border-slate-200 rounded-xl px-4 py-2 hover:bg-blue-50 transition-colors"
     >
       <Plus className="w-4 h-4" />
-      РќРѕРІР°СЏ Р·Р°СЏРІРєР°
+      Новая заявка
     </button>
   );
 
@@ -256,7 +256,7 @@ export function CaseDocumentsTab({
     return (
       <div className="max-w-3xl mx-auto space-y-6">
         <div className="flex items-center justify-between gap-3">
-          <h2 className={`text-xl ${HEADING}`}>Р’Р°С€Рё РґРµР»Р°</h2>
+          <h2 className={`text-xl ${HEADING}`}>Ваши дела</h2>
           {newApplicationButton}
         </div>
         <div
@@ -266,7 +266,7 @@ export function CaseDocumentsTab({
             <span className="w-11 h-11 rounded-xl bg-blue-50 flex items-center justify-center shrink-0">
               <FileText className="w-5 h-5 text-[#1D4ED8]" />
             </span>
-            <p className="text-slate-600 text-sm">РЈ РІР°СЃ РїРѕРєР° РЅРµС‚ Р°РєС‚РёРІРЅС‹С… РґРµР»</p>
+            <p className="text-slate-600 text-sm">У вас пока нет активных дел</p>
           </div>
           {newApplicationButton}
         </div>
@@ -283,9 +283,9 @@ export function CaseDocumentsTab({
     <div className="grid lg:grid-cols-3 gap-6 lg:gap-8 items-start">
       {/* Main column */}
       <div className="lg:col-span-2 space-y-6">
-        {/* Tab header: title + the "+ РќРѕРІР°СЏ Р·Р°СЏРІРєР°" action moved here. */}
+        {/* Tab header: title + the "+ Новая заявка" action moved here. */}
         <div className="flex items-center justify-between gap-3">
-          <h2 className={`text-xl ${HEADING}`}>Р’Р°С€Рё РґРµР»Р°</h2>
+          <h2 className={`text-xl ${HEADING}`}>Ваши дела</h2>
           {newApplicationButton}
         </div>
         {safeApps.length > 1 && (
@@ -301,7 +301,7 @@ export function CaseDocumentsTab({
                     : "bg-white border-slate-200 text-slate-600 hover:border-slate-300"
                 }`}
               >
-                {creditTypeLabel(app.credit_type)} В· Р·Р°СЏРІРєР° в„–{app.id}
+                {creditTypeLabel(app.credit_type)} · заявка №{app.id}
               </button>
             ))}
           </div>
@@ -312,9 +312,9 @@ export function CaseDocumentsTab({
 
         {/* Audit checklist */}
         <div className={`${CARD} p-5 sm:p-6`}>
-          <h3 className={`text-lg ${HEADING} mb-1`}>Р§РµРіРѕ РЅРµ С…РІР°С‚Р°РµС‚ РґР»СЏ РїРѕР»РЅРѕРіРѕ Р°СѓРґРёС‚Р°</h3>
+          <h3 className={`text-lg ${HEADING} mb-1`}>Чего не хватает для полного аудита</h3>
           <p className="text-slate-500 text-sm mb-4">
-            РџСЂРёРєСЂРµРїРёС‚Рµ СЌС‚Рё СЃС‚СЂР°РЅРёС†С‹, С‡С‚РѕР±С‹ СЋСЂРёСЃС‚ РїРѕРґРіРѕС‚РѕРІРёР» С‚РѕС‡РЅС‹Р№ РїР»Р°РЅ РІРѕР·РІСЂР°С‚Р°.
+            Прикрепите эти страницы, чтобы юрист подготовил точный план возврата.
           </p>
           <ul className="space-y-2.5">
             {AUDIT_CHECKLIST.map((item) => {
@@ -372,19 +372,19 @@ function CaseStrategyCard({ status }: { status: string }) {
     <div className={`${CARD} p-5 sm:p-6`}>
       <div className="flex items-center gap-2 mb-1">
         <ShieldCheck className="w-5 h-5 text-[#1D4ED8]" />
-        <h3 className={`text-lg ${HEADING}`}>РЎС‚СЂР°С‚РµРіРёСЏ РІРѕР·РІСЂР°С‚Р°</h3>
+        <h3 className={`text-lg ${HEADING}`}>Стратегия возврата</h3>
       </div>
       <p className="text-slate-500 text-sm mb-4">
-        Р®СЂРёСЃС‚ РїРѕРґР±РµСЂС‘С‚ РѕСЃРЅРѕРІР°РЅРёСЏ РґР»СЏ РІРѕР·РІСЂР°С‚Р° Рё СЃРѕРіР»Р°СЃСѓРµС‚ С€Р°РіРё СЃ Р±Р°РЅРєРѕРј.
+        Юрист подберёт основания для возврата и согласует шаги с банком.
       </p>
       <ul className="mt-4 space-y-2 text-sm text-slate-600">
         <li className="flex items-start gap-2">
           <Check className="w-4 h-4 text-[#1D4ED8] mt-0.5 shrink-0" />
-          РљРѕРјРёСЃСЃРёСЋ РІС‹ РїР»Р°С‚РёС‚Рµ С‚РѕР»СЊРєРѕ РїРѕСЃР»Рµ Р·Р°С‡РёСЃР»РµРЅРёСЏ СЃСЂРµРґСЃС‚РІ Р±Р°РЅРєРѕРј
+          Комиссию вы платите только после зачисления средств банком
         </li>
         <li className="flex items-start gap-2">
           <Check className="w-4 h-4 text-[#1D4ED8] mt-0.5 shrink-0" />
-          РќРёРєР°РєРёС… РїСЂРµРґРѕРїР»Р°С‚ Р·Р° СЂР°Р±РѕС‚Сѓ РїРѕ РІР°С€РµРјСѓ РґРµР»Сѓ
+          Никаких предоплат за работу по вашему делу
         </li>
       </ul>
     </div>
@@ -406,14 +406,14 @@ function ActiveApplicationCard({
         <div>
           <h2 className={`text-xl ${HEADING}`}>{application.bank}</h2>
           <p className="text-slate-500 text-sm mt-0.5">
-            {creditTypeLabel(application.credit_type)} В· Р·Р°СЏРІРєР° в„–{application.id}
+            {creditTypeLabel(application.credit_type)} · заявка №{application.id}
           </p>
         </div>
         {/* Clickable status badge: scrolls to the document upload zone. */}
         <button
           type="button"
           onClick={onStatusClick}
-          title="РџРµСЂРµР№С‚Рё Рє Р·Р°РіСЂСѓР·РєРµ РґРѕРєСѓРјРµРЅС‚РѕРІ"
+          title="Перейти к загрузке документов"
           className={`inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full whitespace-nowrap transition-transform hover:scale-[1.03] ${statusBadgeClass(
             application.status,
           )}`}
@@ -425,24 +425,24 @@ function ActiveApplicationCard({
 
       <div className="grid sm:grid-cols-2 gap-4 mb-5">
         <div className="rounded-xl border border-slate-200/80 p-4">
-          <p className="text-xs text-slate-500 mb-1">РЎСѓРјРјР° РєСЂРµРґРёС‚Р°</p>
-          <p className={`text-lg ${HEADING}`}>{formatRub(application.loan_amount)} в‚Ѕ</p>
+          <p className="text-xs text-slate-500 mb-1">Сумма кредита</p>
+          <p className={`text-lg ${HEADING}`}>{formatRub(application.loan_amount)} ₽</p>
         </div>
         <div className="rounded-xl border border-slate-200/80 p-4">
-          <p className="text-xs text-slate-500 mb-1">Р”Р°С‚Р° Р·Р°СЏРІРєРё</p>
+          <p className="text-xs text-slate-500 mb-1">Дата заявки</p>
           <p className={`text-lg ${HEADING}`}>{formatDate(application.created_at)}</p>
         </div>
       </div>
 
       <div className={`${EMERALD_PANEL} rounded-xl p-4`}>
         <p className="text-xs font-medium text-emerald-800/80 mb-1">
-          РџСЂРµРґРІР°СЂРёС‚РµР»СЊРЅР°СЏ РІРёР»РєР° РІРѕР·РІСЂР°С‚Р°
+          Предварительная вилка возврата
         </p>
         <p className="text-2xl font-extrabold">
-          {formatRub(application.pre_return_min)} вЂ“ {formatRub(application.pre_return_max)} в‚Ѕ
+          {formatRub(application.pre_return_min)} – {formatRub(application.pre_return_max)} ₽
         </p>
         <p className="text-xs text-emerald-900/70 mt-1">
-          РС‚РѕРіРѕРІР°СЏ СЃСѓРјРјР° Р·Р°РІРёСЃРёС‚ РѕС‚ СѓСЃР»РѕРІРёР№ Р±Р°РЅРєР° Рё СЂРµР·СѓР»СЊС‚Р°С‚РѕРІ Р°СѓРґРёС‚Р° РґРѕРіРѕРІРѕСЂР°.
+          Ртоговая сумма зависит от условий банка и результатов аудита договора.
         </p>
       </div>
     </div>
@@ -454,7 +454,7 @@ function StageTracker({ status }: { status: string }) {
 
   return (
     <div className={`${CARD} p-5 sm:p-7`}>
-      <h3 className={`text-lg ${HEADING} mb-5`}>Р­С‚Р°РїС‹ РґРµР»Р°</h3>
+      <h3 className={`text-lg ${HEADING} mb-5`}>Этапы дела</h3>
       <ol className="space-y-4">
         {STAGES.map((stage) => {
           const done = stage.id < currentStage;
@@ -550,11 +550,11 @@ function UploadBlock({
 
     const ext = `.${file.name.split(".").pop()?.toLowerCase() ?? ""}`;
     if (!ALLOWED.includes(ext)) {
-      setLocalError("Р Р°Р·СЂРµС€РµРЅС‹ С‚РѕР»СЊРєРѕ С„Р°Р№Р»С‹ PDF, JPG Рё PNG.");
+      setLocalError("Разрешены только файлы PDF, JPG и PNG.");
       return;
     }
     if (file.size > MAX_BYTES) {
-      setLocalError("Р¤Р°Р№Р» РїСЂРµРІС‹С€Р°РµС‚ Р»РёРјРёС‚ 15 РњР‘.");
+      setLocalError("Файл превышает лимит 15 МБ.");
       return;
     }
 
@@ -591,10 +591,10 @@ function UploadBlock({
 
   return (
     <div className={`${CARD} p-5 sm:p-7`}>
-      <h3 className={`text-lg ${HEADING} mb-1`}>Р—Р°РіСЂСѓР·РєР° СЃС‚СЂР°РЅРёС† РґРѕРіРѕРІРѕСЂР°</h3>
+      <h3 className={`text-lg ${HEADING} mb-1`}>Загрузка страниц договора</h3>
       <p className="text-slate-500 text-sm mb-5">
-        РџСЂРёРєСЂРµРїРёС‚Рµ С„РѕС‚РѕРіСЂР°С„РёРё РёР»Рё СЃРєР°РЅ РґРѕРіРѕРІРѕСЂР° вЂ” СЋСЂРёСЃС‚ РїСЂРѕРІРµСЂРёС‚ СѓСЃР»РѕРІРёСЏ Рё РїРѕРґРіРѕС‚РѕРІРёС‚ РїР»Р°РЅ
-        РІРѕР·РІСЂР°С‚Р°.
+        Прикрепите фотографии или скан договора — юрист проверит условия и подготовит план
+        возврата.
       </p>
 
       <div
@@ -625,7 +625,7 @@ function UploadBlock({
         {uploading ? (
           <div className="flex flex-col items-center text-[#1D4ED8]">
             <Loader2 className="w-8 h-8 animate-spin mb-3" />
-            <p className="font-medium text-sm">Р—Р°РіСЂСѓР¶Р°РµРј С„Р°Р№Р»вЂ¦</p>
+            <p className="font-medium text-sm">Загружаем файл…</p>
           </div>
         ) : (
           <div className="flex flex-col items-center">
@@ -633,9 +633,9 @@ function UploadBlock({
               <Upload className="w-6 h-6 text-[#1D4ED8]" />
             </span>
             <p className="font-semibold text-[rgb(6,25,69)]">
-              РџРµСЂРµС‚Р°С‰РёС‚Рµ С„Р°Р№Р» СЃСЋРґР° РёР»Рё РЅР°Р¶РјРёС‚Рµ РґР»СЏ РІС‹Р±РѕСЂР°
+              Перетащите файл сюда или нажмите для выбора
             </p>
-            <p className="text-xs text-slate-500 mt-1.5">PDF, JPG РёР»Рё PNG В· РґРѕ 15 РњР‘</p>
+            <p className="text-xs text-slate-500 mt-1.5">PDF, JPG или PNG · до 15 МБ</p>
           </div>
         )}
       </div>
@@ -656,7 +656,7 @@ function UploadBlock({
         className="sm:hidden mt-3 w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#1D4ED8] text-[#1D4ED8] font-semibold py-3.5 hover:bg-blue-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <Camera className="w-5 h-5" />
-        РЎРґРµР»Р°С‚СЊ С„РѕС‚Рѕ СЃС‚СЂР°РЅРёС†С‹
+        Сделать фото страницы
       </button>
 
       {typeof localError === "string" && localError && (
@@ -678,16 +678,16 @@ function UploadBlock({
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-[rgb(6,25,69)] truncate">
-                  {docTypeLabel(doc.doc_type)} В· С„Р°Р№Р» в„–{doc.id}
+                  {docTypeLabel(doc.doc_type)} · файл №{doc.id}
                 </p>
-                <p className="text-xs text-slate-500">Р—Р°РіСЂСѓР¶РµРЅ {formatDate(doc.created_at)}</p>
+                <p className="text-xs text-slate-500">Загружен {formatDate(doc.created_at)}</p>
               </div>
               <span className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-1 shrink-0">
                 {doc.status === "uploaded"
-                  ? "Р—Р°РіСЂСѓР¶РµРЅ"
+                  ? "Загружен"
                   : typeof doc.status === "string" && doc.status
                     ? doc.status
-                    : "Р—Р°РіСЂСѓР¶РµРЅ"}
+                    : "Загружен"}
               </span>
             </li>
           ))}
@@ -699,13 +699,13 @@ function UploadBlock({
           {submitting ? (
             <div className="w-full flex items-center justify-center gap-2 bg-[#1D4ED8] text-white font-semibold rounded-xl py-3.5">
               <Loader2 className="w-5 h-5 animate-spin" />
-              РћС‚РїСЂР°РІР»СЏРµРј РїР°РєРµС‚ РґРѕРєСѓРјРµРЅС‚РѕРІвЂ¦
+              Отправляем пакет документов…
             </div>
           ) : submitted ? (
             <div className="w-full flex items-start gap-2 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl px-4 py-3.5 text-sm font-medium">
               <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
               <span>
-                Р”РѕРєСѓРјРµРЅС‚С‹ РїРµСЂРµРґР°РЅС‹ СЋСЂРёСЃС‚Сѓ вЂў Р—Р°СЏРІРєР° РІР·СЏС‚Р° РІ Р°СѓРґРёС‚ (РѕС‚РІРµС‚ РІ С‚РµС‡РµРЅРёРµ 15 РјРёРЅСѓС‚)
+                Документы переданы юристу • Заявка взята в аудит (ответ в течение 15 минут)
               </span>
             </div>
           ) : (
@@ -717,8 +717,8 @@ function UploadBlock({
             >
               <Send className="w-5 h-5" />
               {application.status === "audit"
-                ? "РћС‚РїСЂР°РІРёС‚СЊ РѕР±РЅРѕРІР»С‘РЅРЅС‹Р№ РїР°РєРµС‚ РЅР° РїСЂРѕРІРµСЂРєСѓ"
-                : "РћС‚РїСЂР°РІРёС‚СЊ РґРѕРєСѓРјРµРЅС‚С‹ РЅР° РїСЂРѕРІРµСЂРєСѓ СЋСЂРёСЃС‚Сѓ"}
+                ? "Отправить обновлённый пакет на проверку"
+                : "Отправить документы на проверку юристу"}
             </button>
           )}
         </div>
@@ -727,22 +727,22 @@ function UploadBlock({
   );
 }
 
-// ---- РЈСЃР»РѕРІРёСЏ СЂР°Р±РѕС‚С‹ (РїРѕР±РѕС‡РЅР°СЏ РєР°СЂС‚РѕС‡РєР° РєРѕР»РѕРЅРєРё РґРµР») ----
+// ---- Условия работы (побочная карточка колонки дел) ----
 
 export function TermsCard({ onUploadClick }: { onUploadClick?: () => void }) {
   return (
     <div className={`${CARD} p-5 sm:p-6`}>
-      <h3 className={`text-lg ${HEADING} mb-3`}>РЈСЃР»РѕРІРёСЏ СЂР°Р±РѕС‚С‹</h3>
+      <h3 className={`text-lg ${HEADING} mb-3`}>Условия работы</h3>
       <div className={`${EMERALD_PANEL} rounded-xl p-4 mb-4`}>
-        <p className="text-2xl font-extrabold">0 в‚Ѕ</p>
-        <p className="text-sm mt-0.5">РїСЂРµРґРѕРїР»Р°С‚С‹ Р·Р° СЂР°Р±РѕС‚Сѓ РїРѕ РІР°С€РµРјСѓ РґРµР»Сѓ</p>
+        <p className="text-2xl font-extrabold">0 ₽</p>
+        <p className="text-sm mt-0.5">предоплаты за работу по вашему делу</p>
       </div>
       <p className="text-sm text-slate-600 leading-relaxed">
-        РљРѕРјРёСЃСЃРёСЋ РІС‹ РѕРїР»Р°С‡РёРІР°РµС‚Рµ С‚РѕР»СЊРєРѕ РїРѕСЃР»Рµ С‚РѕРіРѕ, РєР°Рє Р±Р°РЅРє Р·Р°С‡РёСЃР»РёС‚ СЃСЂРµРґСЃС‚РІР° РЅР° РІР°С€Сѓ РєР°СЂС‚Сѓ.
-        РќРёРєР°РєРёС… РїР»Р°С‚РµР¶РµР№ РІРїРµСЂС‘Рґ.
+        Комиссию вы оплачиваете только после того, как банк зачислит средства на вашу карту.
+        Никаких платежей вперёд.
       </p>
       <p className="text-sm text-slate-600 leading-relaxed mt-3">
-        Р”РѕРіРѕРІРѕСЂ РЅР° СЃРѕРїСЂРѕРІРѕР¶РґРµРЅРёРµ Р±СѓРґРµС‚ СЃС„РѕСЂРјРёСЂРѕРІР°РЅ РїРѕСЃР»Рµ Р±РµСЃРїР»Р°С‚РЅРѕРіРѕ Р°СѓРґРёС‚Р° РґРѕРєСѓРјРµРЅС‚РѕРІ.
+        Договор на сопровождение будет сформирован после бесплатного аудита документов.
       </p>
       {onUploadClick && (
         <button
@@ -751,7 +751,7 @@ export function TermsCard({ onUploadClick }: { onUploadClick?: () => void }) {
           className={`${PRIMARY_BTN} w-full mt-4 inline-flex items-center justify-center gap-2`}
         >
           <Upload className="w-5 h-5" />
-          Р—Р°РіСЂСѓР·РёС‚СЊ РґРѕРєСѓРјРµРЅС‚С‹
+          Загрузить документы
         </button>
       )}
     </div>

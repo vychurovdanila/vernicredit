@@ -65,15 +65,18 @@ export function WelcomeOnboarding({ onClose }: { onClose: () => void }) {
   }, []);
 
   return (
-    <div
-      style={{
-        width: "100%",
-        maxWidth: `${handoff?.cardWidth || 440}px`,
-        height: `${handoff?.cardHeight || 640}px`,
-        maxHeight: "92dvh",
-      }}
-      className="relative bg-white rounded-3xl p-5 sm:p-7 flex flex-col justify-between overflow-hidden shadow-2xl"
-    >
+    // Fixed full-screen modal overlay above the tab bar (z-40) and header (z-20).
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-sm p-3 overflow-y-auto">
+      <div
+        style={{
+          width: "100%",
+          maxWidth: `${handoff?.cardWidth || 440}px`,
+          height: `${handoff?.cardHeight || 640}px`,
+          // Keep the card inside mobile viewports that have a bottom address bar.
+          maxHeight: "88dvh",
+        }}
+        className="relative bg-white rounded-3xl p-5 sm:p-7 flex flex-col justify-between overflow-hidden shadow-2xl"
+      >
       {wizardPhase === 2 ? (
         <div className="flex flex-col h-full">
           <div className="flex items-center justify-between mb-4">
@@ -142,16 +145,16 @@ export function WelcomeOnboarding({ onClose }: { onClose: () => void }) {
             </div>
           </div>
 
-          <h2 className={`text-xl sm:text-2xl mb-1 ${HEADING}`}>Добро пожаловать в кабинет!</h2>
-          <p className="text-sm text-slate-500 mb-4">
+          <h2 className={`text-xl mb-1 ${HEADING}`}>Добро пожаловать в кабинет!</h2>
+          <p className="text-sm text-slate-500 mb-3">
             Заявка создана. Здесь вы управляете возвратом:
           </p>
 
-          <div className="flex-1 overflow-y-auto space-y-2.5">
+          <div className="flex-1 overflow-y-auto space-y-2">
             {points.map(({ Icon, title, desc, emerald }) => (
               <div
                 key={title}
-                className={`flex items-start gap-3 rounded-2xl px-3.5 py-3 ${
+                className={`flex items-start gap-3 rounded-2xl px-3 py-2.5 ${
                   emerald
                     ? "bg-emerald-50/85 border border-emerald-200"
                     : "bg-slate-50 border border-slate-200/80"
@@ -175,12 +178,13 @@ export function WelcomeOnboarding({ onClose }: { onClose: () => void }) {
           <button
             type="button"
             onClick={onClose}
-            className="mt-4 w-full bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold rounded-xl px-6 py-3 transition-all duration-200"
+            className="mt-3 w-full bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold rounded-xl px-6 py-3 transition-all duration-200"
           >
             Понятно
           </button>
         </div>
       )}
+      </div>
     </div>
   );
 }

@@ -363,7 +363,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
     <div
       id="audit-widget"
       ref={rootRef}
-      className={`h-[calc(100dvh-132px)] min-h-[520px] max-h-[640px] lg:h-[640px] lg:min-h-0 lg:max-h-none flex flex-col bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-[0_20px_50px_rgba(15,23,42,0.08)] p-5 sm:p-7 transition-opacity duration-200 ${
+      className={`h-auto lg:h-[600px] flex flex-col bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-[0_20px_50px_rgba(15,23,42,0.08)] p-5 sm:p-7 transition-opacity duration-200 ${
         step === 2 ? "opacity-0 pointer-events-none" : "opacity-100"
       }`}>
       {/* Progress header */}
@@ -548,7 +548,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                 </div>
               </div>
 
-              <div className="flex-1 flex flex-col justify-between gap-2 sm:gap-3 overflow-y-auto">
+              <div className="flex-1 flex flex-col justify-between gap-2 sm:gap-3">
 
               <label className="flex items-center gap-3 pt-1 cursor-pointer select-none">
                 <span
@@ -835,7 +835,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
             <div className="flex-1 flex flex-col overflow-y-auto animate-content-fade">
 
             {/* Compact summary of the selected parameters. */}
-            <div className="bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 mb-3">
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl px-4 py-2.5 mb-2.5">
               <div className="flex items-center gap-2 text-xs text-slate-700 flex-wrap">
                 <span className="inline-flex items-center gap-1 font-semibold text-[rgb(6,25,69)]">
                   {creditType === "auto" ? (
@@ -860,27 +860,17 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                   {ISSUE_DATE_OPTIONS.find((o) => o.value === issueDate)?.label ?? ""}
                 </span>
               </div>
-              {(services.length > 0 || closed) && (
+              {closed && (
                 <div className="flex flex-wrap gap-1.5 mt-2">
-                  {services.map((s) => (
-                    <span
-                      key={s}
-                      className="text-[10.5px] bg-blue-50 text-primary border border-primary/20 rounded-full px-2 py-0.5"
-                    >
-                      {s}
-                    </span>
-                  ))}
-                  {closed && (
-                    <span className="text-[10.5px] bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full px-2 py-0.5">
-                      Кредит закрыт
-                    </span>
-                  )}
+                  <span className="text-[10.5px] bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full px-2 py-0.5">
+                    Кредит закрыт
+                  </span>
                 </div>
               )}
             </div>
 
             {/* Refund amount: max highlighted, exact range below. */}
-            <div className="bg-gradient-to-r from-blue-50 to-emerald-50 border border-blue-100 rounded-2xl px-4 py-3 mb-3">
+            <div className="bg-gradient-to-r from-blue-50 to-emerald-50 border border-blue-100 rounded-2xl px-4 py-2.5 mb-2.5">
               <div className="text-[11px] font-semibold text-blue-700 uppercase tracking-wider mb-0.5">
                 Возможный возврат по 353-ФЗ
               </div>
@@ -894,13 +884,13 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
             </div>
 
             {/* Primary CTA: bold call to action placed above the auth tabs. */}
-            <p className="text-base sm:text-[17px] font-extrabold text-[rgb(6,25,69)] leading-snug mb-3">
+            <p className="text-base sm:text-[17px] font-extrabold text-[rgb(6,25,69)] leading-snug mb-2.5">
               Создайте личный кабинет в 1 клик, чтобы получить бесплатную консультацию и подробный
               аудит:
             </p>
 
             {/* Stylish tabs: Регистрация (default) / Вход. */}
-            <div className="grid grid-cols-2 p-1 rounded-xl bg-slate-100 mb-3.5">
+            <div className="grid grid-cols-2 p-1 rounded-xl bg-slate-100 mb-2.5">
               <button
                 type="button"
                 onClick={() => setAuthTab("register")}
@@ -926,12 +916,8 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
             </div>
             {authTab === "register" ? (
               <>
-                <p className="text-sm sm:text-[15px] font-semibold text-[rgb(6,25,69)] leading-snug mb-3">
-                  Создайте личный кабинет в 1 клик, чтобы получить бесплатную консультацию и подробный аудит:
-                </p>
-
                 {/* One-click messenger channels (registration). */}
-                <div className="grid grid-cols-2 gap-2.5 mb-3">
+                <div className="grid grid-cols-2 gap-2.5 mb-2.5">
                   <button
                     type="button"
                     onClick={() => handleInstantRegister("telegram")}
@@ -952,7 +938,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                 </div>
 
                 {/* Divider before the email option. */}
-                <div className="flex items-center gap-3 my-3">
+                <div className="flex items-center gap-3 my-2.5">
                   <span className="flex-1 h-px bg-slate-200" />
                   <span className="text-xs text-slate-400">или по Email</span>
                   <span className="flex-1 h-px bg-slate-200" />
@@ -964,7 +950,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="user@example.com"
                   autoComplete="email"
-                  className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 text-sm mb-2.5"
+                  className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 text-sm mb-2.5"
                 />
 
                 {typeof authError === "string" && authError && (
@@ -978,7 +964,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                   type="button"
                   onClick={() => handleInstantRegister("email")}
                   disabled={authLoading || !email.trim()}
-                  className="bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-50 disabled:cursor-not-allowed text-white w-full py-3 rounded-xl font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors"
+                  className="bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-50 disabled:cursor-not-allowed text-white w-full py-2.5 rounded-xl font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors"
                 >
                   {authLoading ? (
                     <>
@@ -993,7 +979,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
             ) : (
               <>
                 {/* Quick sign-in via messenger channels. */}
-                <div className="grid grid-cols-2 gap-2.5 mb-3">
+                <div className="grid grid-cols-2 gap-2.5 mb-2.5">
                   <button
                     type="button"
                     onClick={() => handleInstantRegister("telegram")}
@@ -1020,7 +1006,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Email"
                     autoComplete="email"
-                    className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 text-sm"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 text-sm"
                   />
                   <input
                     type="password"
@@ -1028,7 +1014,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Пароль"
                     autoComplete="current-password"
-                    className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 text-sm"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 text-sm"
                   />
 
                   {typeof authError === "string" && authError && (
@@ -1041,7 +1027,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                   <button
                     type="submit"
                     disabled={authLoading || !email.trim() || password.length < 8}
-                    className="bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-50 disabled:cursor-not-allowed text-white w-full py-3 rounded-xl font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors"
+                    className="bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-50 disabled:cursor-not-allowed text-white w-full py-2.5 rounded-xl font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors"
                   >
                     {authLoading ? (
                       <>

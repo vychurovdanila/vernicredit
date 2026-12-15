@@ -413,11 +413,26 @@ function CabinetContent({
   }, []);
 
   // Keep the creation form open whenever the user has no applications yet.
+  // This hook must stay above every conditional `return` so the hook order is
+  // identical on each render (React error #310 otherwise).
   useEffect(() => {
     if (!booting && user && applications.length === 0) {
       setMode("create");
     }
   }, [booting, user, applications.length]);
+
+  // Initial tab handed to the dashboard. Bumped together with `profileFocusNonce`
+  // so repeated "Ваше имя" clicks re-open the profile tab with focus.
+  const [initialTab, setInitialTab] = useState<CabinetTab>("chat");
+  const [profileFocusNonce, setProfileFocusNonce] = useState<number>(0);
+
+  // Header shortcut target: open the profile tab and focus the ФИО field.
+  useEffect(() => {
+    if (nameFocusRequest <= 0) return;
+    setMode("dashboard");
+    setInitialTab("profile");
+    setProfileFocusNonce(nameFocusRequest);
+  }, [nameFocusRequest]);
 
   const handleCreated = useCallback((created: Application) => {
     setApplications([created]);
@@ -455,19 +470,6 @@ function CabinetContent({
       </main>
     );
   }
-
-  // Initial tab handed to the dashboard. Bumped together with `profileFocusNonce`
-  // so repeated "Ваше имя" clicks re-open the profile tab with focus.
-  const [initialTab, setInitialTab] = useState<CabinetTab>("chat");
-  const [profileFocusNonce, setProfileFocusNonce] = useState<number>(0);
-
-  // Header shortcut target: open the profile tab and focus the ФИО field.
-  useEffect(() => {
-    if (nameFocusRequest <= 0) return;
-    setMode("dashboard");
-    setInitialTab("profile");
-    setProfileFocusNonce(nameFocusRequest);
-  }, [nameFocusRequest]);
 
   return (
     <main className="flex-1 max-w-6xl w-full mx-auto px-0 py-0 sm:px-6 sm:py-6">

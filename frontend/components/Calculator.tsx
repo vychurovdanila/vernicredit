@@ -112,7 +112,9 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
   const [bank, setBank] = useState<string>("Т-Банк");
   const [closed, setClosed] = useState<boolean>(false);
   const [issueDate, setIssueDate] = useState<string>(ISSUE_DATE_OPTIONS[0].value);
-  // Refund calculation inputs (services chips were removed from Step 1).
+  // Refund calculation inputs: multi-select service chips shown on desktop only.
+  // Pre-selected with the default service for the current credit type.
+  const [services, setServices] = useState<string[]>([DEFAULT_SERVICE_BY_TYPE.auto]);
 
   // Step 1 - photo mode inputs.
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -125,8 +127,22 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
   const [password, setPassword] = useState<string>("");
   const [authLoading, setAuthLoading] = useState<boolean>(false);
   const [authError, setAuthError] = useState<string>("");
-  // "services" holds the pre-selected product chip rendered in the Step 2 summary.
-  const [services] = useState<string[]>([DEFAULT_SERVICE_BY_TYPE.auto]);
+
+  // Toggles a service chip on / off. The select-all chip selects every other
+  // option of the current credit type at once; unchecking it clears the selection.
+  const toggleService = (service: string) => {
+    const options = SERVICE_OPTIONS_BY_TYPE[creditType];
+    if (service === "Проверить всё") {
+      const allSelected = options
+        .filter((s) => s !== "Проверить всё")
+        .every((s) => services.includes(s));
+      setServices(allSelected ? [] : options.filter((s) => s !== "Проверить всё"));
+      return;
+    }
+    setServices((prev) =>
+      prev.includes(service) ? prev.filter((s) => s !== service) : [...prev, service],
+    );
+  };
 
   // ---- FLIP morphing modal state ----
   // The card is rendered inside a fixed overlay on Step 2. To make it "fly" from
@@ -249,10 +265,12 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
     setFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
-  // Switching the credit type only changes the product (no service chips anymore).
+  // Switching the credit type changes the product and resets the service chips
+  // to that product's default so the wording always matches the selected credit.
   const selectCreditType = (next: CreditType) => {
     if (next === creditType) return;
     setCreditType(next);
+    setServices([DEFAULT_SERVICE_BY_TYPE[next]]);
   };
 
   // Camera button: real camera on mobile, QR handoff on desktop.
@@ -363,7 +381,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
     <div
       id="audit-widget"
       ref={rootRef}
-      className={`h-auto lg:h-[600px] flex flex-col bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-[0_20px_50px_rgba(15,23,42,0.08)] p-5 sm:p-7 transition-opacity duration-200 ${
+      className={`h-auto lg:h-full flex flex-col bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-[0_20px_50px_rgba(15,23,42,0.08)] p-5 sm:p-7 transition-opacity duration-200 ${
         step === 2 ? "opacity-0 pointer-events-none" : "opacity-100"
       }`}>
       {/* Progress header */}
@@ -568,6 +586,40 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                   Кредит закрыт (не более 3 лет после закрытия)
                 </span>
               </label>
+
+              {/* Desktop-only multi-select chips: what was issued alongside the loan.
+                  Hidden on mobile so the widget stays compact (mobile uses the
+                  shorter Step 1 layout without this block). */}
+              <div className="hidden lg:block">
+                <label className="block text-xs font-semibold text-slate-700 mb-2">
+                  Что было оформлено?
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {SERVICE_OPTIONS_BY_TYPE[creditType].map((service) => {
+                    const isAll = service === "Проверить всё";
+                    const otherOptions = SERVICE_OPTIONS_BY_TYPE[creditType].filter(
+                      (s) => s !== "Проверить всё",
+                    );
+                    const active = isAll
+                      ? otherOptions.length > 0 && otherOptions.every((s) => services.includes(s))
+                      : services.includes(service);
+                    return (
+                      <button
+                        key={service}
+                        type="button"
+                        onClick={() => toggleService(service)}
+                        className={`px-3 py-1.5 rounded-xl text-xs leading-snug border transition-all ${
+                          active
+                            ? "bg-blue-50 text-primary border-primary/30 font-medium"
+                            : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"
+                        }`}
+                      >
+                        {service}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
               </div>
             </>
           ) : (
@@ -855,18 +907,19 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                 <span>{formatPlain(amount)}</span>
                 <span className="text-slate-300">•</span>
                 <span>{bank}</span>
-                <span className="text-slate-300">•</span>
+              </div>
+              {/* Second row: issue date and the closed-loan pill sit inline so the
+                  pill never wraps onto a third line. */}
+              <div className="flex items-center flex-wrap gap-2 mt-1 text-xs text-slate-700">
                 <span>
                   {ISSUE_DATE_OPTIONS.find((o) => o.value === issueDate)?.label ?? ""}
                 </span>
-              </div>
-              {closed && (
-                <div className="flex flex-wrap gap-1.5 mt-2">
+                {closed && (
                   <span className="text-[10.5px] bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full px-2 py-0.5">
                     Кредит закрыт
                   </span>
-                </div>
-              )}
+                )}
+              </div>
             </div>
 
             {/* Refund amount: solid brand-blue card with white text. */}
@@ -1249,6 +1302,37 @@ function Step1Preview({
           <span className="text-xs sm:text-[13.5px] font-medium text-slate-700 leading-snug">
             Кредит закрыт (не более 3 лет после закрытия)
           </span>
+        </div>
+
+        {/* Desktop-only replica of the service chips block so the flying card
+            keeps the same full desktop height as the real Step 1 view. */}
+        <div className="hidden lg:block">
+          <label className="block text-xs font-semibold text-slate-700 mb-2">
+            Что было оформлено?
+          </label>
+          <div className="flex flex-wrap gap-2">
+            {SERVICE_OPTIONS_BY_TYPE[creditType].map((service) => {
+              const isAll = service === "Проверить всё";
+              const otherOptions = SERVICE_OPTIONS_BY_TYPE[creditType].filter(
+                (s) => s !== "Проверить всё",
+              );
+              const active = isAll
+                ? otherOptions.length > 0 && otherOptions.every((s) => services.includes(s))
+                : services.includes(service);
+              return (
+                <span
+                  key={service}
+                  className={`px-3 py-1.5 rounded-xl text-xs leading-snug border transition-all ${
+                    active
+                      ? "bg-blue-50 text-primary border-primary/30 font-medium"
+                      : "bg-white text-slate-600 border-slate-200"
+                  }`}
+                >
+                  {service}
+                </span>
+              );
+            })}
+          </div>
         </div>
 
         {/* Primary button: shows the compact spinner during the "spinning" phase. */}

@@ -12,14 +12,21 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import FileResponse
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.api.deps import get_db, require_admin_or_manager
 from app.models.application import Application, StatusHistory
+from app.models.communication import Message
 from app.models.document import Document
 from app.models.user import User
-from app.schemas.application import AdminApplicationOut, AdminApplicationUpdate
+from app.schemas.application import (
+    AdminApplicationOut,
+    AdminApplicationUpdate,
+    AdminClientOut,
+    MessageCreate,
+    MessageOut,
+)
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -133,3 +140,93 @@ def download_document(
         filename=stored_path.name,
         media_type="application/octet-stream",
     )
+
+
+@router.get(
+    "/applications/{application_id}/messages",
+    response_model=list[MessageOut],
+)
+def list_application_messages(
+    application_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin_or_manager),
+) -> list[MessageOut]:
+    """Return all chat messages for an application in chronological order."""
+    application = db.get(Application, application_id)
+    if application is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Application not found",
+        )
+
+    stmt = (
+        select(Message)
+        .where(Message.application_id == application_id)
+        .order_by(Message.created_at.asc())
+    )
+    messages = db.execute(stmt).scalars().all()
+    return list(messages)
+
+
+@router.post(
+    "/applications/{application_id}/messages",
+    response_model=MessageOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_application_message(
+    application_id: int,
+    payload: MessageCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin_or_manager),
+) -> MessageOut:
+    """Persist a manager reply on the application chat thread."""
+    application = db.get(Application, application_id)
+    if application is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Application not found",
+        )
+
+    message = Message(
+        application_id=application_id,
+        sender_id=current_user.id,
+        channel="admin",
+        text=payload.text.strip(),
+    )
+    db.add(message)
+    db.commit()
+    db.refresh(message)
+    return message
+
+
+@router.get("/clients", response_model=list[AdminClientOut])
+def list_clients(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin_or_manager),
+) -> list[AdminClientOut]:
+    """Return every registered user with aggregate application stats."""
+    applications_count = func.count(Application.id).label("applications_count")
+    total_returned = func.coalesce(func.sum(Application.total_returned), 0).label(
+        "total_returned"
+    )
+
+    stmt = (
+        select(User, applications_count, total_returned)
+        .outerjoin(Application, Application.user_id == User.id)
+        .group_by(User.id)
+        .order_by(User.created_at.desc())
+    )
+
+    rows = db.execute(stmt).all()
+    return [
+        AdminClientOut(
+            id=user.id,
+            email=user.email,
+            full_name=user.full_name,
+            phone=user.phone,
+            created_at=user.created_at,
+            applications_count=count,
+            total_returned=returned,
+        )
+        for user, count, returned in rows
+    ]

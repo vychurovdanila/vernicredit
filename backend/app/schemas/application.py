@@ -96,6 +96,18 @@ class MessageOut(BaseModel):
     created_at: datetime
 
 
+class AdminClientOut(BaseModel):
+    """Admin representation of a registered client with application stats."""
+
+    id: int
+    email: str
+    full_name: str | None = None
+    phone: str | None = None
+    created_at: datetime
+    applications_count: int = 0
+    total_returned: Decimal | None = None
+
+
 class CallbackRequest(BaseModel):
     """Payload for POST /api/applications/{application_id}/callback."""
 

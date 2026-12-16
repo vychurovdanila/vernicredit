@@ -832,7 +832,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                 </button>
               </div>
             </div>
-            <div className="flex-1 flex flex-col overflow-y-auto animate-content-fade">
+            <div className="flex-1 flex flex-col justify-between overflow-y-auto animate-content-fade">
 
             {/* Compact summary of the selected parameters. */}
             <div className="bg-slate-50 border border-slate-200 rounded-2xl px-4 py-2.5 mb-2.5">
@@ -869,22 +869,22 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
               )}
             </div>
 
-            {/* Refund amount: max highlighted, exact range below. */}
-            <div className="bg-gradient-to-r from-blue-50 to-emerald-50 border border-blue-100 rounded-2xl px-4 py-2.5 mb-2.5">
-              <div className="text-[11px] font-semibold text-blue-700 uppercase tracking-wider mb-0.5">
+            {/* Refund amount: solid brand-blue card with white text. */}
+            <div className="bg-[#1D4ED8] text-white rounded-2xl px-5 py-4 mb-3.5 shadow-md shadow-blue-600/15">
+              <div className="text-[11px] font-semibold text-blue-100 uppercase tracking-wider mb-1">
                 Возможный возврат по 353-ФЗ
               </div>
-              <div className="text-primary font-extrabold text-2xl sm:text-3xl tracking-tight">
+              <div className="text-white font-extrabold text-3xl sm:text-[34px] tracking-tight">
                 до {formatPlain(refundRange.max)}
               </div>
-              <div className="text-xs text-slate-600 mt-0.5">
+              <div className="text-xs text-blue-100 mt-1">
                 Предварительный диапазон: от {formatPlain(refundRange.min)} до{" "}
                 {formatPlain(refundRange.max)}
               </div>
             </div>
 
             {/* Primary CTA: bold call to action placed above the auth tabs. */}
-            <p className="text-base sm:text-[17px] font-extrabold text-[rgb(6,25,69)] leading-snug mb-2.5">
+            <p className="text-[17px] sm:text-lg font-extrabold text-[rgb(6,25,69)] leading-snug mb-3">
               Создайте личный кабинет в 1 клик, чтобы получить бесплатную консультацию и подробный
               аудит:
             </p>
@@ -964,7 +964,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                   type="button"
                   onClick={() => handleInstantRegister("email")}
                   disabled={authLoading || !email.trim()}
-                  className="bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-50 disabled:cursor-not-allowed text-white w-full py-2.5 rounded-xl font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors"
+                  className="bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-50 disabled:cursor-not-allowed text-white w-full py-3.5 rounded-xl font-bold text-base inline-flex items-center justify-center gap-2 transition-colors"
                 >
                   {authLoading ? (
                     <>
@@ -1027,7 +1027,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                   <button
                     type="submit"
                     disabled={authLoading || !email.trim() || password.length < 8}
-                    className="bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-50 disabled:cursor-not-allowed text-white w-full py-2.5 rounded-xl font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors"
+                    className="bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-50 disabled:cursor-not-allowed text-white w-full py-3.5 rounded-xl font-bold text-base inline-flex items-center justify-center gap-2 transition-colors"
                   >
                     {authLoading ? (
                       <>

@@ -5,6 +5,7 @@ import {
   BadgeCheck,
   Calculator,
   Download,
+  FileText,
   Loader2,
   MessageCircle,
   Smartphone,
@@ -37,6 +38,12 @@ export function WelcomeOnboarding({ onClose }: { onClose: () => void }) {
       Icon: MessageCircle,
       title: "Чат с персональным менеджером",
       desc: "Задавайте вопросы прямо в кабинете, в Telegram или MAX.",
+      emerald: false,
+    },
+    {
+      Icon: FileText,
+      title: "Документооборот",
+      desc: "Составление корреспонденции и заявлений в банк.",
       emerald: false,
     },
     {
@@ -107,14 +114,14 @@ export function WelcomeOnboarding({ onClose }: { onClose: () => void }) {
             </div>
           </div>
 
-          <div className="bg-gradient-to-r from-blue-50 to-emerald-50 border border-blue-100 rounded-2xl px-4 py-3 mb-3">
-            <div className="text-[11px] font-semibold text-blue-700 uppercase tracking-wider mb-0.5">
+          <div className="bg-[#1D4ED8] text-white rounded-2xl px-5 py-4 mb-3.5 shadow-md shadow-blue-600/15">
+            <div className="text-[11px] font-semibold text-blue-100 uppercase tracking-wider mb-1">
               Возможный возврат по 353-ФЗ
             </div>
-            <div className="text-primary font-extrabold text-2xl sm:text-3xl tracking-tight">
+            <div className="text-white font-extrabold text-3xl sm:text-[34px] tracking-tight">
               до {formatRub(handoff?.preReturnMax ?? 0)} ₽
             </div>
-            <div className="text-xs text-slate-600 mt-0.5">
+            <div className="text-xs text-blue-100 mt-1">
               Предварительный диапазон: от {formatRub(handoff?.preReturnMin ?? 0)} до{" "}
               {formatRub(handoff?.preReturnMax ?? 0)} ₽
             </div>
@@ -154,7 +161,7 @@ export function WelcomeOnboarding({ onClose }: { onClose: () => void }) {
             {points.map(({ Icon, title, desc, emerald }) => (
               <div
                 key={title}
-                className={`flex items-start gap-3 rounded-2xl px-3 py-2.5 ${
+                className={`flex items-start gap-3 rounded-2xl px-3 py-2 ${
                   emerald
                     ? "bg-emerald-50/85 border border-emerald-200"
                     : "bg-slate-50 border border-slate-200/80"

@@ -16,10 +16,17 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: "Vernicredit — законный возврат страховок и переплат по кредитам",
   description: "Vernicredit — законный возврат страховок и переплат по кредитам",
-  // PWA: link the web app manifest and the brand icon used by browsers and
-  // the iOS "add to home screen" flow.
+  // PWA: link the web app manifest and the raster/vector brand icons used by
+  // browsers, Android install prompts and the iOS "add to home screen" flow
+  // (iOS Safari only accepts PNG for the home screen icon).
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/icon.svg", apple: "/icon.svg" },
+  icons: {
+    icon: [
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+    ],
+    apple: [{ url: "/icon-192.png", sizes: "192x192", type: "image/png" }],
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

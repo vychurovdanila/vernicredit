@@ -493,26 +493,26 @@ function StageTracker({
             : stage.id === currentStage;
           const clickable = isCurrent && (stage.id === 2 || stage.id === 3 || stage.id === 4);
           return (
-            <li key={stage.id} className="flex items-start gap-4">
+            <li key={stage.id} className="flex items-center gap-3.5">
               <span
-                className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
+                className={`w-9 h-9 rounded-full text-white font-bold text-xs flex items-center justify-center shrink-0 transition-all ${
                   isDone
-                    ? "bg-[#1D4ED8] text-white opacity-80"
+                    ? "bg-[#1D4ED8] opacity-60"
                     : isCurrent
-                      ? "bg-[#1D4ED8] text-white ring-4 ring-blue-100 opacity-100"
+                      ? "bg-[#1D4ED8] ring-4 ring-blue-100"
                       : "bg-white border-2 border-slate-200 text-slate-400"
                 }`}
               >
                 {isDone ? (
                   <Check className="w-4 h-4" />
-                ) : isCurrent ? (
-                  <Circle className="w-3 h-3 fill-current" />
                 ) : (
-                  `0${stage.id}`
+                  <span className={isCurrent ? "animate-pulse" : undefined}>
+                    {String(stage.id).padStart(2, "0")}
+                  </span>
                 )}
               </span>
               <div
-                className={`pt-1 flex-1 ${
+                className={`flex-1 ${
                   clickable
                     ? "cursor-pointer hover:bg-blue-50/70 rounded-xl p-1.5 -m-1.5 transition-colors"
                     : ""
@@ -525,7 +525,7 @@ function StageTracker({
                   <p
                     className={
                       isDone
-                        ? "text-[#1D4ED8] font-semibold opacity-80"
+                        ? "text-[#1D4ED8] font-bold opacity-60"
                         : isCurrent
                           ? "text-[#1D4ED8] font-bold animate-pulse"
                           : "font-semibold text-slate-400"
@@ -538,11 +538,11 @@ function StageTracker({
                   )}
                 </div>
                 <p
-                  className={`text-sm mt-0.5 ${
+                  className={`text-xs ${
                     isCurrent
                       ? "text-[#1D4ED8] font-medium"
                       : isDone
-                        ? "text-[#1D4ED8] opacity-80"
+                        ? "text-[#1D4ED8] opacity-60"
                         : "text-slate-500"
                   }`}
                 >

@@ -48,8 +48,8 @@ export function WelcomeOnboarding({ onClose }: { onClose: () => void }) {
     },
     {
       Icon: BadgeCheck,
-      title: "Готовые документы и выплата",
-      desc: "Получите выверенные заявления в банк и зачисление денег на карту.",
+      title: "Выплата",
+      desc: "Получите зачисление денег на карту.",
       emerald: true,
     },
   ];

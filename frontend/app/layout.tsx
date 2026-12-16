@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import PwaRegistrar from "@/components/PwaRegistrar";
 import "./globals.css";
 
 // Lock the mobile viewport to the device width and cover the whole screen
@@ -45,6 +46,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body className="min-h-screen bg-[#F4F7FB] text-slate-900 antialiased">
         {children}
+        {/* Client-side service worker registration for the installable PWA. */}
+        <PwaRegistrar />
       </body>
     </html>
   );

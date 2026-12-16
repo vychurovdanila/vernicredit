@@ -832,10 +832,10 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                 </button>
               </div>
             </div>
-            <div className="flex-1 flex flex-col justify-between overflow-y-auto animate-content-fade">
+            <div className="flex-1 flex flex-col justify-between animate-content-fade">
 
-            {/* Compact summary of the selected parameters. */}
-            <div className="bg-slate-50 border border-slate-200 rounded-2xl px-4 py-2.5 mb-2.5">
+            {/* Compact summary of the selected parameters (fits in two rows, no scroll). */}
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 mb-3">
               <div className="flex items-center gap-2 text-xs text-slate-700 flex-wrap">
                 <span className="inline-flex items-center gap-1 font-semibold text-[rgb(6,25,69)]">
                   {creditType === "auto" ? (

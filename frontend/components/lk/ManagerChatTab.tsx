@@ -225,22 +225,20 @@ export function ManagerChatTab({
   };
 
   return (
-    <div className="max-w-3xl mx-auto">
-      {/* Full-bleed on mobile (no outer card / radius) so the chat fills the
-          viewport between the sticky header and the bottom tab bar. */}
+    <div className="lg:max-w-3xl lg:mx-auto">
+      {/* Mobile: a fixed flex shell pinned strictly between the top bar
+          (top-16 / top-0 while scrolling) and the bottom navigation, so no
+          white gap can appear above Alina and she never scrolls off-screen.
+          Desktop: a static card of a fixed height. */}
       <div
-        className={`${CARD} flex flex-col justify-between lg:h-[76vh] overflow-hidden rounded-none border-0 sm:rounded-3xl sm:border ${
-          headerHidden
-            ? "h-[calc(100dvh-3.5rem-env(safe-area-inset-bottom))]"
-            : "h-[calc(100dvh-4rem-3.5rem-env(safe-area-inset-bottom))]"
-        }`}
+        className={`fixed inset-x-0 ${
+          headerHidden ? "top-0" : "top-16"
+        } bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 lg:static lg:h-[76vh] flex flex-col bg-[#F4F7FB] transition-[top] duration-300 lg:overflow-hidden lg:rounded-3xl lg:border lg:border-slate-200/80`}
       >
-        {/* Sticky-style chat header: avatar + name on the left, callback phone
-            action on the right (no overflow menu). */}
+        {/* Non-scrolling chat header: avatar + name on the left, callback phone
+            action on the right — always pinned to the top of the shell. */}
         <div
-          className={`sticky z-10 bg-white border-b border-slate-200/80 transition-all duration-300 ${
-            headerHidden ? "top-0" : "top-16"
-          } flex items-center gap-3 px-5 py-4`}
+          className="shrink-0 bg-white border-b border-slate-200/80 px-4 py-3 flex items-center gap-3"
         >
           <span className="relative shrink-0">
             <span className="w-11 h-11 rounded-full bg-[#1D4ED8] text-white flex items-center justify-center font-bold">
@@ -394,9 +392,10 @@ export function ManagerChatTab({
 
         {/* Telegram-style single capsule composer: text field on the left, and
             a dynamic action cluster on the right that swaps attachment/mic for
-            a send button as soon as the user starts typing. */}
-        <div className="border-t border-slate-200/80 px-3 sm:px-4 py-3 bg-white">
-          <div className="rounded-2xl bg-slate-100/90 border border-slate-200 px-3.5 flex items-center gap-2 min-h-[48px]">
+            a send button as soon as the user starts typing. The outer wrapper
+            stays transparent so the message list flows under the pill. */}
+        <div className="bg-transparent px-3 pb-2.5 pt-1 shrink-0">
+          <div className="rounded-3xl bg-white border border-slate-200/90 shadow-[0_6px_24px_rgba(15,23,42,0.08)] px-3.5 py-1.5 flex items-center gap-2">
             <textarea
               ref={textareaRef}
               value={text}

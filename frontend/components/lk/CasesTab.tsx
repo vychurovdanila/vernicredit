@@ -486,33 +486,38 @@ function StageTracker({
     <div className={`${CARD} p-5 sm:p-7`}>
       <h3 className={`text-lg ${HEADING} mb-5`}>Этапы дела</h3>
       <ol className="space-y-4">
-        {STAGES.map((stage) => {
+        {STAGES.map((stage, idx) => {
           const isDone = forceStepOneDone ? stage.id === 1 : stage.id < currentStage;
           const isCurrent = forceStepOneDone
             ? stage.id === 2
             : stage.id === currentStage;
           const clickable = isCurrent && (stage.id === 2 || stage.id === 3 || stage.id === 4);
           return (
-            <li key={stage.id} className="flex items-center gap-3.5">
-              <span
-                className={`w-9 h-9 rounded-full text-white font-bold text-xs flex items-center justify-center shrink-0 transition-all ${
-                  isDone
-                    ? "bg-[#1D4ED8] opacity-60"
-                    : isCurrent
-                      ? "bg-[#1D4ED8] ring-4 ring-blue-100"
-                      : "bg-white border-2 border-slate-200 text-slate-400"
-                }`}
-              >
-                {isDone ? (
-                  <Check className="w-4 h-4" />
-                ) : (
+            <li key={stage.id} className="flex items-start gap-3.5">
+              <div className="relative flex flex-col items-center shrink-0">
+                <span
+                  className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all text-sm font-extrabold ${
+                    isDone
+                      ? "bg-[#1D4ED8] opacity-60 text-white"
+                      : isCurrent
+                        ? "bg-[#1D4ED8] ring-4 ring-blue-100 text-white"
+                        : "bg-slate-100 text-slate-400 font-extrabold text-sm"
+                  }`}
+                >
                   <span className={isCurrent ? "animate-pulse" : undefined}>
                     {String(stage.id).padStart(2, "0")}
                   </span>
+                </span>
+                {idx < STAGES.length - 1 && (
+                  <span
+                    className={`w-0.5 h-6 my-1 rounded-full ${
+                      isDone ? "bg-[#1D4ED8] opacity-60" : "bg-slate-200"
+                    }`}
+                  />
                 )}
-              </span>
+              </div>
               <div
-                className={`flex-1 ${
+                className={`flex-1 mt-1 ${
                   clickable
                     ? "cursor-pointer hover:bg-blue-50/70 rounded-xl p-1.5 -m-1.5 transition-colors"
                     : ""
@@ -523,13 +528,13 @@ function StageTracker({
               >
                 <div className="flex items-center gap-1.5">
                   <p
-                    className={
+                    className={`text-[15px] font-extrabold ${
                       isDone
-                        ? "text-[#1D4ED8] font-bold opacity-60"
+                        ? "text-[#1D4ED8] opacity-60"
                         : isCurrent
-                          ? "text-[#1D4ED8] font-bold animate-pulse"
-                          : "font-semibold text-slate-400"
-                    }
+                          ? "text-[#1D4ED8] animate-pulse"
+                          : "text-slate-400"
+                    }`}
                   >
                     {stage.title}
                   </p>

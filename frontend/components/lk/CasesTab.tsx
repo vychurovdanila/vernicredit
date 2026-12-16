@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -201,7 +201,7 @@ export function CreateApplicationCard({
 
 const AUDIT_CHECKLIST = [
   { key: "title", label: "Титульный лист договора" },
-  { key: "terms", label: "Рндивидуальные условия" },
+  { key: "terms", label: "Индивидуальные условия" },
   { key: "insurance", label: "Заявление / полис страхования" },
 ];
 
@@ -212,6 +212,7 @@ export function CaseDocumentsTab({
   onError,
   onActionComplete,
   onNewApplication,
+  onOpenProfile,
 }: {
   applications: Application[];
   onUpload: (applicationId: number, file: File) => Promise<ApplicationDocument>;
@@ -219,6 +220,7 @@ export function CaseDocumentsTab({
   onError: (message: string) => void;
   onActionComplete: () => void;
   onNewApplication: () => void;
+  onOpenProfile?: () => void;
 }) {
   const safeApps = Array.isArray(applications) ? applications : [];
   const [activeId, setActiveId] = useState<number>(safeApps[0]?.id ?? 0);
@@ -308,7 +310,11 @@ export function CaseDocumentsTab({
         )}
 
         <ActiveApplicationCard application={active} onStatusClick={scrollToUpload} />
-        <StageTracker status={active.status} />
+        <StageTracker
+          status={active.status}
+          onUploadClick={scrollToUpload}
+          onOpenProfile={onOpenProfile}
+        />
 
         {/* Audit checklist */}
         <div className={`${CARD} p-5 sm:p-6`}>
@@ -449,28 +455,55 @@ function ActiveApplicationCard({
   );
 }
 
-function StageTracker({ status }: { status: string }) {
+function StageTracker({
+  status,
+  onUploadClick,
+  onOpenProfile,
+}: {
+  status: string;
+  onUploadClick?: () => void;
+  onOpenProfile?: () => void;
+}) {
   const currentStage = stageForStatus(status);
+
+  // While the application sits in "new"/"audit" the express calc (step 01) is
+  // already finished, so it is rendered as done even though stageForStatus
+  // would otherwise mark it as the current one.
+  const forceStepOneDone = status === "new" || status === "audit";
+
+  // Route a click on the current step to its target section in the cabinet.
+  const handleCurrentClick = (stageId: number) => {
+    if (stageId === 2) {
+      onUploadClick?.();
+    } else if (stageId === 3) {
+      onUploadClick?.();
+    } else if (stageId === 4) {
+      onOpenProfile?.();
+    }
+  };
 
   return (
     <div className={`${CARD} p-5 sm:p-7`}>
       <h3 className={`text-lg ${HEADING} mb-5`}>Этапы дела</h3>
       <ol className="space-y-4">
         {STAGES.map((stage) => {
-          const done = stage.id < currentStage;
-          const isCurrent = stage.id === currentStage;
+          const isDone = forceStepOneDone ? stage.id === 1 : stage.id < currentStage;
+          const isCurrent = forceStepOneDone
+            ? stage.id === 2
+            : stage.id === currentStage;
+          const clickable = isCurrent && (stage.id === 2 || stage.id === 3 || stage.id === 4);
           return (
             <li key={stage.id} className="flex items-start gap-4">
               <span
-                className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-sm font-bold border-2 transition-all ${
-                  done
-                    ? "bg-emerald-100 border-emerald-300 text-emerald-700"
+                className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
+                  isDone
+                    ? "bg-[#1D4ED8] text-white opacity-80"
                     : isCurrent
-                      ? "bg-[#1D4ED8] border-[#1D4ED8] text-white"
-                      : "bg-white border-slate-200 text-slate-400"
+                      ? "bg-[#1D4ED8] text-white ring-4 ring-blue-100 opacity-100"
+                      : "bg-white border-2 border-slate-200 text-slate-400"
                 }`}
               >
-                {done ? (
+                {isDone ? (
                   <Check className="w-4 h-4" />
                 ) : isCurrent ? (
                   <Circle className="w-3 h-3 fill-current" />
@@ -478,17 +511,43 @@ function StageTracker({ status }: { status: string }) {
                   `0${stage.id}`
                 )}
               </span>
-              <div className="pt-1">
+              <div
+                className={`pt-1 flex-1 ${
+                  clickable
+                    ? "cursor-pointer hover:bg-blue-50/70 rounded-xl p-1.5 -m-1.5 transition-colors"
+                    : ""
+                }`}
+                onClick={clickable ? () => handleCurrentClick(stage.id) : undefined}
+                role={clickable ? "button" : undefined}
+                tabIndex={clickable ? 0 : undefined}
+              >
+                <div className="flex items-center gap-1.5">
+                  <p
+                    className={
+                      isDone
+                        ? "text-[#1D4ED8] font-semibold opacity-80"
+                        : isCurrent
+                          ? "text-[#1D4ED8] font-bold animate-pulse"
+                          : "font-semibold text-slate-400"
+                    }
+                  >
+                    {stage.title}
+                  </p>
+                  {clickable && (
+                    <span className="text-[#1D4ED8] text-sm font-bold">→</span>
+                  )}
+                </div>
                 <p
-                  className={
+                  className={`text-sm mt-0.5 ${
                     isCurrent
-                      ? "text-[#1D4ED8] font-bold animate-soft-pulse"
-                      : `font-semibold ${done ? "text-[rgb(6,25,69)]" : "text-slate-400"}`
-                  }
+                      ? "text-[#1D4ED8] font-medium"
+                      : isDone
+                        ? "text-[#1D4ED8] opacity-80"
+                        : "text-slate-500"
+                  }`}
                 >
-                  {stage.title}
+                  {stage.desc}
                 </p>
-                <p className="text-sm text-slate-500 mt-0.5">{stage.desc}</p>
               </div>
             </li>
           );

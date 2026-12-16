@@ -659,6 +659,7 @@ function Dashboard({
             onError={onError}
             onActionComplete={onActionComplete}
             onNewApplication={onNewApplication}
+            onOpenProfile={() => setTab("profile")}
           />
         </div>
       )}
@@ -682,7 +683,7 @@ function Dashboard({
 
       {/* Mobile bottom tab bar (respects the iOS home-indicator safe area). */}
       <nav
-        className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 grid grid-cols-3 lg:hidden pb-[env(safe-area-inset-bottom)]"
+        className="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 grid grid-cols-3 lg:hidden pb-[env(safe-area-inset-bottom)]"
       >
         {tabs.map(({ id, short, Icon }) => (
           <button

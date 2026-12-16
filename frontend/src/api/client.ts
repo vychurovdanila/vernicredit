@@ -127,6 +127,18 @@ export interface AdminApplicationUpdate {
   comment?: string;
 }
 
+// A registered client enriched with aggregate stats for the CRM.
+// Mirrors the backend AdminClientOut schema.
+export interface AdminClientItem {
+  id: number;
+  email: string;
+  full_name: string | null;
+  phone: string | null;
+  created_at: string;
+  applications_count: number;
+  total_returned: number | null;
+}
+
 // ---- Token helpers ----
 
 export function saveToken(token: string): void {
@@ -371,6 +383,36 @@ export async function downloadAdminDocument(
   link.click();
   link.remove();
   window.URL.revokeObjectURL(objectUrl);
+}
+
+// ---- Admin CRM chat + clients API ----
+
+// Fetches the full chat history of an application for the manager CRM.
+export async function getAdminApplicationMessages(
+  applicationId: number,
+): Promise<ApplicationMessage[]> {
+  const { data } = await apiClient.get<ApplicationMessage[]>(
+    `/api/admin/applications/${applicationId}/messages`,
+  );
+  return data;
+}
+
+// Posts a manager reply into the application chat thread and returns it.
+export async function sendAdminApplicationMessage(
+  applicationId: number,
+  text: string,
+): Promise<ApplicationMessage> {
+  const { data } = await apiClient.post<ApplicationMessage>(
+    `/api/admin/applications/${applicationId}/messages`,
+    { text },
+  );
+  return data;
+}
+
+// Fetches every registered client with their application stats.
+export async function getAdminClients(): Promise<AdminClientItem[]> {
+  const { data } = await apiClient.get<AdminClientItem[]>("/api/admin/clients");
+  return data;
 }
 
 export { TOKEN_STORAGE_KEY, baseURL };

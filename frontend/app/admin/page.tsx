@@ -15,6 +15,14 @@ import {
   Briefcase,
   Wallet,
   Inbox,
+  MessageSquare,
+  Users,
+  LineChart,
+  Search,
+  Percent,
+  Coins,
+  Landmark,
+  ScrollText,
 } from "lucide-react";
 import {
   loginUser,
@@ -22,13 +30,16 @@ import {
   getAdminApplications,
   updateAdminApplication,
   downloadAdminDocument,
+  getAdminClients,
   clearToken,
   getToken,
   getApiErrorMessage,
   type AdminApplication,
   type AdminApplicationUpdate,
+  type AdminClientItem,
   type CreditType,
 } from "@/src/api/client";
+import { AdminChatPanel } from "@/components/admin/AdminChatPanel";
 
 // ---- Shared design tokens (mirror the marketing home page) ----
 const CARD =
@@ -39,6 +50,15 @@ const PRIMARY_BTN =
 const EMERALD_PANEL = "bg-emerald-50/85 border border-emerald-200 text-emerald-950";
 const INPUT =
   "w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20";
+
+// Top-level CRM tabs: cases & chat, clients directory and finance summary.
+type CrmTab = "cases" | "clients" | "finance";
+
+const CRM_TABS: { id: CrmTab; label: string; icon: React.ReactNode }[] = [
+  { id: "cases", label: "Заявки и чаты", icon: <MessageSquare className="w-4 h-4" /> },
+  { id: "clients", label: "Клиенты", icon: <Users className="w-4 h-4" /> },
+  { id: "finance", label: "Финансы", icon: <LineChart className="w-4 h-4" /> },
+];
 
 const CREDIT_TYPE_LABELS: Record<CreditType, string> = {
   auto: "Автокредит",
@@ -57,14 +77,14 @@ const STATUS_OPTIONS: { value: string; label: string }[] = [
   { value: "rejected", label: "Отклонено" },
 ];
 
-// Status tabs displayed above the application list.
+// Status filter chips displayed above the application list.
 const FILTER_TABS: { value: string; label: string }[] = [
   { value: "all", label: "Все" },
-  { value: "new", label: "Новые (new)" },
-  { value: "audit", label: "На аудите (audit)" },
-  { value: "strategy", label: "Стратегия (strategy)" },
-  { value: "sent", label: "Отправлено (sent)" },
-  { value: "paid", label: "Выплачено (paid)" },
+  { value: "new", label: "Новые" },
+  { value: "audit", label: "На аудите" },
+  { value: "strategy", label: "Стратегия" },
+  { value: "sent", label: "Отправлено" },
+  { value: "paid", label: "Выплачено" },
 ];
 
 function statusLabel(status: string): string {
@@ -114,6 +134,7 @@ function docTypeLabel(value: string): string {
 function extractErrorMessage(err: unknown, fallback: string): string {
   return getApiErrorMessage(err, fallback);
 }
+
 
 // ---- Page shell ----
 
@@ -366,7 +387,8 @@ function AdminLoginCard({
   );
 }
 
-// ---- CRM dashboard: KPIs, filters, list and management panel ----
+
+// ---- CRM dashboard: three top-level tabs ----
 
 function CrmDashboard({
   applications,
@@ -375,43 +397,9 @@ function CrmDashboard({
   applications: AdminApplication[];
   onRefresh: () => Promise<AdminApplication[]>;
 }) {
-  const [tab, setTab] = useState<string>("all");
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  // "cases" is the default tab.
+  const [activeTab, setActiveTab] = useState<CrmTab>("cases");
   const [refreshing, setRefreshing] = useState<boolean>(false);
-
-  const kpi = useMemo(() => {
-    const total = applications.length;
-    const audit = applications.filter((a) => a.status === "audit").length;
-    const working = applications.filter((a) =>
-      ["strategy", "sent", "approved", "paid"].includes(a.status),
-    ).length;
-    const returned = applications.reduce(
-      (sum, a) => sum + (a.total_returned ?? 0),
-      0,
-    );
-    return { total, audit, working, returned };
-  }, [applications]);
-
-  const filtered = useMemo(() => {
-    if (tab === "all") return applications;
-    return applications.filter((a) => a.status === tab);
-  }, [applications, tab]);
-
-  // Keep a valid selection whenever the filtered list changes.
-  useEffect(() => {
-    if (filtered.length === 0) {
-      setSelectedId(null);
-      return;
-    }
-    if (!filtered.some((a) => a.id === selectedId)) {
-      setSelectedId(filtered[0].id);
-    }
-  }, [filtered, selectedId]);
-
-  const selected = useMemo(
-    () => applications.find((a) => a.id === selectedId) ?? null,
-    [applications, selectedId],
-  );
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -426,9 +414,9 @@ function CrmDashboard({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className={`text-2xl sm:text-3xl ${HEADING}`}>CRM заявок</h1>
+          <h1 className={`text-2xl sm:text-3xl ${HEADING}`}>CRM Vernicredit</h1>
           <p className="text-slate-500 mt-1 text-sm">
-            Управление заявками клиентов: аудит, стратегия, выплаты и комиссии
+            Заявки, клиенты, переписка и финансы в одном рабочем месте менеджера
           </p>
         </div>
         <button
@@ -446,52 +434,35 @@ function CrmDashboard({
         </button>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <KpiCard icon={<Inbox className="w-5 h-5 text-[#1D4ED8]" />} label="Всего заявок" value={String(kpi.total)} />
-        <KpiCard icon={<Gavel className="w-5 h-5 text-amber-600" />} label="На аудите" value={String(kpi.audit)} />
-        <KpiCard icon={<Briefcase className="w-5 h-5 text-[#1D4ED8]" />} label="В работе / Одобрено" value={String(kpi.working)} />
-        <div className={`${EMERALD_PANEL} rounded-2xl sm:rounded-3xl border p-5`}>
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium opacity-90">Возвращено клиентам</span>
-            <Wallet className="w-5 h-5 text-emerald-600" />
-          </div>
-          <p className="text-2xl font-extrabold mt-2">{formatMoney(kpi.returned)} ₽</p>
-        </div>
-      </div>
-
+      {/* Top-level tab switcher */}
       <div className="flex flex-wrap gap-2">
-        {FILTER_TABS.map((item) => (
+        {CRM_TABS.map((item) => (
           <button
-            key={item.value}
+            key={item.id}
             type="button"
-            onClick={() => setTab(item.value)}
-            className={`text-sm font-semibold rounded-xl px-4 py-2 border transition-colors ${
-              tab === item.value
+            onClick={() => setActiveTab(item.id)}
+            className={`inline-flex items-center gap-2 text-sm font-semibold rounded-xl px-4 py-2.5 border transition-colors ${
+              activeTab === item.id
                 ? "bg-[#1D4ED8] border-[#1D4ED8] text-white"
                 : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
             }`}
           >
+            {item.icon}
             {item.label}
           </button>
         ))}
       </div>
 
-      <div className="grid lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-7">
-          <ApplicationList
-            applications={filtered}
-            selectedId={selectedId}
-            onSelect={setSelectedId}
-          />
-        </div>
-        <div className="lg:col-span-5">
-          <ManagementPanel application={selected} onSaved={onRefresh} />
-        </div>
-      </div>
+      {activeTab === "cases" && (
+        <CasesTab applications={applications} onRefresh={onRefresh} />
+      )}
+      {activeTab === "clients" && <ClientsTab />}
+      {activeTab === "finance" && <FinanceTab applications={applications} />}
     </div>
   );
 }
 
+// A compact KPI card reused across the finance and cases tabs.
 function KpiCard({
   icon,
   label,
@@ -508,6 +479,220 @@ function KpiCard({
         {icon}
       </div>
       <p className={`text-2xl font-extrabold mt-2 ${HEADING}`}>{value}</p>
+    </div>
+  );
+}
+
+// A single emerald KPI panel for money figures.
+function MoneyKpi({
+  icon,
+  label,
+  value,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className={`${EMERALD_PANEL} rounded-2xl sm:rounded-3xl border p-5`}>
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-medium opacity-90">{label}</span>
+        {icon}
+      </div>
+      <p className="text-2xl font-extrabold mt-2">{value} ₽</p>
+    </div>
+  );
+}
+
+
+// ---- Tab 1: Cases & Chat ----
+
+// Right-side view mode for the selected case.
+type CaseView = "chat" | "docs";
+
+function CasesTab({
+  applications,
+  onRefresh,
+}: {
+  applications: AdminApplication[];
+  onRefresh: () => Promise<AdminApplication[]>;
+}) {
+  const [tab, setTab] = useState<string>("all");
+  const [query, setQuery] = useState<string>("");
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [view, setView] = useState<CaseView>("chat");
+
+  const filtered = useMemo(() => {
+    const byStatus =
+      tab === "all" ? applications : applications.filter((a) => a.status === tab);
+    const q = query.trim().toLowerCase();
+    if (!q) return byStatus;
+    return byStatus.filter((a) => {
+      const haystack = [a.user_name, a.user_email, a.bank]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [applications, tab, query]);
+
+  // Keep a valid selection whenever the filtered list changes.
+  useEffect(() => {
+    if (filtered.length === 0) {
+      setSelectedId(null);
+      return;
+    }
+    if (!filtered.some((a) => a.id === selectedId)) {
+      setSelectedId(filtered[0].id);
+    }
+  }, [filtered, selectedId]);
+
+  const selected = useMemo(
+    () => applications.find((a) => a.id === selectedId) ?? null,
+    [applications, selectedId],
+  );
+
+  return (
+    <div className="grid lg:grid-cols-12 gap-6 items-start">
+      {/* Left column: search, status filters and the application list */}
+      <div className="lg:col-span-5 space-y-4">
+        <div className={`${CARD} p-4 space-y-3`}>
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Поиск по клиенту, email или банку"
+              className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20"
+            />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {FILTER_TABS.map((item) => (
+              <button
+                key={item.value}
+                type="button"
+                onClick={() => setTab(item.value)}
+                className={`text-xs font-semibold rounded-full px-3 py-1.5 border transition-colors ${
+                  tab === item.value
+                    ? "bg-[#1D4ED8] border-[#1D4ED8] text-white"
+                    : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <ApplicationList
+          applications={filtered}
+          selectedId={selectedId}
+          onSelect={setSelectedId}
+        />
+      </div>
+
+      {/* Right column: selected case with chat/docs toggle */}
+      <div className="lg:col-span-7">
+        {selected ? (
+          <div className="space-y-6">
+            <CaseHeader application={selected} />
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setView("chat")}
+                className={`inline-flex items-center gap-2 text-sm font-semibold rounded-xl px-4 py-2.5 border transition-colors ${
+                  view === "chat"
+                    ? "bg-[#1D4ED8] border-[#1D4ED8] text-white"
+                    : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                <MessageSquare className="w-4 h-4" />
+                Чат с клиентом
+              </button>
+              <button
+                type="button"
+                onClick={() => setView("docs")}
+                className={`inline-flex items-center gap-2 text-sm font-semibold rounded-xl px-4 py-2.5 border transition-colors ${
+                  view === "docs"
+                    ? "bg-[#1D4ED8] border-[#1D4ED8] text-white"
+                    : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                <ScrollText className="w-4 h-4" />
+                Документы и статус
+              </button>
+            </div>
+
+            {view === "chat" ? (
+              <AdminChatPanel applicationId={selected.id} />
+            ) : (
+              <div className="space-y-6">
+                <DocumentsBlock application={selected} />
+                <UpdateForm application={selected} onSaved={onRefresh} />
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className={`${CARD} p-8 text-center`}>
+            <span className="mx-auto bg-blue-50 w-12 h-12 rounded-xl flex items-center justify-center mb-3">
+              <FileText className="w-5 h-5 text-[#1D4ED8]" />
+            </span>
+            <p className={`${HEADING}`}>Выберите заявку</p>
+            <p className="text-sm text-slate-500 mt-1">
+              Нажмите на заявку слева, чтобы открыть чат и документы.
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+
+// Compact summary header shown above the chat / docs toggle.
+function CaseHeader({ application }: { application: AdminApplication }) {
+  return (
+    <div className={`${CARD} p-5`}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className={`text-lg ${HEADING} truncate`}>
+            {application.user_name || "Без имени"}
+          </h2>
+          <p className="text-sm text-slate-500 truncate">
+            {application.user_email || "—"} · {application.bank} ·{" "}
+            {CREDIT_TYPE_LABELS[application.credit_type] ?? application.credit_type}
+          </p>
+        </div>
+        <span
+          className={`inline-flex items-center rounded-full text-xs font-semibold px-2.5 py-1 ${statusBadgeClass(
+            application.status,
+          )}`}
+        >
+          {statusLabel(application.status)}
+        </span>
+      </div>
+      <div className="grid grid-cols-3 gap-3 mt-4">
+        <div>
+          <p className="text-xs text-slate-400">Сумма кредита</p>
+          <p className="text-sm font-semibold text-[rgb(6,25,69)]">
+            {formatMoney(application.loan_amount)} ₽
+          </p>
+        </div>
+        <div>
+          <p className="text-xs text-slate-400">Возврат</p>
+          <p className="text-sm font-semibold text-[rgb(6,25,69)]">
+            {formatMoney(application.total_returned)} ₽
+          </p>
+        </div>
+        <div>
+          <p className="text-xs text-slate-400">Комиссия</p>
+          <p className="text-sm font-semibold text-[rgb(6,25,69)]">
+            {formatMoney(application.total_commission)} ₽
+          </p>
+        </div>
+      </div>
     </div>
   );
 }
@@ -539,12 +724,6 @@ function ApplicationList({
 
   return (
     <div className={`${CARD} overflow-hidden`}>
-      <div className="hidden sm:grid grid-cols-12 gap-3 px-5 py-3 border-b border-slate-200/80 text-xs font-semibold uppercase tracking-wide text-slate-400">
-        <span className="col-span-5">Клиент</span>
-        <span className="col-span-3">Банк / тип кредита</span>
-        <span className="col-span-2 text-right">Сумма</span>
-        <span className="col-span-2 text-right">Статус</span>
-      </div>
       <ul className="divide-y divide-slate-100">
         {applications.map((app) => {
           const isActive = app.id === selectedId;
@@ -557,30 +736,19 @@ function ApplicationList({
                   isActive ? "bg-blue-50/70" : "hover:bg-slate-50"
                 }`}
               >
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-3 items-center">
-                  <div className="sm:col-span-5 min-w-0">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
                     <p className="text-sm font-semibold text-[rgb(6,25,69)] truncate">
                       {app.user_name || "Без имени"}
                     </p>
                     <p className="text-xs text-slate-500 truncate">
                       {app.user_email || "—"}
                     </p>
-                  </div>
-                  <div className="sm:col-span-3 min-w-0">
-                    <p className="text-sm text-slate-700 truncate">{app.bank}</p>
-                    <p className="text-xs text-slate-500 truncate">
-                      {CREDIT_TYPE_LABELS[app.credit_type] ?? app.credit_type}
+                    <p className="text-xs text-slate-500 truncate mt-0.5">
+                      {app.bank} · {CREDIT_TYPE_LABELS[app.credit_type] ?? app.credit_type}
                     </p>
                   </div>
-                  <div className="sm:col-span-2 sm:text-right">
-                    <p className="text-sm font-semibold text-[rgb(6,25,69)]">
-                      {formatMoney(app.loan_amount)} ₽
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      вилка {formatMoney(app.pre_return_min)}–{formatMoney(app.pre_return_max)} ₽
-                    </p>
-                  </div>
-                  <div className="sm:col-span-2 sm:text-right flex sm:block items-center justify-between gap-2">
+                  <div className="text-right shrink-0">
                     <span
                       className={`inline-flex items-center rounded-full text-xs font-semibold px-2.5 py-1 ${statusBadgeClass(
                         app.status,
@@ -588,11 +756,16 @@ function ApplicationList({
                     >
                       {statusLabel(app.status)}
                     </span>
-                    <span className="text-xs text-slate-400 sm:mt-1.5 sm:block flex items-center gap-1">
-                      <FileText className="w-3.5 h-3.5" />
-                      {app.documents?.length ?? 0} док.
-                    </span>
+                    <p className="text-xs text-slate-400 mt-1.5">
+                      <FileText className="w-3.5 h-3.5 inline" /> {app.documents?.length ?? 0} док.
+                    </p>
                   </div>
+                </div>
+                <div className="flex items-center gap-4 mt-2 text-xs text-slate-500">
+                  <span>Сумма: {formatMoney(app.loan_amount)} ₽</span>
+                  <span>
+                    Вилка: {formatMoney(app.pre_return_min)}–{formatMoney(app.pre_return_max)} ₽
+                  </span>
                 </div>
               </button>
             </li>
@@ -603,38 +776,9 @@ function ApplicationList({
   );
 }
 
-// ---- Right column: management panel for the selected application ----
 
-function ManagementPanel({
-  application,
-  onSaved,
-}: {
-  application: AdminApplication | null;
-  onSaved: () => Promise<AdminApplication[]>;
-}) {
-  if (!application) {
-    return (
-      <div className={`${CARD} p-8 text-center`}>
-        <span className="mx-auto bg-blue-50 w-12 h-12 rounded-xl flex items-center justify-center mb-3">
-          <FileText className="w-5 h-5 text-[#1D4ED8]" />
-        </span>
-        <p className={`${HEADING}`}>Выберите заявку</p>
-        <p className="text-sm text-slate-500 mt-1">
-          Нажмите на заявку слева, чтобы открыть документы и форму управления.
-        </p>
-      </div>
-    );
-  }
+// ---- Documents block: client uploads, each downloadable by the manager ----
 
-  return (
-    <div className="space-y-6">
-      <DocumentsBlock application={application} />
-      <UpdateForm application={application} onSaved={onSaved} />
-    </div>
-  );
-}
-
-// Documents uploaded by the client, each downloadable by the manager.
 function DocumentsBlock({ application }: { application: AdminApplication }) {
   const [busyId, setBusyId] = useState<number | null>(null);
   const [error, setError] = useState<string>("");
@@ -710,7 +854,9 @@ function DocumentsBlock({ application }: { application: AdminApplication }) {
   );
 }
 
-// Manager form: status, payout figures and a status-history comment.
+
+// ---- Manager form: status, payout figures and a status-history comment ----
+
 function UpdateForm({
   application,
   onSaved,
@@ -789,6 +935,7 @@ function UpdateForm({
   };
 
   return (
+
     <div className={`${CARD} p-5 sm:p-6`}>
       <h2 className={`text-lg ${HEADING} mb-4`}>Управление заявкой</h2>
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -887,3 +1034,247 @@ function UpdateForm({
     </div>
   );
 }
+
+
+// ---- Tab 2: Clients directory ----
+
+function ClientsTab() {
+  const [clients, setClients] = useState<AdminClientItem[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string>("");
+  const [query, setQuery] = useState<string>("");
+
+  const loadClients = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const list = await getAdminClients();
+      setClients(Array.isArray(list) ? list : []);
+    } catch (err: unknown) {
+      setError(extractErrorMessage(err, "Не удалось загрузить список клиентов."));
+      setClients([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadClients();
+  }, [loadClients]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return clients;
+    return clients.filter((c) =>
+      [c.full_name, c.email, c.phone]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(q),
+    );
+  }, [clients, query]);
+
+  return (
+    <div className="space-y-4">
+      <div className={`${CARD} p-4 flex flex-wrap items-center justify-between gap-3`}>
+        <div className="relative flex-1 min-w-[240px]">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Поиск по ФИО, email или телефону"
+            className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={loadClients}
+          disabled={loading}
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1D4ED8] border border-slate-200 rounded-xl px-4 py-2 hover:bg-blue-50 transition-colors disabled:opacity-50"
+        >
+          {loading ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <RefreshCw className="w-4 h-4" />
+          )}
+          Обновить
+        </button>
+      </div>
+
+      {error && (
+        <div className="flex items-start gap-2 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-4 py-3 text-sm">
+          <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="flex items-center justify-center py-16">
+          <Loader2 className="w-6 h-6 animate-spin text-[#1D4ED8]" />
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className={`${CARD} p-8 text-center`}>
+          <span className="mx-auto bg-blue-50 w-12 h-12 rounded-xl flex items-center justify-center mb-3">
+            <Users className="w-5 h-5 text-[#1D4ED8]" />
+          </span>
+          <p className={`${HEADING}`}>Клиенты не найдены</p>
+          <p className="text-sm text-slate-500 mt-1">
+            Измените поисковый запрос или обновите список.
+          </p>
+        </div>
+      ) : (
+        <div className={`${CARD} overflow-hidden`}>
+          <div className="hidden md:grid grid-cols-12 gap-3 px-5 py-3 border-b border-slate-200/80 text-xs font-semibold uppercase tracking-wide text-slate-400">
+            <span className="col-span-4">ФИО / Email</span>
+            <span className="col-span-3">Телефон</span>
+            <span className="col-span-2">Регистрация</span>
+            <span className="col-span-1 text-right">Заявок</span>
+            <span className="col-span-2 text-right">Возвраты</span>
+          </div>
+          <ul className="divide-y divide-slate-100">
+            {filtered.map((client) => (
+              <li
+                key={client.id}
+                className="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-3 px-5 py-4 items-center"
+              >
+                <div className="md:col-span-4 min-w-0">
+                  <p className="text-sm font-semibold text-[rgb(6,25,69)] truncate">
+                    {client.full_name || "Без имени"}
+                  </p>
+                  <p className="text-xs text-slate-500 truncate">{client.email}</p>
+                </div>
+                <div className="md:col-span-3 text-sm text-slate-700">
+                  {client.phone || "—"}
+                </div>
+                <div className="md:col-span-2 text-sm text-slate-700">
+                  {formatDate(client.created_at)}
+                </div>
+                <div className="md:col-span-1 md:text-right text-sm font-semibold text-[rgb(6,25,69)]">
+                  {client.applications_count}
+                </div>
+                <div className="md:col-span-2 md:text-right text-sm font-semibold text-emerald-700">
+                  {formatMoney(client.total_returned)} ₽
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+
+// ---- Tab 3: Finance summary ----
+
+function FinanceTab({ applications }: { applications: AdminApplication[] }) {
+  const stats = useMemo(() => {
+    const total = applications.length;
+    const totalReturned = applications.reduce(
+      (sum, a) => sum + (a.total_returned ?? 0),
+      0,
+    );
+    const totalCommission = applications.reduce(
+      (sum, a) => sum + (a.total_commission ?? 0),
+      0,
+    );
+    // Average payout across the cases that actually have a return amount.
+    const paidCases = applications.filter(
+      (a) => (a.total_returned ?? 0) > 0,
+    ).length;
+    const avgReturn = paidCases > 0 ? Math.round(totalReturned / paidCases) : 0;
+
+    // Per-bank breakdown: case count, returned sum and commission.
+    const bankMap = new Map<
+      string,
+      { bank: string; count: number; returned: number; commission: number }
+    >();
+    for (const a of applications) {
+      const key = a.bank || "—";
+      const entry =
+        bankMap.get(key) ??
+        { bank: key, count: 0, returned: 0, commission: 0 };
+      entry.count += 1;
+      entry.returned += a.total_returned ?? 0;
+      entry.commission += a.total_commission ?? 0;
+      bankMap.set(key, entry);
+    }
+    const banks = Array.from(bankMap.values()).sort(
+      (a, b) => b.returned - a.returned,
+    );
+
+    return { total, totalReturned, totalCommission, avgReturn, banks };
+  }, [applications]);
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <KpiCard
+          icon={<Inbox className="w-5 h-5 text-[#1D4ED8]" />}
+          label="Всего заявок"
+          value={String(stats.total)}
+        />
+        <MoneyKpi
+          icon={<Wallet className="w-5 h-5 text-emerald-600" />}
+          label="Возвращено клиентам"
+          value={formatMoney(stats.totalReturned)}
+        />
+        <MoneyKpi
+          icon={<Percent className="w-5 h-5 text-emerald-600" />}
+          label="Комиссия Vernicredit"
+          value={formatMoney(stats.totalCommission)}
+        />
+        <MoneyKpi
+          icon={<Coins className="w-5 h-5 text-emerald-600" />}
+          label="Средний чек возврата"
+          value={formatMoney(stats.avgReturn)}
+        />
+      </div>
+
+      <div className={`${CARD} overflow-hidden`}>
+        <div className="px-5 py-4 border-b border-slate-200/80 flex items-center gap-2">
+          <Landmark className="w-5 h-5 text-[#1D4ED8]" />
+          <h2 className={`text-lg ${HEADING}`}>Разбивка по банкам</h2>
+        </div>
+
+        {stats.banks.length === 0 ? (
+          <p className="text-sm text-slate-500 px-5 py-8 text-center">
+            Пока нет данных по банкам.
+          </p>
+        ) : (
+          <>
+            <div className="hidden md:grid grid-cols-12 gap-3 px-5 py-3 border-b border-slate-200/80 text-xs font-semibold uppercase tracking-wide text-slate-400">
+              <span className="col-span-4">Банк</span>
+              <span className="col-span-2 text-right">Заявок</span>
+              <span className="col-span-3 text-right">Возвраты</span>
+              <span className="col-span-3 text-right">Комиссия</span>
+            </div>
+            <ul className="divide-y divide-slate-100">
+              {stats.banks.map((bank) => (
+                <li
+                  key={bank.bank}
+                  className="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-3 px-5 py-4 items-center"
+                >
+                  <div className="md:col-span-4 text-sm font-semibold text-[rgb(6,25,69)] truncate">
+                    {bank.bank}
+                  </div>
+                  <div className="md:col-span-2 md:text-right text-sm text-slate-700">
+                    {bank.count}
+                  </div>
+                  <div className="md:col-span-3 md:text-right text-sm font-semibold text-emerald-700">
+                    {formatMoney(bank.returned)} ₽
+                  </div>
+                  <div className="md:col-span-3 md:text-right text-sm font-semibold text-[rgb(6,25,69)]">
+                    {formatMoney(bank.commission)} ₽
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+

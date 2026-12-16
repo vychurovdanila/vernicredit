@@ -47,9 +47,25 @@ export default function PersonalCabinetPage() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   // Incremented on every "Ваше имя" click to re-trigger the profile focus.
   const [nameFocusRequest, setNameFocusRequest] = useState<number>(0);
+  // True while the window is scrolled down past the threshold: the top bar
+  // slides out of view and the chat header re-anchors to the very top.
+  const [headerHidden, setHeaderHidden] = useState<boolean>(false);
 
   const openNameEditor = useCallback(() => {
     setNameFocusRequest((n) => n + 1);
+  }, []);
+
+  // Track the window scroll offset and hide the header once the user scrolls
+  // down more than 40px; scrolling back up reveals it again.
+  useEffect(() => {
+    const handleScroll = () => {
+      setHeaderHidden(window.scrollY > 40);
+    };
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+    };
   }, []);
 
   // useSearchParams must live inside a Suspense boundary for a clean build.
@@ -59,6 +75,7 @@ export default function PersonalCabinetPage() {
         authenticated={authed}
         user={currentUser}
         onNameClick={openNameEditor}
+        hidden={headerHidden}
       />
       <Suspense
         fallback={
@@ -81,6 +98,7 @@ export default function PersonalCabinetPage() {
           onAuthChange={setAuthed}
           onUserChange={setCurrentUser}
           nameFocusRequest={nameFocusRequest}
+          headerHidden={headerHidden}
         />
       </Suspense>
     </div>
@@ -91,17 +109,24 @@ function CabinetHeader({
   authenticated,
   user,
   onNameClick,
+  hidden,
 }: {
   authenticated: boolean;
   user: User | null;
   onNameClick: () => void;
+  // When true the bar slides out of view while scrolling down.
+  hidden: boolean;
 }) {
   const router = useRouter();
   // Trimmed display name; an empty string means "name not set yet".
   const displayName =
     user && typeof user.full_name === "string" ? user.full_name.trim() : "";
   return (
-    <header className="bg-white/90 backdrop-blur border-b border-slate-200/80 sticky top-0 z-20">
+    <header
+      className={`bg-white/90 backdrop-blur border-b border-slate-200/80 sticky top-0 z-20 transition-transform duration-300 ${
+        hidden ? "-translate-y-full" : "translate-y-0"
+      }`}
+    >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
         {/* Logo only — no link back to "/", to avoid a redirect loop */}
         <div className="flex items-center gap-2">
@@ -149,10 +174,13 @@ function CabinetContent({
   onAuthChange,
   onUserChange,
   nameFocusRequest,
+  headerHidden,
 }: {
   onAuthChange: (authed: boolean) => void;
   onUserChange: (user: User | null) => void;
   nameFocusRequest: number;
+  // Mirrors the top bar visibility so the chat header can re-anchor itself.
+  headerHidden: boolean;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -492,6 +520,7 @@ function CabinetContent({
           applications={applications}
           initialTab={initialTab}
           profileFocusNonce={profileFocusNonce}
+          headerHidden={headerHidden}
           onUpload={handleUpload}
           onSubmit={handleSubmit}
           onProfileUpdate={handleProfileUpdate}
@@ -533,6 +562,7 @@ function Dashboard({
   applications,
   initialTab,
   profileFocusNonce,
+  headerHidden,
   onUpload,
   onSubmit,
   onProfileUpdate,
@@ -550,6 +580,8 @@ function Dashboard({
   initialTab: CabinetTab;
   // Bumped by the header shortcut to re-focus the profile name field.
   profileFocusNonce: number;
+  // Forwarded to the chat so its sticky header never hides under the top bar.
+  headerHidden: boolean;
   onUpload: (applicationId: number, file: File) => Promise<ApplicationDocument>;
   onSubmit: (applicationId: number) => Promise<Application>;
   onProfileUpdate: (updated: User) => void;
@@ -611,6 +643,7 @@ function Dashboard({
         <ManagerChatTab
           user={user}
           applications={safeApps}
+          headerHidden={headerHidden}
           onProfileUpdate={onProfileUpdate}
           onUpload={onUpload}
           onActionComplete={onActionComplete}

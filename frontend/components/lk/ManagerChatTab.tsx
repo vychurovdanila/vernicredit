@@ -26,12 +26,15 @@ import { CARD, EMERALD_PANEL, HEADING, extractErrorMessage } from "./types";
 export function ManagerChatTab({
   user,
   applications,
+  headerHidden,
   onProfileUpdate,
   onUpload,
   onActionComplete,
 }: {
   user: User;
   applications: Application[];
+  // Mirrors the top bar visibility: when true the chat header docks to top-0.
+  headerHidden: boolean;
   onProfileUpdate: (updated: User) => void;
   onUpload: (applicationId: number, file: File) => Promise<ApplicationDocument>;
   onActionComplete: () => void;
@@ -60,6 +63,16 @@ export function ManagerChatTab({
   const [callbackDone, setCallbackDone] = useState<boolean>(false);
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Grow the composer with the content: reset to auto so a shrink is also
+  // handled, then clamp the height to ~7 lines (112px).
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 112)}px`;
+  }, [text]);
 
   useEffect(() => {
     if (!activeApp) {
@@ -118,6 +131,10 @@ export function ManagerChatTab({
     try {
       const created = await sendApplicationMessage(activeApp.id, value);
       setText("");
+      // Collapse the composer back to a single line after a successful send.
+      if (textareaRef.current) {
+        textareaRef.current.style.height = "auto";
+      }
       if (created && typeof created === "object") {
         setMessages((prev) => [...prev, created]);
       } else {
@@ -211,10 +228,20 @@ export function ManagerChatTab({
     <div className="max-w-3xl mx-auto">
       {/* Full-bleed on mobile (no outer card / radius) so the chat fills the
           viewport between the sticky header and the bottom tab bar. */}
-      <div className={`${CARD} flex flex-col justify-between h-[calc(100dvh-4rem-3.5rem-env(safe-area-inset-bottom))] lg:h-[76vh] overflow-hidden rounded-none border-0 sm:rounded-3xl sm:border`}>
+      <div
+        className={`${CARD} flex flex-col justify-between lg:h-[76vh] overflow-hidden rounded-none border-0 sm:rounded-3xl sm:border ${
+          headerHidden
+            ? "h-[calc(100dvh-3.5rem-env(safe-area-inset-bottom))]"
+            : "h-[calc(100dvh-4rem-3.5rem-env(safe-area-inset-bottom))]"
+        }`}
+      >
         {/* Sticky-style chat header: avatar + name on the left, callback phone
             action on the right (no overflow menu). */}
-        <div className="flex items-center gap-3 px-5 py-4 border-b border-slate-200/80">
+        <div
+          className={`sticky z-10 bg-white border-b border-slate-200/80 transition-all duration-300 ${
+            headerHidden ? "top-0" : "top-16"
+          } flex items-center gap-3 px-5 py-4`}
+        >
           <span className="relative shrink-0">
             <span className="w-11 h-11 rounded-full bg-[#1D4ED8] text-white flex items-center justify-center font-bold">
               А
@@ -369,8 +396,9 @@ export function ManagerChatTab({
             a dynamic action cluster on the right that swaps attachment/mic for
             a send button as soon as the user starts typing. */}
         <div className="border-t border-slate-200/80 px-3 sm:px-4 py-3 bg-white">
-          <div className="rounded-2xl bg-slate-100/90 border border-slate-200 px-3.5 py-2 flex items-end gap-2">
+          <div className="rounded-2xl bg-slate-100/90 border border-slate-200 px-3.5 flex items-center gap-2 min-h-[48px]">
             <textarea
+              ref={textareaRef}
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => {
@@ -381,7 +409,7 @@ export function ManagerChatTab({
               }}
               rows={1}
               placeholder="Сообщение"
-              className="flex-1 resize-none bg-transparent border-0 focus:outline-none text-sm text-slate-900 max-h-32"
+              className="flex-1 resize-none bg-transparent border-0 py-2 focus:outline-none text-base text-slate-900 max-h-[112px] self-center"
             />
 
             {!text.trim() ? (
@@ -406,7 +434,7 @@ export function ManagerChatTab({
                   disabled={attaching}
                   title="Записать голосовое"
                   aria-label="Записать голосовое"
-                  className="w-9 h-9 rounded-full text-slate-500 hover:bg-slate-200/70 flex items-center justify-center transition-colors disabled:opacity-50"
+                  className="w-9 h-9 rounded-full bg-[#1D4ED8] hover:bg-[#1E40AF] text-white flex items-center justify-center shrink-0 transition-colors disabled:opacity-50"
                 >
                   <Mic className="w-5 h-5" />
                 </button>

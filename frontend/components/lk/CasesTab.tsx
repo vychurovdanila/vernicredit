@@ -487,7 +487,7 @@ function StageTracker({
             ? "text-[#1D4ED8] opacity-60"
             : isCurrent
               ? "text-[#1D4ED8] animate-pulse"
-              : "text-slate-700";
+              : "text-slate-400";
 
           const descClass = isDone
             ? "text-[#1D4ED8] opacity-60"
@@ -533,7 +533,7 @@ function StageTracker({
                       }
                     : undefined
                 }
-                className={`flex-1 min-w-0 ${!isLast ? "pb-5" : ""} ${
+                className={`flex-1 min-w-0 ${!isLast ? "pb-7" : ""} ${
                   isCurrent
                     ? "cursor-pointer hover:bg-blue-50/70 rounded-xl px-2 py-1 -mx-2 -mt-1 transition-colors"
                     : ""

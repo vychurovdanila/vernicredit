@@ -128,6 +128,97 @@ export default function HomePage() {
   // True while an existing token is being probed before the smart redirect.
   // Keeps the landing page from flashing for authenticated visitors.
   const [checkingSession, setCheckingSession] = useState<boolean>(false);
+  // Reveals the delayed teal highlighter swipe behind "до 35%".
+  const [markerReady, setMarkerReady] = useState<boolean>(false);
+  // Current text being typed on the rotating hero line (options then final CTA).
+  const [typedText, setTypedText] = useState<string>("");
+  // Controls the blinking caret shown while the typewriter animation runs.
+  const [showCursor, setShowCursor] = useState<boolean>(true);
+
+  // Typewriter scenario for the hero heading. It is orchestrated as a chain of
+  // promised timeouts so every stage (type -> pause -> delete -> final phrase)
+  // runs strictly in order and can be cancelled cleanly on unmount.
+  useEffect(() => {
+    // The three rotating service options typed and erased in step 1.
+    const OPTIONS = [
+      "карты помощи на дорогах",
+      "независимые гарантии",
+      "сервисные пакеты",
+    ];
+    // Final phrase typed in step 2, right after the comma is removed.
+    const FINAL_PHRASE = "и допуслуги по договору";
+    // Per-character timings (ms) for typing and erasing.
+    const TYPE_SPEED = 32;
+    const ERASE_SPEED = 18;
+    // Pause after a fully typed option before it is erased.
+    const OPTION_PAUSE = 450;
+    // Delay after the final phrase is typed before the marker swipes in.
+    const MARKER_DELAY = 2500;
+    // Grace delay before the whole scenario starts, so layout settles first.
+    const START_DELAY = 350;
+
+    let cancelled = false;
+    const timers: Array<ReturnType<typeof setTimeout>> = [];
+
+    // Promise-based timeout helper that also registers the timer for cleanup.
+    const wait = (ms: number) =>
+      new Promise<void>((resolve) => {
+        const id = setTimeout(() => resolve(), ms);
+        timers.push(id);
+      });
+
+    // Track the typed length so the erase loop knows how many characters to
+    // remove and stays in sync with the rendered text.
+    let currentLength = 0;
+
+    // Types a string character by character, updating the visible state and the
+    // shared length counter used by the erase loop.
+    const typeAndTrack = async (text: string, speed: number) => {
+      for (let i = 1; i <= text.length; i += 1) {
+        if (cancelled) return;
+        setTypedText(text.slice(0, i));
+        currentLength = i;
+        await wait(speed);
+      }
+    };
+
+    const run = async () => {
+      await wait(START_DELAY);
+      if (cancelled) return;
+
+      // Step 1: cycle through the three options three times.
+      for (const option of OPTIONS) {
+        await typeAndTrack(option, TYPE_SPEED);
+        await wait(OPTION_PAUSE);
+        if (cancelled) return;
+        for (let i = currentLength; i >= 0; i -= 1) {
+          if (cancelled) return;
+          setTypedText((prev) => prev.slice(0, i));
+          await wait(ERASE_SPEED);
+        }
+        currentLength = 0;
+      }
+
+      // Step 2: type the final phrase after the options finish cycling.
+      await typeAndTrack(FINAL_PHRASE, TYPE_SPEED);
+      if (cancelled) return;
+
+      // Hide the blinking caret once the final phrase is fully typed.
+      setShowCursor(false);
+
+      // Step 3: after a 2.5s beat, swipe the teal highlighter in.
+      await wait(MARKER_DELAY);
+      if (cancelled) return;
+      setMarkerReady(true);
+    };
+
+    void run();
+
+    return () => {
+      cancelled = true;
+      timers.forEach((id) => clearTimeout(id));
+    };
+  }, []);
 
   const router = useRouter();
 
@@ -301,17 +392,30 @@ export default function HomePage() {
               </button>
             </div>
 
-            <h1 className="text-[30px] leading-[1.15] sm:text-4xl lg:text-[42px] lg:leading-[1.15] font-extrabold tracking-tight text-[rgb(6,25,69)] mt-3.5 sm:mt-4">
+            <h1 className="text-[30px] leading-[1.24] sm:leading-[1.22] sm:text-4xl lg:text-[42px] font-black tracking-tight text-[rgb(6,25,69)] mt-3.5 sm:mt-4">
               {/* Key benefit amount sits on top of a realistic light-emerald
-                  text-marker stroke that swipes in from the left. */}
-              <span className="relative inline-block z-0">
-                Верните до 450 000 ₽
+                  text-marker stroke that swipes in from the left once the hero
+                  typewriter scenario finishes. */}
+              Верните{" "}
+              <span className="relative inline-block z-0 text-[1.1em] font-black">
+                до 35%
                 <span
                   aria-hidden="true"
-                  className="animate-hero-marker absolute -inset-x-1.5 bottom-0.5 sm:bottom-1 h-[58%] rounded-[6px] bg-teal-300/65 -rotate-[0.8deg] -skew-x-6 pointer-events-none -z-10"
+                  className={
+                    markerReady
+                      ? "animate-hero-marker absolute -inset-x-1.5 bottom-0.5 sm:bottom-1 h-[58%] rounded-[6px] bg-teal-300/65 -rotate-[0.8deg] -skew-x-6 pointer-events-none -z-10"
+                      : "opacity-0"
+                  }
                 />
               </span>{" "}
-              за навязанные страховки и допуслуги по кредиту
+              от суммы кредита за навязанные страховки{typedText === "" && showCursor ? (
+                <span className="hero-cursor" aria-hidden="true" />
+              ) : null}
+              <br />
+              {typedText}
+              {typedText !== "" && showCursor ? (
+                <span className="hero-cursor" aria-hidden="true" />
+              ) : null}
             </h1>
 
             <p className="mt-3.5 sm:mt-4 text-[15px] sm:text-lg leading-[1.55] text-slate-600 max-w-2xl">

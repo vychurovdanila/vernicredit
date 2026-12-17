@@ -38,7 +38,18 @@ type Channel = "telegram" | "email" | "max";
 // Auth tab shown inside the combined result modal.
 type AuthTab = "register" | "login";
 
-const BANKS = ["Т-Банк", "Сбербанк", "ВТБ", "Альфа-Банк", "Газпромбанк", "Другой банк"];
+const BANKS = [
+  "Т-Банк",
+  "Сбербанк",
+  "ВТБ",
+  "Альфа-Банк",
+  "Газпромбанк",
+  "Россельхозбанк",
+  "Райффайзенбанк",
+  "Другой банк",
+];
+// Sentinel value used to switch the bank selector into free-text mode.
+const OTHER_BANK = "Другой банк";
 const CHIPS = [500000, 1200000, 2500000];
 const PHOTO_REFUND = 168500;
 
@@ -111,6 +122,9 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
   const [creditType, setCreditType] = useState<CreditType>("auto");
   const [amount, setAmount] = useState<number>(1200000);
   const [bank, setBank] = useState<string>("Т-Банк");
+  // Free-text bank name used when the "Другой банк" option is selected. The
+  // live BankLogo next to the input auto-detects the real logo while typing.
+  const [customBank, setCustomBank] = useState<string>("");
   // Custom bank dropdown open state + wrapper ref (used to close on outside click).
   const [bankOpen, setBankOpen] = useState<boolean>(false);
   const bankSelectRef = useRef<HTMLDivElement>(null);
@@ -422,7 +436,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
           {/* Card header: title on the left, animated credit/type badge on the top right */}
           <div className="flex items-center justify-between gap-3 mb-4">
             <h2 className="text-sm sm:text-base font-bold text-[rgb(6,25,69)]">
-              Экспресс-аудит переплат
+              Калькулятор переплат
             </h2>
             {/* Animated indicator badge: slides up on every credit-type / mode change.
                 The key forces a remount so the CSS animation replays on each switch. */}
@@ -596,6 +610,20 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                     </ul>
                   )}
                 </div>
+                {/* Free-text bank field shown for "Другой банк": the live BankLogo
+                    on the left auto-detects the real brand logo while typing. */}
+                {bank === OTHER_BANK && (
+                  <div className="relative mt-2">
+                    <BankLogo bank={customBank} className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5" />
+                    <input
+                      type="text"
+                      value={customBank}
+                      onChange={(e) => setCustomBank(e.target.value)}
+                      placeholder="Введите название банка"
+                      className="w-full h-11 bg-slate-50 border border-slate-200 rounded-xl pl-11 pr-3.5 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    />
+                  </div>
+                )}
               </div>
 
               <div>
@@ -1210,7 +1238,7 @@ function Step1Preview({
       {/* Card header: title on the left, credit/type badge on the right. */}
       <div className="flex items-center justify-between gap-3 mb-4">
         <h2 className="text-sm sm:text-base font-bold text-[rgb(6,25,69)]">
-          Экспресс-аудит переплат
+          Калькулятор переплат
         </h2>
         <div className="overflow-hidden rounded-xl bg-blue-50/90 border border-blue-100 px-3 py-1.5 flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-primary shrink-0">
           {mode === "photo" ? (

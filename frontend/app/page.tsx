@@ -299,8 +299,27 @@ export default function HomePage() {
               </button>
             </div>
 
-            <h1 className="text-[30px] leading-[1.15] sm:text-4xl lg:text-[42px] lg:leading-[1.15] font-extrabold tracking-tight text-[rgb(6,25,69)] mt-3.5 sm:mt-4">
-              Верните до 450 000 ₽ за навязанные страховки и допуслуги по кредиту
+            <h1 className="animate-hero-reveal text-[30px] leading-[1.15] sm:text-4xl lg:text-[42px] lg:leading-[1.15] font-extrabold tracking-tight text-[rgb(6,25,69)] mt-3.5 sm:mt-4">
+              Верните до 450 000 ₽ за{" "}
+              {/* Key benefit phrase highlighted with an animated light-emerald underline marker */}
+              <span className="relative inline-block">
+                навязанные страховки и допуслуги
+                <svg
+                  className="absolute left-0 -bottom-1.5 sm:-bottom-2 w-full h-3 pointer-events-none animate-hero-underline"
+                  viewBox="0 0 300 12"
+                  preserveAspectRatio="none"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M2 8.5C60 3.5 120 2.5 180 5.5C220 7.5 260 8.5 298 6.5"
+                    stroke="#10B981"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </span>{" "}
+              по кредиту
             </h1>
 
             <p className="mt-3.5 sm:mt-4 text-[15px] sm:text-lg leading-[1.55] text-slate-600 max-w-2xl">

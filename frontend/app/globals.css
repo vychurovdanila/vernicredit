@@ -322,6 +322,40 @@
   animation: animBox 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+/* Hero H1 staggered entrance: the headline slides up and fades in once on load. */
+@keyframes heroReveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-hero-reveal {
+  animation: heroReveal 550ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Hero H1 underline marker: the emerald arc draws itself after the headline lands. */
+@keyframes heroUnderlineDraw {
+  from {
+    stroke-dashoffset: 320;
+    opacity: 0.4;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.animate-hero-underline {
+  stroke-dasharray: 320;
+  stroke-dashoffset: 320;
+  animation: heroUnderlineDraw 750ms cubic-bezier(0.22, 1, 0.36, 1) 320ms forwards;
+}
+
 /* Respect users who prefer reduced motion: skip all decorative micro-animations. */
 @media (prefers-reduced-motion: reduce) {
   .is-inview .anim-shield,
@@ -338,6 +372,19 @@
   .is-inview .anim-box,
   .anim-flip-icon {
     animation: none;
+  }
+
+  /* Show the hero headline and its underline marker instantly, without delay. */
+  .animate-hero-reveal {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .animate-hero-underline {
+    animation: none;
+    stroke-dashoffset: 0;
+    opacity: 1;
   }
 }
 

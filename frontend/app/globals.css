@@ -248,6 +248,80 @@
   animation: animShimmer 900ms ease-out forwards;
 }
 
+/* Double heart-beat pulse (refund card 1). */
+@keyframes animHeartbeat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  25% {
+    transform: scale(1.16);
+  }
+  45% {
+    transform: scale(1.02);
+  }
+  65% {
+    transform: scale(1.12);
+  }
+}
+
+.is-inview .anim-heartbeat {
+  animation: animHeartbeat 700ms ease-out forwards;
+}
+
+/* Map pin bounces up with a tiny settle (refund card 2). */
+@keyframes animPin {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-5px);
+  }
+  75% {
+    transform: translateY(1px);
+  }
+}
+
+.is-inview .anim-pin {
+  animation: animPin 600ms ease-out forwards;
+}
+
+/* Lock / document tilts left then right (refund card 3). */
+@keyframes animUnlock {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  35% {
+    transform: rotate(-8deg);
+  }
+  70% {
+    transform: rotate(6deg);
+  }
+}
+
+.is-inview .anim-unlock {
+  animation: animUnlock 600ms ease-in-out forwards;
+}
+
+/* Services package springs out with an elastic impulse (refund card 4). */
+@keyframes animBox {
+  0% {
+    transform: scale(0.9);
+  }
+  50% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.is-inview .anim-box {
+  animation: animBox 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 /* Respect users who prefer reduced motion: skip all decorative micro-animations. */
 @media (prefers-reduced-motion: reduce) {
   .is-inview .anim-shield,
@@ -258,6 +332,10 @@
   .is-inview .anim-scales,
   .is-inview .anim-win,
   .is-inview .anim-shimmer,
+  .is-inview .anim-heartbeat,
+  .is-inview .anim-pin,
+  .is-inview .anim-unlock,
+  .is-inview .anim-box,
   .anim-flip-icon {
     animation: none;
   }

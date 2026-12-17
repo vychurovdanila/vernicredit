@@ -389,10 +389,13 @@ export default function HomePage() {
           {REFUND_CATEGORIES.map(({ icon: Icon, title, text }, idx) => (
             <div
               key={idx}
+              data-anim-card
               className="bg-white rounded-2xl p-6 sm:p-7 border border-slate-100 shadow-sm hover:shadow-md transition-all h-full flex flex-col"
             >
-              <div className="bg-blue-50 text-primary w-10 h-10 rounded-xl flex items-center justify-center mb-4">
-                <Icon className="w-5 h-5" />
+              <div className="bg-blue-50 text-primary w-10 h-10 rounded-xl flex items-center justify-center mb-4 overflow-hidden">
+                <Icon
+                  className={`w-5 h-5 ${["anim-heartbeat", "anim-pin", "anim-unlock", "anim-box"][idx] ?? ""}`}
+                />
               </div>
               <h3 className="text-base font-bold text-[rgb(6,25,69)] mb-2">{title}</h3>
               <p className="text-sm text-slate-600 leading-relaxed">{text}</p>

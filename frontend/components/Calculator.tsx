@@ -28,6 +28,7 @@ import {
   FileCheck2,
   ChevronDown,
 } from "lucide-react";
+import BankLogo from "@/components/BankLogo";
 
 type CreditType = "auto" | "consumer" | "card";
 // Only two steps remain: 1 = parameters form, 2 = combined result + auth modal.
@@ -534,6 +535,25 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-2">Банк</label>
+                {/* Quick bank picker with brand badges; the select below stays as fallback. */}
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {BANKS.map((b) => (
+                    <button
+                      key={b}
+                      type="button"
+                      onClick={() => setBank(b)}
+                      aria-pressed={bank === b}
+                      className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] leading-none border transition-all ${
+                        bank === b
+                          ? "bg-blue-50 text-primary border-primary/30 font-semibold"
+                          : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"
+                      }`}
+                    >
+                      <BankLogo bank={b} className="w-3.5 h-3.5" />
+                      {b}
+                    </button>
+                  ))}
+                </div>
                 <div className="relative">
                   <select
                     value={bank}
@@ -906,7 +926,10 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                 <span className="text-slate-300">•</span>
                 <span>{formatPlain(amount)}</span>
                 <span className="text-slate-300">•</span>
-                <span>{bank}</span>
+                <span className="inline-flex items-center gap-1">
+                  <BankLogo bank={bank} className="w-4 h-4" />
+                  {bank}
+                </span>
               </div>
               {/* Second row: issue date and the closed-loan pill sit inline so the
                   pill never wraps onto a third line. */}
@@ -1270,7 +1293,8 @@ function Step1Preview({
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-2">Банк</label>
           <div className="relative">
-            <div className="w-full h-11 bg-slate-50 border border-slate-200 rounded-xl pl-3.5 pr-11 flex items-center text-slate-900 text-sm truncate">
+            <div className="w-full h-11 bg-slate-50 border border-slate-200 rounded-xl pl-3.5 pr-11 flex items-center gap-2 text-slate-900 text-sm truncate">
+              <BankLogo bank={bank} className="w-4 h-4" />
               {bank}
             </div>
             <ChevronDown className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />

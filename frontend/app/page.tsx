@@ -2,6 +2,7 @@
 
 import Calculator from "@/components/Calculator";
 import CaseModal from "@/components/CaseModal";
+import BankLogo from "@/components/BankLogo";
 import { CASES } from "@/src/data/cases";
 import type { CaseItem } from "@/src/data/cases";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -213,8 +214,8 @@ export default function HomePage() {
   }, []);
 
   // Single IntersectionObserver driving the bespoke icon micro-animations.
-  // rootMargin "0px 0px -28% 0px" shrinks the trigger area from the bottom so a
-  // card fires once it reaches ~65-70% of the viewport height. Each target is
+  // rootMargin "0px 0px -45% 0px" shrinks the trigger area from the bottom so a
+  // card fires once it crosses ~55% of the viewport height. Each target is
   // unobserved after it enters to guarantee a single, non-repeating play.
   useEffect(() => {
     const nodes = Array.from(
@@ -229,7 +230,7 @@ export default function HomePage() {
           observer.unobserve(entry.target);
         });
       },
-      { rootMargin: "0px 0px -28% 0px", threshold: 0 }
+      { rootMargin: "0px 0px -45% 0px", threshold: 0 }
     );
     nodes.forEach((node) => observer.observe(node));
     return () => observer.disconnect();
@@ -299,7 +300,7 @@ export default function HomePage() {
               </button>
             </div>
 
-            <h1 className="animate-hero-reveal text-[30px] leading-[1.15] sm:text-4xl lg:text-[42px] lg:leading-[1.15] font-extrabold tracking-tight text-[rgb(6,25,69)] mt-3.5 sm:mt-4">
+            <h1 className="text-[30px] leading-[1.15] sm:text-4xl lg:text-[42px] lg:leading-[1.15] font-extrabold tracking-tight text-[rgb(6,25,69)] mt-3.5 sm:mt-4">
               {/* Key benefit amount sits on top of a realistic light-emerald
                   text-marker stroke that swipes in from the left. */}
               <span className="relative inline-block z-0">
@@ -525,14 +526,14 @@ export default function HomePage() {
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {[
-                { icon: FileWarning, title: "Шаблонный отказ", text: "Банк рассчитывает, что после отписки вы сдадитесь. Это только начало." },
-                { icon: Repeat, title: "Повторное обращение", text: "Готовим апелляцию с правовым обоснованием и расчётом суммы." },
-                { icon: Gavel, title: "Досудебная претензия", text: "Составляем юридически грамотные требования по 353-ФЗ, которые нельзя проигнорировать." },
-                { icon: Landmark, title: "Жалоба финуполномоченному", text: "Подключаем финансового уполномоченного, когда банк упорствует. Добиваемся возврата средств." },
-              ].map(({ icon: Icon, title, text }, idx) => (
+                { icon: FileWarning, title: "Шаблонный отказ", text: "Банк рассчитывает, что после отписки вы сдадитесь. Это только начало.", anim: "anim-reject" },
+                { icon: Repeat, title: "Повторное обращение", text: "Готовим апелляцию с правовым обоснованием и расчётом суммы.", anim: "anim-cycle" },
+                { icon: Gavel, title: "Досудебная претензия", text: "Составляем юридически грамотные требования по 353-ФЗ, которые нельзя проигнорировать.", anim: "anim-scales" },
+                { icon: Landmark, title: "Жалоба финуполномоченному", text: "Подключаем финансового уполномоченного, когда банк упорствует. Добиваемся возврата средств.", anim: "anim-win" },
+              ].map(({ icon: Icon, title, text, anim }, idx) => (
                 <div
-                  key={idx}
                   data-anim-card
+                  key={idx}
                   className={`rounded-2xl border p-5 flex flex-col justify-start ${
                     idx === 3
                       ? "bg-emerald-50/90 border border-emerald-300 shadow-xs"
@@ -549,11 +550,7 @@ export default function HomePage() {
                         : "bg-blue-50 text-primary"
                     }`}
                   >
-                    <Icon
-                      className={`w-5 h-5 ${
-                        ["anim-reject", "anim-cycle", "anim-scales", "anim-win"][idx]
-                      }`}
-                    />
+                    <Icon className={`w-5 h-5 ${anim}`} />
                   </div>
                   <h3 className="text-sm font-bold text-[rgb(6,25,69)] mb-1.5">{title}</h3>
                   <p className="text-xs leading-relaxed text-slate-500">{text}</p>
@@ -597,13 +594,16 @@ export default function HomePage() {
             <button
               key={item.slug}
               type="button"
+              data-anim-card
               onClick={() => setActiveCase(item)}
               className="text-left bg-white rounded-3xl p-6 sm:p-7 border border-blue-100/60 shadow-sm hover:shadow-md transition-all flex flex-col h-full"
             >
               <div className="flex justify-between items-start mb-6">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-400">{item.bank}</span>
+                <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+                  <BankLogo bank={item.bank} className="w-5 h-5" />
+                  {item.bank}
+                </span>
                 <span
-                  data-anim-card
                   className="anim-shimmer bg-blue-50 text-primary text-xs font-extrabold px-3 py-1 rounded-full overflow-hidden"
                 >
                   {item.amountReturned}
@@ -612,7 +612,7 @@ export default function HomePage() {
               <p className="text-slate-600 text-sm mb-4 leading-relaxed">{item.summary}</p>
               <div className="mt-auto flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-600 flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5" /> Срок возврата: {item.days}
+                  <Clock className="anim-coin w-3.5 h-3.5" /> Срок возврата: {item.days}
                 </span>
                 <span className="inline-flex items-center gap-1 text-sm font-semibold text-primary group-hover:gap-2 transition-all">
                   История <ArrowRight className="w-4 h-4" />

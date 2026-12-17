@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import type { CaseItem } from "@/src/data/cases";
+import BankLogo from "@/components/BankLogo";
 
 type CaseModalProps = {
   // Case record to display. When null the modal is closed.
@@ -64,7 +65,8 @@ export default function CaseModal({ item, onClose }: CaseModalProps) {
         <div className="flex items-start justify-between gap-4 p-6 border-b border-slate-100">
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-400">
+                <BankLogo bank={item.bank} className="w-4 h-4" />
                 {item.bank}
               </span>
               <span className="text-xs font-semibold text-slate-500">• {item.creditType}</span>

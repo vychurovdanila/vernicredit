@@ -322,22 +322,6 @@
   animation: animBox 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* Hero H1 staggered entrance: the headline slides up and fades in once on load. */
-@keyframes heroReveal {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-hero-reveal {
-  animation: heroReveal 550ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
 /* Hero H1 highlighter marker: a realistic light-emerald text-marker swipe
    paints itself left-to-right behind the key benefit phrase after the
    headline lands. The clip-path inset hides the stroke from the right edge
@@ -355,7 +339,7 @@
 
 .animate-hero-marker {
   clip-path: inset(0 100% 0 0);
-  animation: heroMarkerSwipe 680ms cubic-bezier(0.22, 1, 0.36, 1) 280ms forwards;
+  animation: heroMarkerSwipe 680ms cubic-bezier(0.22, 1, 0.36, 1) 2000ms forwards;
 }
 
 /* Respect users who prefer reduced motion: skip all decorative micro-animations. */
@@ -376,13 +360,7 @@
     animation: none;
   }
 
-  /* Show the hero headline and its marker swipe instantly, without delay. */
-  .animate-hero-reveal {
-    animation: none;
-    opacity: 1;
-    transform: none;
-  }
-
+  /* Show the hero marker swipe instantly, without delay. */
   .animate-hero-marker {
     animation: none;
     clip-path: none !important;

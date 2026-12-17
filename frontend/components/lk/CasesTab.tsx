@@ -492,34 +492,25 @@ function StageTracker({
             ? stage.id === 2
             : stage.id === currentStage;
           const clickable = isCurrent && (stage.id === 2 || stage.id === 3 || stage.id === 4);
+          // The connector line is drawn only between steps that are already
+          // completed, so it never appears ahead of the current stage.
+          const showConnector = isDone && idx < STAGES.length - 1;
           return (
-            <li key={stage.id} className="flex items-start gap-3.5">
+            <li key={stage.id} className="flex items-stretch gap-3.5 pb-4 last:pb-0">
               <div className="relative flex flex-col items-center shrink-0">
-                <span
-                  className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all text-sm font-extrabold ${
-                    isDone
-                      ? "bg-[#1D4ED8] opacity-60 text-white"
-                      : isCurrent
-                        ? "bg-[#1D4ED8] ring-4 ring-blue-100 text-white"
-                        : "bg-slate-100 text-slate-400 font-extrabold text-sm"
-                  }`}
-                >
+                <span className="w-9 h-9 rounded-full bg-[#1D4ED8] text-white font-extrabold text-sm flex items-center justify-center shrink-0 transition-all">
                   <span className={isCurrent ? "animate-pulse" : undefined}>
                     {String(stage.id).padStart(2, "0")}
                   </span>
                 </span>
-                {idx < STAGES.length - 1 && (
-                  <span
-                    className={`w-0.5 h-6 my-1 rounded-full ${
-                      isDone ? "bg-[#1D4ED8] opacity-60" : "bg-slate-200"
-                    }`}
-                  />
+                {showConnector && (
+                  <span className="w-0.5 flex-1 min-h-[24px] bg-[#1D4ED8] opacity-60 -mb-4" />
                 )}
               </div>
               <div
-                className={`flex-1 mt-1 ${
+                className={`min-h-[36px] flex flex-col justify-center pb-4 last:pb-0 flex-1 ${
                   clickable
-                    ? "cursor-pointer hover:bg-blue-50/70 rounded-xl p-1.5 -m-1.5 transition-colors"
+                    ? "cursor-pointer hover:bg-blue-50/70 rounded-xl transition-colors"
                     : ""
                 }`}
                 onClick={clickable ? () => handleCurrentClick(stage.id) : undefined}

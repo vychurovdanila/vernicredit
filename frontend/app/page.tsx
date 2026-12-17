@@ -214,8 +214,8 @@ export default function HomePage() {
   }, []);
 
   // Single IntersectionObserver driving the bespoke icon micro-animations.
-  // rootMargin "0px 0px -45% 0px" shrinks the trigger area from the bottom so a
-  // card fires once it crosses ~55% of the viewport height. Each target is
+  // rootMargin "0px 0px -35% 0px" shrinks the trigger area from the bottom so a
+  // card fires once it crosses ~65% of the viewport height. Each target is
   // unobserved after it enters to guarantee a single, non-repeating play.
   useEffect(() => {
     const nodes = Array.from(
@@ -230,7 +230,7 @@ export default function HomePage() {
           observer.unobserve(entry.target);
         });
       },
-      { rootMargin: "0px 0px -45% 0px", threshold: 0 }
+      { rootMargin: "0px 0px -35% 0px", threshold: 0 }
     );
     nodes.forEach((node) => observer.observe(node));
     return () => observer.disconnect();
@@ -414,9 +414,9 @@ export default function HomePage() {
         </div>
 
         {/* Accent advantage card: refunds are still possible after bankruptcy / with delays */}
-        <div className="mt-5 sm:mt-6 bg-teal-50/85 border border-teal-200/90 rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center gap-4">
+        <div data-anim-card className="anim-teal-card mt-5 sm:mt-6 bg-teal-50/85 border border-teal-200/90 rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center gap-4">
           <div className="bg-teal-100 text-teal-700 w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
-            <Gavel className="w-5 h-5" />
+            <Gavel className="anim-gavel w-5 h-5" />
           </div>
           <div>
             <h3 className="text-base sm:text-lg font-bold text-[rgb(6,25,69)] mb-2">
@@ -496,23 +496,23 @@ export default function HomePage() {
             {/* Top group of transparent text blocks without card backgrounds or borders */}
             <div className="space-y-4">
               {/* Transparent block without a card background or border */}
-              <div className="flex items-start gap-3.5 px-1 py-1 text-slate-600 text-base sm:text-[18px] leading-[1.6]">
-                <AlertCircle className="w-5 h-5 text-slate-400 shrink-0 mt-1.5" />
+              <div data-anim-card className="flex items-start gap-3.5 px-1 py-1 text-slate-600 text-base sm:text-[18px] leading-[1.6]">
+                <AlertCircle className="anim-reject w-5 h-5 text-slate-400 shrink-0 mt-1.5" />
                 <span>
                   Более 80% самостоятельных попыток вернуть средства заканчиваются отказом, потому что банки и страховые используют штат профильных юристов и сложные формулировки договоров.
                 </span>
               </div>
               {/* Transparent block without a card background or border */}
-              <div className="flex items-start gap-3.5 px-1 py-1 text-slate-600 text-base sm:text-[18px] leading-[1.6]">
-                <Scale className="w-5 h-5 text-slate-400 shrink-0 mt-1.5" />
+              <div data-anim-card className="flex items-start gap-3.5 px-1 py-1 text-slate-600 text-base sm:text-[18px] leading-[1.6]">
+                <Scale className="anim-scales w-5 h-5 text-slate-400 shrink-0 mt-1.5" />
                 <span>
                   Решают не общие советы из интернета, а узкопрофильный опыт, знание практики по 353-ФЗ и точные юридические формулировки. Именно на этом этапе большинство заёмщиков сдаётся — и теряет деньги, которые могло вернуть.
                 </span>
               </div>
             </div>
             {/* Soft emerald card highlighting the dedicated in-house legal team */}
-            <div className="mt-6 lg:mt-8 flex items-start gap-3.5 rounded-2xl bg-teal-50/75 border border-teal-200/90 p-4 sm:p-5 text-slate-800 font-medium text-base sm:text-[18px] leading-[1.6]">
-              <ShieldCheck className="w-5 h-5 text-teal-600 shrink-0 mt-1.5" />
+            <div data-anim-card className="anim-teal-card mt-6 lg:mt-8 flex items-start gap-3.5 rounded-2xl bg-teal-50/75 border border-teal-200/90 p-4 sm:p-5 text-slate-800 font-medium text-base sm:text-[18px] leading-[1.6]">
+              <ShieldCheck className="anim-shield w-5 h-5 text-teal-600 shrink-0 mt-1.5" />
               <span>
                 В нашей команде работают специализированные юристы по работе с банками и страховыми, которые ведут дело на каждом этапе до реального зачисления средств.
               </span>
@@ -536,7 +536,7 @@ export default function HomePage() {
                   key={idx}
                   className={`rounded-2xl border p-5 flex flex-col justify-start ${
                     idx === 3
-                      ? "bg-teal-50/90 border border-teal-300 shadow-xs"
+                      ? "anim-teal-card bg-teal-50/90 border border-teal-300 shadow-xs"
                       : "border-white bg-white/85 shadow-[0_4px_20px_rgba(15,23,42,0.03)]"
                   }`}
                 >

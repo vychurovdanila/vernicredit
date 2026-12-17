@@ -699,6 +699,11 @@ function Dashboard({
           </button>
         ))}
       </nav>
+
+      {/* Solid white underlay pinned to the very bottom of the viewport so the
+          coloured page background never bleeds through below the mobile tab bar
+          (fixes the bottom strip on Samsung devices). */}
+      <div className="fixed bottom-0 inset-x-0 h-6 bg-white z-30 pointer-events-none lg:hidden" />
     </div>
   );
 }

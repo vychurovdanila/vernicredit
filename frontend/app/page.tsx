@@ -451,6 +451,8 @@ export default function HomePage() {
           ].map((item, idx) => {
             const StepIcon = item.icon;
             const isRevealed = Boolean(revealedSteps[idx]);
+            // The 4th card (idx 3) gets the teal fill animation treatment.
+            const isTeal = idx === 3;
             return (
               <div
                 key={idx}
@@ -458,15 +460,24 @@ export default function HomePage() {
                   stepCardRefs.current[idx] = node;
                 }}
                 data-step-index={idx}
-                className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-100 shadow-sm flex flex-col justify-between hover:shadow-md transition-all h-full"
+                {...(isTeal ? { "data-anim-card": true } : {})}
+                className={`rounded-3xl p-6 sm:p-7 shadow-sm flex flex-col justify-between hover:shadow-md transition-all h-full ${
+                  isTeal
+                    ? "anim-teal-card border border-teal-200/90"
+                    : "bg-white border border-slate-100"
+                }`}
               >
                 <div>
                   {/* Badge swaps from the numeric step to the step icon once the card reaches the viewport middle. */}
                   <span
                     className={`inline-flex items-center justify-center text-sm font-extrabold px-3 py-1.5 rounded-xl transition-all duration-300 ${
-                      isRevealed
-                        ? "bg-primary text-white scale-110"
-                        : "bg-blue-50 text-blue-600 scale-100"
+                      isTeal
+                        ? isRevealed
+                          ? "bg-teal-100 text-teal-700 scale-110"
+                          : "bg-teal-100 text-teal-700 scale-100"
+                        : isRevealed
+                          ? "bg-primary text-white scale-110"
+                          : "bg-blue-50 text-blue-600 scale-100"
                     }`}
                   >
                     {isRevealed ? (

@@ -298,6 +298,9 @@ export default function HomePage() {
   const [revealedSteps, setRevealedSteps] = useState<Record<number, boolean>>({});
   // Registry of step card DOM nodes, filled by the ref callback below.
   const stepCardRefs = useRef<Array<HTMLDivElement | null>>([]);
+  // Direct handle to the primary CTA button so its pop observer can watch the
+  // button element itself instead of the whole banner.
+  const ctaButtonRef = useRef<HTMLButtonElement | null>(null);
 
   // Observes all four step cards and reveals the icon badge for each one that
   // reaches the middle of the screen (rootMargin shrinks the trigger area).
@@ -322,11 +325,50 @@ export default function HomePage() {
   // rootMargin "0px 0px -35% 0px" shrinks the trigger area from the bottom so a
   // card fires once it crosses ~65% of the viewport height. Each target is
   // unobserved after it enters to guarantee a single, non-repeating play.
+  // On desktop (>=1024px) cards carrying a `data-stagger-index` are revealed in
+  // sequence with a 1.2s interval between neighbours, so a row animates one card
+  // after another; on mobile they all fire together as soon as they cross 65%.
   useEffect(() => {
     const nodes = Array.from(
       document.querySelectorAll<HTMLElement>("[data-anim-card]")
     );
     if (nodes.length === 0) return;
+    const timers: Array<ReturnType<typeof setTimeout>> = [];
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const target = entry.target as HTMLElement;
+          observer.unobserve(target);
+          const staggerRaw = target.dataset.staggerIndex;
+          const isDesktop = window.innerWidth >= 1024;
+          if (isDesktop && staggerRaw !== undefined) {
+            const delay = Number(staggerRaw) * 1200;
+            const id = setTimeout(() => {
+              target.classList.add("is-inview");
+            }, delay);
+            timers.push(id);
+          } else {
+            target.classList.add("is-inview");
+          }
+        });
+      },
+      { rootMargin: "0px 0px -35% 0px", threshold: 0 }
+    );
+    nodes.forEach((node) => observer.observe(node));
+    return () => {
+      observer.disconnect();
+      timers.forEach((id) => clearTimeout(id));
+    };
+  }, []);
+
+  // Dedicated IntersectionObserver for the primary CTA button. It watches the
+  // button element itself (not the whole banner) and fires the one-shot pop the
+  // moment the button crosses 40% of the viewport height from the top. The
+  // "-60%" bottom rootMargin leaves a 40%-tall trigger band at the top.
+  useEffect(() => {
+    const node = ctaButtonRef.current;
+    if (!node) return;
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -335,9 +377,9 @@ export default function HomePage() {
           observer.unobserve(entry.target);
         });
       },
-      { rootMargin: "0px 0px -35% 0px", threshold: 0 }
+      { rootMargin: "0px 0px -60% 0px", threshold: 0 }
     );
-    nodes.forEach((node) => observer.observe(node));
+    observer.observe(node);
     return () => observer.disconnect();
   }, []);
 
@@ -469,21 +511,21 @@ export default function HomePage() {
 
             {/* Block 4: three advantage cards — tight vertical rhythm on mobile */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
-              <div data-anim-card className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
+              <div data-anim-card data-stagger-index={0} className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
                 <div className="w-9 h-9 rounded-xl bg-blue-50 text-primary flex items-center justify-center mb-3 overflow-hidden">
                   <ShieldCheck className="anim-shield w-5 h-5" />
                 </div>
                 <div className="text-[rgb(6,25,69)] font-bold text-lg mb-1">Работаем по 353-ФЗ</div>
                 <div className="text-sm text-slate-600 leading-relaxed">Официальное досудебное взыскание услуг</div>
               </div>
-              <div data-anim-card className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
+              <div data-anim-card data-stagger-index={1} className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
                 <div className="w-9 h-9 rounded-xl bg-blue-50 text-primary flex items-center justify-center mb-3 overflow-hidden">
                   <Compass className="anim-compass w-5 h-5" />
                 </div>
                 <div className="text-[rgb(6,25,69)] font-bold text-lg mb-1">Контроль каждого шага</div>
                 <div className="text-sm text-slate-600 leading-relaxed">Вы сами управляете процессом отправки писем</div>
               </div>
-              <div data-anim-card className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
+              <div data-anim-card data-stagger-index={2} className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
                 <div className="w-9 h-9 rounded-xl bg-blue-50 text-primary flex items-center justify-center mb-3 overflow-hidden">
                   <Coins className="anim-coin w-5 h-5" />
                 </div>
@@ -518,6 +560,7 @@ export default function HomePage() {
             <div
               key={idx}
               data-anim-card
+              data-stagger-index={idx}
               className="bg-white rounded-2xl p-6 sm:p-7 border border-slate-100 shadow-sm hover:shadow-md transition-all h-full flex flex-col"
             >
               <div className="bg-blue-50 text-primary w-10 h-10 rounded-xl flex items-center justify-center mb-4 overflow-hidden">
@@ -532,8 +575,8 @@ export default function HomePage() {
         </div>
 
         {/* Accent advantage card: refunds are still possible after bankruptcy / with delays */}
-        <div data-anim-card className="anim-teal-card mt-5 sm:mt-6 bg-teal-50/85 border border-teal-200/90 rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center gap-4">
-          <div className="bg-teal-100 text-teal-700 w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
+        <div data-anim-card data-stagger-index={0} className="anim-teal-card border mt-5 sm:mt-6 rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center gap-4">
+          <div className="anim-teal-icon w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
             <Gavel className="anim-gavel w-5 h-5" />
           </div>
           <div>
@@ -578,9 +621,10 @@ export default function HomePage() {
                 }}
                 data-step-index={idx}
                 {...(isTeal ? { "data-anim-card": true } : {})}
+                data-stagger-index={idx}
                 className={`rounded-3xl p-6 sm:p-7 shadow-sm flex flex-col justify-between hover:shadow-md transition-all h-full ${
                   isTeal
-                    ? "anim-teal-card border border-teal-200/90"
+                    ? "anim-teal-card"
                     : "bg-white border border-slate-100"
                 }`}
               >
@@ -588,13 +632,11 @@ export default function HomePage() {
                   {/* Badge swaps from the numeric step to the step icon once the card reaches the viewport middle. */}
                   <span
                     className={`inline-flex items-center justify-center text-sm font-extrabold px-3 py-1.5 rounded-xl transition-all duration-300 ${
-                      isTeal
-                        ? isRevealed
-                          ? "bg-teal-100 text-teal-700 scale-110"
-                          : "bg-teal-100 text-teal-700 scale-100"
-                        : isRevealed
-                          ? "bg-primary text-white scale-110"
-                          : "bg-blue-50 text-blue-600 scale-100"
+                      isRevealed
+                        ? isTeal
+                          ? "step-badge-solid-teal scale-110"
+                          : "bg-primary text-white scale-110"
+                        : "bg-blue-50 text-blue-600 scale-100"
                     }`}
                   >
                     {isRevealed ? (
@@ -640,8 +682,8 @@ export default function HomePage() {
               </div>
             </div>
             {/* Soft emerald card highlighting the dedicated in-house legal team */}
-            <div data-anim-card className="anim-teal-card mt-6 lg:mt-8 flex items-start gap-3.5 rounded-2xl bg-teal-50/75 border border-teal-200/90 p-4 sm:p-5 text-slate-800 font-medium text-base sm:text-[18px] leading-[1.6]">
-              <ShieldCheck className="anim-shield w-5 h-5 text-teal-600 shrink-0 mt-1.5" />
+            <div data-anim-card data-stagger-index={0} className="anim-teal-card border mt-6 lg:mt-8 flex items-start gap-3.5 rounded-2xl p-4 sm:p-5 text-slate-800 font-medium text-base sm:text-[18px] leading-[1.6]">
+              <ShieldCheck className="anim-shield anim-teal-text-icon w-5 h-5 shrink-0 mt-1.5" />
               <span>
                 В нашей команде работают специализированные юристы по работе с банками и страховыми, которые ведут дело на каждом этапе до реального зачисления средств.
               </span>
@@ -662,10 +704,11 @@ export default function HomePage() {
               ].map(({ icon: Icon, title, text, anim }, idx) => (
                 <div
                   data-anim-card
+                  data-stagger-index={idx}
                   key={idx}
                   className={`rounded-2xl border p-5 flex flex-col justify-start ${
                     idx === 3
-                      ? "anim-teal-card bg-teal-50/90 border border-teal-300 shadow-xs"
+                      ? "anim-teal-card"
                       : "border-white bg-white/85 shadow-[0_4px_20px_rgba(15,23,42,0.03)]"
                   }`}
                 >
@@ -675,7 +718,7 @@ export default function HomePage() {
                       idx === 0
                         ? "bg-rose-50 text-rose-500"
                         : idx === 3
-                        ? "bg-teal-100 text-teal-700"
+                        ? "anim-teal-icon"
                         : "bg-blue-50 text-primary"
                     }`}
                   >
@@ -699,8 +742,9 @@ export default function HomePage() {
           </div>
           <button
             type="button"
+            ref={ctaButtonRef}
             onClick={openPhotoAudit}
-            className="bg-white text-primary hover:bg-blue-50 font-bold px-8 py-4 rounded-xl shadow-md transition-all shrink-0"
+            className="anim-btn-pop bg-white text-primary hover:bg-blue-50 font-bold px-8 py-4 rounded-xl shadow-md transition-all shrink-0"
           >
             Загрузить договор
           </button>
@@ -719,11 +763,12 @@ export default function HomePage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
-          {CASES.map((item) => (
+          {CASES.map((item, idx) => (
             <button
               key={item.slug}
               type="button"
               data-anim-card
+              data-stagger-index={idx}
               onClick={() => setActiveCase(item)}
               className="text-left bg-white rounded-3xl p-6 sm:p-7 border border-blue-100/60 shadow-sm hover:shadow-md transition-all flex flex-col h-full"
             >

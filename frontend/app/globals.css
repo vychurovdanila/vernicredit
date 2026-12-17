@@ -83,3 +83,183 @@
   animation: softPulse 1.6s ease-in-out infinite;
 }
 
+/* ---------------------------------------------------------------------------
+   Scroll-triggered bespoke icon micro-animations.
+   Every keyframe below runs exactly once, when the page.tsx IntersectionObserver
+   adds the `.is-inview` class to a `[data-anim-card]` container (cards enter at
+   ~65-70% of the viewport height). All animations are transform/opacity based so
+   they stay on the compositor thread and hold a steady 60fps.
+   --------------------------------------------------------------------------- */
+
+/* Springy tilt of the shield icon (hero advantage card 1). */
+@keyframes animShield {
+  0% {
+    transform: scale(0.9) rotate(0deg);
+  }
+  35% {
+    transform: scale(1.08) rotate(-6deg);
+  }
+  70% {
+    transform: scale(1.03) rotate(4deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.is-inview .anim-shield {
+  animation: animShield 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Compass needle swings past its target and settles back (hero card 2). */
+@keyframes animCompass {
+  0% {
+    transform: rotate(0deg);
+  }
+  60% {
+    transform: rotate(220deg);
+  }
+  100% {
+    transform: rotate(180deg);
+  }
+}
+
+.is-inview .anim-compass {
+  animation: animCompass 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Gentle coin hop with a subtle squash-stretch (hero card 3). */
+@keyframes animCoin {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(-5px) scale(1.06);
+  }
+}
+
+.is-inview .anim-coin {
+  animation: animCoin 600ms ease-out forwards;
+}
+
+/* Rejection stamp wiggles left then right (pre-trial card 1). */
+@keyframes animReject {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(-3px);
+  }
+  65% {
+    transform: translateX(3px);
+  }
+}
+
+.is-inview .anim-reject {
+  animation: animReject 550ms ease-in-out forwards;
+}
+
+/* Cycle arrows flip a half turn (pre-trial card 2). */
+@keyframes animCycle {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(180deg);
+  }
+}
+
+.is-inview .anim-cycle {
+  animation: animCycle 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Scales tip one way and the other before balancing (pre-trial card 3). */
+@keyframes animScales {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  35% {
+    transform: rotate(-8deg);
+  }
+  70% {
+    transform: rotate(6deg);
+  }
+}
+
+.is-inview .anim-scales {
+  animation: animScales 650ms ease-in-out forwards;
+}
+
+/* Final win icon springs out (pre-trial card 4). */
+@keyframes animWin {
+  0% {
+    transform: scale(0.85);
+  }
+  50% {
+    transform: scale(1.14);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.is-inview .anim-win {
+  animation: animWin 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* 3D coin flip used when a step number badge is replaced by its icon. */
+@keyframes animFlipIcon {
+  0% {
+    transform: perspective(400px) rotateY(90deg) scale(0.85);
+    opacity: 0;
+  }
+  100% {
+    transform: perspective(400px) rotateY(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+.anim-flip-icon {
+  animation: animFlipIcon 500ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Single soft light sweep across the green payout plates in case cards. */
+@keyframes animShimmer {
+  0% {
+    background-position: -160% 0;
+  }
+  100% {
+    background-position: 260% 0;
+  }
+}
+
+.is-inview .anim-shimmer {
+  background-image: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0) 30%,
+    rgba(255, 255, 255, 0.65) 50%,
+    rgba(255, 255, 255, 0) 70%
+  );
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation: animShimmer 900ms ease-out forwards;
+}
+
+/* Respect users who prefer reduced motion: skip all decorative micro-animations. */
+@media (prefers-reduced-motion: reduce) {
+  .is-inview .anim-shield,
+  .is-inview .anim-compass,
+  .is-inview .anim-coin,
+  .is-inview .anim-reject,
+  .is-inview .anim-cycle,
+  .is-inview .anim-scales,
+  .is-inview .anim-win,
+  .is-inview .anim-shimmer,
+  .anim-flip-icon {
+    animation: none;
+  }
+}
+

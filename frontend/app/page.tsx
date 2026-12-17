@@ -25,6 +25,11 @@ import {
   Calculator as CalculatorIcon,
   FileSearch,
   BadgeCheck,
+  Compass,
+  Coins,
+  Ban,
+  RefreshCw,
+  Trophy,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -207,6 +212,29 @@ export default function HomePage() {
     return () => observer.disconnect();
   }, []);
 
+  // Single IntersectionObserver driving the bespoke icon micro-animations.
+  // rootMargin "0px 0px -28% 0px" shrinks the trigger area from the bottom so a
+  // card fires once it reaches ~65-70% of the viewport height. Each target is
+  // unobserved after it enters to guarantee a single, non-repeating play.
+  useEffect(() => {
+    const nodes = Array.from(
+      document.querySelectorAll<HTMLElement>("[data-anim-card]")
+    );
+    if (nodes.length === 0) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("is-inview");
+          observer.unobserve(entry.target);
+        });
+      },
+      { rootMargin: "0px 0px -28% 0px", threshold: 0 }
+    );
+    nodes.forEach((node) => observer.observe(node));
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <div className="bg-[#F4F7FB] text-slate-900 min-h-screen font-sans">
       {/* Session probe overlay: shown briefly to avoid flashing the landing
@@ -313,15 +341,24 @@ export default function HomePage() {
 
             {/* Block 4: three advantage cards — tight vertical rhythm on mobile */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
-              <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
+              <div data-anim-card className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 text-primary flex items-center justify-center mb-3 overflow-hidden">
+                  <ShieldCheck className="anim-shield w-5 h-5" />
+                </div>
                 <div className="text-[rgb(6,25,69)] font-bold text-lg mb-1">Работаем по 353-ФЗ</div>
                 <div className="text-sm text-slate-600 leading-relaxed">Официальное досудебное взыскание услуг</div>
               </div>
-              <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
+              <div data-anim-card className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 text-primary flex items-center justify-center mb-3 overflow-hidden">
+                  <Compass className="anim-compass w-5 h-5" />
+                </div>
                 <div className="text-[rgb(6,25,69)] font-bold text-lg mb-1">Контроль каждого шага</div>
                 <div className="text-sm text-slate-600 leading-relaxed">Вы сами управляете процессом отправки писем</div>
               </div>
-              <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
+              <div data-anim-card className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 text-primary flex items-center justify-center mb-3 overflow-hidden">
+                  <Coins className="anim-coin w-5 h-5" />
+                </div>
                 <div className="text-[rgb(6,25,69)] font-bold text-lg mb-1">Постоплата 0 ₽</div>
                 <div className="text-sm text-slate-600 leading-relaxed">Комиссия только за результат</div>
               </div>
@@ -418,7 +455,11 @@ export default function HomePage() {
                         : "bg-blue-50 text-blue-600 scale-100"
                     }`}
                   >
-                    {isRevealed ? <StepIcon className="w-4 h-4" /> : item.step}
+                    {isRevealed ? (
+                      <StepIcon className="anim-flip-icon w-4 h-4" />
+                    ) : (
+                      item.step
+                    )}
                   </span>
                   <h3 className="text-lg font-bold text-[rgb(6,25,69)] mt-6 mb-2">{item.title}</h3>
                   <p className="text-sm text-slate-600 leading-relaxed">{item.text}</p>
@@ -479,6 +520,7 @@ export default function HomePage() {
               ].map(({ icon: Icon, title, text }, idx) => (
                 <div
                   key={idx}
+                  data-anim-card
                   className={`rounded-2xl border p-5 flex flex-col justify-start ${
                     idx === 3
                       ? "bg-emerald-50/90 border border-emerald-300 shadow-xs"
@@ -487,7 +529,7 @@ export default function HomePage() {
                 >
                   {/* First card uses a rose document icon, the emerald card uses emerald, the rest the blue primary accent */}
                   <div
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center mb-3.5 ${
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center mb-3.5 overflow-hidden ${
                       idx === 0
                         ? "bg-rose-50 text-rose-500"
                         : idx === 3
@@ -495,7 +537,11 @@ export default function HomePage() {
                         : "bg-blue-50 text-primary"
                     }`}
                   >
-                    <Icon className="w-5 h-5" />
+                    <Icon
+                      className={`w-5 h-5 ${
+                        ["anim-reject", "anim-cycle", "anim-scales", "anim-win"][idx]
+                      }`}
+                    />
                   </div>
                   <h3 className="text-sm font-bold text-[rgb(6,25,69)] mb-1.5">{title}</h3>
                   <p className="text-xs leading-relaxed text-slate-500">{text}</p>
@@ -544,7 +590,12 @@ export default function HomePage() {
             >
               <div className="flex justify-between items-start mb-6">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-400">{item.bank}</span>
-                <span className="bg-blue-50 text-primary text-xs font-extrabold px-3 py-1 rounded-full">{item.amountReturned}</span>
+                <span
+                  data-anim-card
+                  className="anim-shimmer bg-blue-50 text-primary text-xs font-extrabold px-3 py-1 rounded-full overflow-hidden"
+                >
+                  {item.amountReturned}
+                </span>
               </div>
               <p className="text-slate-600 text-sm mb-4 leading-relaxed">{item.summary}</p>
               <div className="mt-auto flex items-center justify-between">

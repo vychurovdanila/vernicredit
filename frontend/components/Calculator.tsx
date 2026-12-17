@@ -417,8 +417,8 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
       }`}>
       {/* Progress header */}
       <div className="flex items-center justify-between mb-3 sm:mb-4">
-        <span className="bg-blue-50 text-primary text-xs font-semibold px-3 py-1 rounded-full">
-          Экспресс-аудит за 30 секунд
+        <span className="text-[11px] sm:text-xs font-semibold text-slate-500">
+          Шаг 1 из 3
         </span>
         <div className="flex items-center gap-1.5">
           {[1, 2, 3].map((n) => (
@@ -436,8 +436,8 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
         <>
           {/* Card header: title on the left, animated credit/type badge on the top right */}
           <div className="flex items-center justify-between gap-3 mb-4">
-            <h2 className="text-sm sm:text-base font-bold text-[rgb(6,25,69)]">
-              Калькулятор переплат
+            <h2 className="text-xl sm:text-2xl font-extrabold text-[rgb(6,25,69)]">
+              Экспресс-аудит
             </h2>
             {/* Animated indicator badge: slides up on every credit-type / mode change.
                 The key forces a remount so the CSS animation replays on each switch. */}
@@ -1212,8 +1212,8 @@ function Step1Preview({
     <>
       {/* Progress header: badge on the left, step indicator on the right. */}
       <div className="flex items-center justify-between mb-3 sm:mb-4">
-        <span className="bg-blue-50 text-primary text-xs font-semibold px-3 py-1 rounded-full">
-          Экспресс-аудит за 30 секунд
+        <span className="text-[11px] sm:text-xs font-semibold text-slate-500">
+          Шаг 1 из 3
         </span>
         <div className="flex items-center gap-1.5">
           <span className="h-1.5 rounded-full transition-all duration-300 w-6 bg-primary" />
@@ -1224,8 +1224,8 @@ function Step1Preview({
 
       {/* Card header: title on the left, credit/type badge on the right. */}
       <div className="flex items-center justify-between gap-3 mb-4">
-        <h2 className="text-sm sm:text-base font-bold text-[rgb(6,25,69)]">
-          Калькулятор переплат
+        <h2 className="text-xl sm:text-2xl font-extrabold text-[rgb(6,25,69)]">
+          Экспресс-аудит
         </h2>
         <div className="overflow-hidden rounded-xl bg-blue-50/90 border border-blue-100 px-3 py-1.5 flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-primary shrink-0">
           {mode === "photo" ? (

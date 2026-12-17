@@ -139,21 +139,23 @@ export default function HomePage() {
   // promised timeouts so every stage (type -> pause -> delete -> final phrase)
   // runs strictly in order and can be cancelled cleanly on unmount.
   useEffect(() => {
-    // The three rotating service options typed and erased in step 1.
+    // Static base line typed first, from an empty state, right after the lead-in.
+    const BASE_PHRASE = "Верните до 18% от суммы кредита за навязанные страховки,";
+    // The three rotating service options typed and erased in step 2.
     const OPTIONS = [
       "карты помощи на дорогах",
       "независимые гарантии",
       "сервисные пакеты",
     ];
-    // Final phrase typed in step 2, right after the comma is removed.
-    const FINAL_PHRASE = "и допуслуги по договору";
+    // Final phrase typed in step 3, right after the trailing comma is removed.
+    const FINAL_PHRASE = " и другие допуслуги";
     // Per-character timings (ms) for typing and erasing.
-    const TYPE_SPEED = 32;
-    const ERASE_SPEED = 18;
+    const TYPE_SPEED = 16;
+    const ERASE_SPEED = 10;
     // Pause after a fully typed option before it is erased.
-    const OPTION_PAUSE = 450;
+    const OPTION_PAUSE = 320;
     // Delay after the final phrase is typed before the marker swipes in.
-    const MARKER_DELAY = 2500;
+    const MARKER_DELAY = 1600;
     // Grace delay before the whole scenario starts, so layout settles first.
     const START_DELAY = 350;
 
@@ -186,7 +188,11 @@ export default function HomePage() {
       await wait(START_DELAY);
       if (cancelled) return;
 
-      // Step 1: cycle through the three options three times.
+      // Step 1: type the static base line from an empty state.
+      await typeAndTrack(BASE_PHRASE, TYPE_SPEED);
+      if (cancelled) return;
+
+      // Step 2: cycle through the three options after the base line.
       for (const option of OPTIONS) {
         await typeAndTrack(option, TYPE_SPEED);
         await wait(OPTION_PAUSE);
@@ -199,7 +205,14 @@ export default function HomePage() {
         currentLength = 0;
       }
 
-      // Step 2: type the final phrase after the options finish cycling.
+      // Step 3: remove the trailing comma left after "страховки" and type the
+      // final phrase, so the completed headline reads:
+      // "Верните до 18% от суммы кредита за навязанные страховки и другие допуслуги".
+      if (cancelled) return;
+      const baseWithoutComma = BASE_PHRASE.replace(/,$/, "");
+      setTypedText(baseWithoutComma);
+      currentLength = baseWithoutComma.length;
+      await wait(ERASE_SPEED);
       await typeAndTrack(FINAL_PHRASE, TYPE_SPEED);
       if (cancelled) return;
 
@@ -376,44 +389,44 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => setActiveLawModal("353")}
-                className="inline-flex items-center gap-1.5 bg-blue-50 border border-blue-100 rounded-full px-3.5 py-1.5 text-xs font-semibold text-primary cursor-pointer hover:bg-blue-100/80 hover:border-blue-300 transition"
+                className="inline-flex items-center gap-1.5 bg-blue-50 border border-blue-200 rounded-full px-3.5 py-1.5 text-xs font-semibold text-[rgb(6,25,69)] cursor-pointer hover:bg-blue-100/80 hover:border-blue-300 transition mb-2.5"
               >
-                <ShieldCheck className="w-4 h-4 text-[#1D4ED8]" />
+                <ShieldCheck className="w-3.5 h-3.5 text-[#1D4ED8]" />
                 353-ФЗ • Действующие и закрытые кредиты
               </button>
               {/* Clickable law badge opening the 152-FZ reference modal */}
               <button
                 type="button"
                 onClick={() => setActiveLawModal("152")}
-                className="inline-flex items-center gap-1.5 rounded-full bg-teal-50/90 border border-teal-200/80 px-3.5 py-1.5 text-xs font-semibold text-teal-800 cursor-pointer hover:bg-teal-100/80 hover:border-teal-300 transition"
+                className="inline-flex items-center gap-1.5 bg-blue-50 border border-blue-200 rounded-full px-3.5 py-1.5 text-xs font-semibold text-[rgb(6,25,69)] cursor-pointer hover:bg-blue-100/80 hover:border-blue-300 transition mb-2.5"
               >
-                <Lock className="w-4 h-4 text-[#1D4ED8]" />
+                <Lock className="w-3.5 h-3.5 text-[#1D4ED8]" />
                 Работаем в соответствии с 152-ФЗ
               </button>
             </div>
 
-            <h1 className="text-[30px] leading-[1.24] sm:leading-[1.22] sm:text-4xl lg:text-[42px] font-black tracking-tight text-[rgb(6,25,69)] mt-3.5 sm:mt-4">
+            <h1 className="text-[30px] min-h-[168px] sm:min-h-[136px] leading-[1.28] sm:leading-[1.24] sm:text-4xl lg:text-[42px] font-black tracking-tight text-[rgb(6,25,69)] mt-3.5 sm:mt-4">
               {/* Key benefit amount sits on top of a realistic light-emerald
                   text-marker stroke that swipes in from the left once the hero
-                  typewriter scenario finishes. */}
-              Верните{" "}
-              <span className="relative inline-block z-0 text-[1.1em] font-black">
-                до 35%
-                <span
-                  aria-hidden="true"
-                  className={
-                    markerReady
-                      ? "animate-hero-marker absolute -inset-x-1.5 bottom-0.5 sm:bottom-1 h-[58%] rounded-[6px] bg-teal-300/65 -rotate-[0.8deg] -skew-x-6 pointer-events-none -z-10"
-                      : "opacity-0"
-                  }
-                />
+                  typewriter scenario finishes. The whole headline types itself
+                  from an empty state, so the "до 18%" span renders statically
+                  below while the remaining text is produced by `typedText`. */}
+              <span className="relative inline-block z-0">
+                до{" "}
+                <span className="relative inline-block text-[1.15em] font-black">
+                  18%
+                  <span
+                    aria-hidden="true"
+                    className={
+                      markerReady
+                        ? "animate-hero-marker absolute -inset-x-1.5 bottom-0.5 sm:bottom-1 h-[58%] rounded-[6px] bg-teal-300/65 -rotate-[0.8deg] -skew-x-6 pointer-events-none -z-10"
+                        : "opacity-0"
+                    }
+                  />
+                </span>
               </span>{" "}
-              от суммы кредита за навязанные страховки{typedText === "" && showCursor ? (
-                <span className="hero-cursor" aria-hidden="true" />
-              ) : null}
-              <br />
               {typedText}
-              {typedText !== "" && showCursor ? (
+              {showCursor ? (
                 <span className="hero-cursor" aria-hidden="true" />
               ) : null}
             </h1>

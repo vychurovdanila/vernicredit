@@ -47,7 +47,7 @@ const CARD =
 const HEADING = "text-[rgb(6,25,69)] font-extrabold";
 const PRIMARY_BTN =
   "bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold rounded-xl px-6 py-3 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed";
-const EMERALD_PANEL = "bg-teal-50/85 border border-teal-200 text-teal-950";
+const EMERALD_PANEL = "bg-cyan-50/85 border border-cyan-200 text-cyan-950";
 const INPUT =
   "w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20";
 
@@ -94,7 +94,7 @@ function statusLabel(status: string): string {
 
 function statusBadgeClass(status: string): string {
   if (status === "paid" || status === "approved") {
-    return "bg-teal-50/85 border border-teal-200 text-teal-950";
+    return "bg-cyan-50/85 border border-cyan-200 text-cyan-950";
   }
   if (status === "rejected") {
     return "bg-rose-50 border border-rose-200 text-rose-800";
@@ -186,7 +186,7 @@ function AdminFooter() {
     <footer className="bg-[rgb(5,20,55)] text-slate-300 mt-auto">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 text-center text-sm">
         <p className="flex items-center justify-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-teal-400" />
+          <ShieldCheck className="w-4 h-4 text-cyan-400" />
           Внутренняя CRM менеджера · доступ только для администраторов
         </p>
         <p className="mt-2 text-slate-400 text-xs">
@@ -818,8 +818,8 @@ function DocumentsBlock({ application }: { application: AdminApplication }) {
               key={doc.id}
               className="flex items-center gap-3 rounded-xl border border-slate-200/80 px-4 py-3"
             >
-              <span className="w-9 h-9 rounded-lg bg-teal-50 flex items-center justify-center shrink-0">
-                <FileText className="w-4 h-4 text-teal-600" />
+              <span className="w-9 h-9 rounded-lg bg-cyan-50 flex items-center justify-center shrink-0">
+                <FileText className="w-4 h-4 text-cyan-600" />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-[rgb(6,25,69)] truncate">
@@ -1014,7 +1014,7 @@ function UpdateForm({
         )}
 
         {success && (
-          <div className="flex items-start gap-2 bg-teal-50/85 border border-teal-200 text-teal-900 rounded-xl px-4 py-3 text-sm">
+          <div className="flex items-start gap-2 bg-cyan-50/85 border border-cyan-200 text-cyan-900 rounded-xl px-4 py-3 text-sm">
             <Check className="w-4 h-4 mt-0.5 shrink-0" />
             <span>{success}</span>
           </div>
@@ -1153,7 +1153,7 @@ function ClientsTab() {
                 <div className="md:col-span-1 md:text-right text-sm font-semibold text-[rgb(6,25,69)]">
                   {client.applications_count}
                 </div>
-                <div className="md:col-span-2 md:text-right text-sm font-semibold text-teal-700">
+                <div className="md:col-span-2 md:text-right text-sm font-semibold text-cyan-700">
                   {formatMoney(client.total_returned)} ₽
                 </div>
               </li>
@@ -1216,17 +1216,17 @@ function FinanceTab({ applications }: { applications: AdminApplication[] }) {
           value={String(stats.total)}
         />
         <MoneyKpi
-          icon={<Wallet className="w-5 h-5 text-teal-600" />}
+          icon={<Wallet className="w-5 h-5 text-cyan-600" />}
           label="Возвращено клиентам"
           value={formatMoney(stats.totalReturned)}
         />
         <MoneyKpi
-          icon={<Percent className="w-5 h-5 text-teal-600" />}
+          icon={<Percent className="w-5 h-5 text-cyan-600" />}
           label="Комиссия Vernicredit"
           value={formatMoney(stats.totalCommission)}
         />
         <MoneyKpi
-          icon={<Coins className="w-5 h-5 text-teal-600" />}
+          icon={<Coins className="w-5 h-5 text-cyan-600" />}
           label="Средний чек возврата"
           value={formatMoney(stats.avgReturn)}
         />
@@ -1262,7 +1262,7 @@ function FinanceTab({ applications }: { applications: AdminApplication[] }) {
                   <div className="md:col-span-2 md:text-right text-sm text-slate-700">
                     {bank.count}
                   </div>
-                  <div className="md:col-span-3 md:text-right text-sm font-semibold text-teal-700">
+                  <div className="md:col-span-3 md:text-right text-sm font-semibold text-cyan-700">
                     {formatMoney(bank.returned)} ₽
                   </div>
                   <div className="md:col-span-3 md:text-right text-sm font-semibold text-[rgb(6,25,69)]">

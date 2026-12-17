@@ -365,7 +365,7 @@
   animation: heroCursorBlink 0.9s steps(1, end) infinite;
 }
 
-/* Teal card fill: the white teal-tinted plates fill their brand color from the
+/* Teal card fill: the white cyan-tinted plates fill their brand color from the
    left edge to the right and reveal their outline as they cross the 65% scroll
    line. The fill is painted by a ::before pseudo-element whose clip-path opens
    left-to-right, so the card content always stays readable on top. */
@@ -383,39 +383,39 @@
     border-color: transparent;
   }
   to {
-    border-color: #5eead4;
+    border-color: #67e8f9;
   }
 }
 
-.anim-teal-card {
+.anim-cyan-card {
   position: relative;
   overflow: hidden;
   background-color: #ffffff;
   border-color: #cbd5e1;
 }
 
-.anim-teal-card::before {
+.anim-cyan-card::before {
   content: "";
   position: absolute;
   inset: 0;
-  background-color: rgba(240, 253, 250, 0.92);
+  background-color: rgba(236, 254, 255, 0.94);
   clip-path: inset(0 100% 0 0);
   z-index: 0;
   pointer-events: none;
 }
 
-.anim-teal-card > * {
+.anim-cyan-card > * {
   position: relative;
   z-index: 1;
 }
 
-.is-inview.anim-teal-card,
-.is-inview .anim-teal-card {
+.is-inview.anim-cyan-card,
+.is-inview .anim-cyan-card {
   animation: tealCardBorder 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.is-inview.anim-teal-card::before,
-.is-inview .anim-teal-card::before {
+.is-inview.anim-cyan-card::before,
+.is-inview .anim-cyan-card::before {
   animation: tealCardFill 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
@@ -423,29 +423,29 @@
    icons keep their neutral/blue look and only tint to teal once `.is-inview`
    fires. The color/background transitions are animated on the same 700ms curve
    as the fill so the whole card morphs as one unit. */
-.anim-teal-icon {
+.anim-cyan-icon {
   background-color: #eff6ff; /* blue-50 */
   color: #1d4ed8;
   transition: background-color 700ms cubic-bezier(0.22, 1, 0.36, 1),
     color 700ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.is-inview .anim-teal-icon,
-.is-inview.anim-teal-icon {
-  background-color: #ccfbf1; /* teal-100 */
-  color: #0f766e; /* teal-700 */
+.is-inview .anim-cyan-icon,
+.is-inview.anim-cyan-icon {
+  background-color: #cffafe; /* cyan-100 */
+  color: #0e7490; /* cyan-700 */
 }
 
 /* Inline icon color pre-state for the in-house legal team line: calm slate
    before reveal, teal once the line crosses the trigger line. */
-.anim-teal-text-icon {
+.anim-cyan-text-icon {
   color: #94a3b8; /* slate-400 */
   transition: color 700ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.is-inview .anim-teal-text-icon,
-.is-inview.anim-teal-text-icon {
-  color: #0d9488; /* teal-600 */
+.is-inview .anim-cyan-text-icon,
+.is-inview.anim-cyan-text-icon {
+  color: #0891b2; /* cyan-600 */
 }
 
 /* One-shot springy impulse for the primary CTA button. It plays once when the
@@ -475,7 +475,7 @@
    Before the reveal the badge keeps the standard look shared with steps 01-03;
    after the reveal it becomes a dense teal chip with a pure white icon. */
 .step-badge-solid-teal {
-  background-color: #14b8a6; /* teal-500 */
+  background-color: #06b6d4; /* cyan-500 */
   color: #ffffff;
   box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); /* shadow-sm */
 }
@@ -516,10 +516,10 @@
   .is-inview .anim-unlock,
   .is-inview .anim-box,
   .is-inview .anim-gavel,
-  .is-inview.anim-teal-card,
-  .is-inview .anim-teal-card,
-  .is-inview.anim-teal-card::before,
-  .is-inview .anim-teal-card::before,
+  .is-inview.anim-cyan-card,
+  .is-inview .anim-cyan-card,
+  .is-inview.anim-cyan-card::before,
+  .is-inview .anim-cyan-card::before,
   .anim-flip-icon,
   .anim-btn-pop.is-inview,
   .is-inview.anim-btn-pop {
@@ -527,21 +527,21 @@
   }
 
   /* Keep the teal fill fully visible without the left-to-right swipe. */
-  .anim-teal-card::before {
+  .anim-cyan-card::before {
     clip-path: inset(0 0 0 0);
   }
-  .anim-teal-card {
-    border-color: #5eead4;
+  .anim-cyan-card {
+    border-color: #67e8f9;
   }
 
   /* Snap the icon pre-states straight to their revealed colors. */
-  .anim-teal-icon {
-    background-color: #ccfbf1;
-    color: #0f766e;
+  .anim-cyan-icon {
+    background-color: #cffafe;
+    color: #0e7490;
     transition: none;
   }
-  .anim-teal-text-icon {
-    color: #0d9488;
+  .anim-cyan-text-icon {
+    color: #0891b2;
     transition: none;
   }
 

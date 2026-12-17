@@ -149,7 +149,7 @@ export default function CasePage({ params }: { params: { slug: string } }) {
           <div className="rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 text-white p-6 shadow-lg">
             <div className="flex items-center justify-between mb-4">
               <span className="text-sm font-bold">{receipt.bankName}</span>
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-teal-400 flex items-center gap-1">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-cyan-400 flex items-center gap-1">
                 <CheckCircle2 className="w-3.5 h-3.5" /> Исполнено
               </span>
             </div>

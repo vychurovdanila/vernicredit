@@ -69,12 +69,12 @@ export function AuthPanel({
     <div className="max-w-md w-full mx-auto">
       {cameFromCalculator && (
         <div className={`${EMERALD_PANEL} ${CARD} p-4 flex items-start gap-3 mb-4`}>
-          <span className="bg-teal-100 w-9 h-9 rounded-xl flex items-center justify-center shrink-0">
-            <CheckCircle2 className="w-5 h-5 text-teal-600" />
+          <span className="bg-cyan-100 w-9 h-9 rounded-xl flex items-center justify-center shrink-0">
+            <CheckCircle2 className="w-5 h-5 text-cyan-600" />
           </span>
           <div>
             <p className="font-semibold text-sm">Ваш предварительный расчёт готов</p>
-            <p className="text-xs mt-0.5 text-teal-900/80 leading-relaxed">
+            <p className="text-xs mt-0.5 text-cyan-900/80 leading-relaxed">
               Откройте кабинет, чтобы загрузить договор и получить план возврата.
             </p>
           </div>

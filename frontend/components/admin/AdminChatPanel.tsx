@@ -167,9 +167,9 @@ export function AdminChatPanel({
               key={template}
               type="button"
               onClick={() => setText(template)}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[rgb(6,25,69)] bg-teal-50/85 border border-teal-200 rounded-full px-3 py-1.5 hover:bg-teal-100 transition-colors text-left"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[rgb(6,25,69)] bg-cyan-50/85 border border-cyan-200 rounded-full px-3 py-1.5 hover:bg-cyan-100 transition-colors text-left"
             >
-              <Sparkles className="w-3.5 h-3.5 text-teal-600 shrink-0" />
+              <Sparkles className="w-3.5 h-3.5 text-cyan-600 shrink-0" />
               {template}
             </button>
           ))}

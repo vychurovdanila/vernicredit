@@ -436,7 +436,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
         <>
           {/* Card header: title on the left, animated credit/type badge on the top right */}
           <div className="flex items-center justify-between gap-3 mb-4">
-            <h2 className="text-xl sm:text-2xl font-extrabold text-[rgb(6,25,69)]">
+            <h2 className="text-lg sm:text-xl font-extrabold whitespace-nowrap text-[rgb(6,25,69)]">
               Экспресс-аудит
             </h2>
             {/* Animated indicator badge: slides up on every credit-type / mode change.
@@ -1224,7 +1224,7 @@ function Step1Preview({
 
       {/* Card header: title on the left, credit/type badge on the right. */}
       <div className="flex items-center justify-between gap-3 mb-4">
-        <h2 className="text-xl sm:text-2xl font-extrabold text-[rgb(6,25,69)]">
+        <h2 className="text-lg sm:text-xl font-extrabold whitespace-nowrap text-[rgb(6,25,69)]">
           Экспресс-аудит
         </h2>
         <div className="overflow-hidden rounded-xl bg-blue-50/90 border border-blue-100 px-3 py-1.5 flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-primary shrink-0">

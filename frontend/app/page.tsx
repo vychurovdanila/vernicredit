@@ -37,6 +37,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getToken, getMe, clearToken } from "@/src/api/client";
 
+// Static hero headline typed from its very first character by the typewriter.
+// The "до 18%" fragment (character range [8, 14)) is rendered with emphasis.
+const BASE_HEADING = "Верните до 18% от суммы кредита за навязанные страховки";
+const HEADING_MID_START = 8;
+const HEADING_MID_END = 14;
+
 // Rotating payout ticker items shown on the hero teaser card.
 const PAYOUT_TICKER = [
   "Т-Банк • Автокредит — возвращено 184 000 ₽ за 12 дней",
@@ -128,33 +134,36 @@ export default function HomePage() {
   // True while an existing token is being probed before the smart redirect.
   // Keeps the landing page from flashing for authenticated visitors.
   const [checkingSession, setCheckingSession] = useState<boolean>(false);
-  // Reveals the delayed teal highlighter swipe behind "до 35%".
+  // Reveals the delayed teal highlighter swipe behind "до 18%".
   const [markerReady, setMarkerReady] = useState<boolean>(false);
-  // Current text being typed on the rotating hero line (options then final CTA).
-  const [typedText, setTypedText] = useState<string>("");
+  // Number of BASE_HEADING characters typed so far (0 -> full length).
+  const [typedCount, setTypedCount] = useState<number>(0);
+  // Whether the trailing comma that links the base line to the options is typed.
+  const [commaTyped, setCommaTyped] = useState<boolean>(false);
+  // Second-line text: rotating service options, then the final phrase.
+  const [line2Text, setLine2Text] = useState<string>("");
   // Controls the blinking caret shown while the typewriter animation runs.
   const [showCursor, setShowCursor] = useState<boolean>(true);
 
   // Typewriter scenario for the hero heading. It is orchestrated as a chain of
   // promised timeouts so every stage (type -> pause -> delete -> final phrase)
-  // runs strictly in order and can be cancelled cleanly on unmount.
+  // runs strictly in order and can be cancelled cleanly on unmount. The base
+  // headline is typed from its very first character so nothing is pre-rendered.
   useEffect(() => {
-    // Static base line typed first, from an empty state, right after the lead-in.
-    const BASE_PHRASE = "Верните до 18% от суммы кредита за навязанные страховки,";
-    // The three rotating service options typed and erased in step 2.
+    // The three rotating service options typed and erased on the second line.
     const OPTIONS = [
       "карты помощи на дорогах",
       "независимые гарантии",
       "сервисные пакеты",
     ];
-    // Final phrase typed in step 3, right after the trailing comma is removed.
-    const FINAL_PHRASE = " и другие допуслуги";
+    // Final phrase typed on the second line, right after the trailing comma drops.
+    const FINAL_PHRASE = "и другие допуслуги";
     // Per-character timings (ms) for typing and erasing.
     const TYPE_SPEED = 16;
     const ERASE_SPEED = 10;
     // Pause after a fully typed option before it is erased.
     const OPTION_PAUSE = 320;
-    // Delay after the final phrase is typed before the marker swipes in.
+    // Delay after the whole scenario finishes before the marker swipes in.
     const MARKER_DELAY = 1600;
     // Grace delay before the whole scenario starts, so layout settles first.
     const START_DELAY = 350;
@@ -169,18 +178,21 @@ export default function HomePage() {
         timers.push(id);
       });
 
-    // Track the typed length so the erase loop knows how many characters to
-    // remove and stays in sync with the rendered text.
-    let currentLength = 0;
-
-    // Types a string character by character, updating the visible state and the
-    // shared length counter used by the erase loop.
-    const typeAndTrack = async (text: string, speed: number) => {
+    // Types a string on the second line character by character.
+    const typeLine2 = async (text: string) => {
       for (let i = 1; i <= text.length; i += 1) {
         if (cancelled) return;
-        setTypedText(text.slice(0, i));
-        currentLength = i;
-        await wait(speed);
+        setLine2Text(text.slice(0, i));
+        await wait(TYPE_SPEED);
+      }
+    };
+
+    // Erases the whole second line character by character.
+    const eraseLine2 = async (text: string) => {
+      for (let i = text.length; i >= 0; i -= 1) {
+        if (cancelled) return;
+        setLine2Text(text.slice(0, i));
+        await wait(ERASE_SPEED);
       }
     };
 
@@ -188,38 +200,39 @@ export default function HomePage() {
       await wait(START_DELAY);
       if (cancelled) return;
 
-      // Step 1: type the static base line from an empty state.
-      await typeAndTrack(BASE_PHRASE, TYPE_SPEED);
+      // Step 1: type the base headline from its very first character.
+      for (let i = 1; i <= BASE_HEADING.length; i += 1) {
+        if (cancelled) return;
+        setTypedCount(i);
+        await wait(TYPE_SPEED);
+      }
       if (cancelled) return;
 
-      // Step 2: cycle through the three options after the base line.
+      // Step 2: add the trailing comma that links the base line to the options.
+      setCommaTyped(true);
+      await wait(TYPE_SPEED);
+
+      // Step 3: cycle through the three options on the second line.
       for (const option of OPTIONS) {
-        await typeAndTrack(option, TYPE_SPEED);
+        await typeLine2(option);
         await wait(OPTION_PAUSE);
         if (cancelled) return;
-        for (let i = currentLength; i >= 0; i -= 1) {
-          if (cancelled) return;
-          setTypedText((prev) => prev.slice(0, i));
-          await wait(ERASE_SPEED);
-        }
-        currentLength = 0;
+        await eraseLine2(option);
       }
 
-      // Step 3: remove the trailing comma left after "страховки" and type the
-      // final phrase, so the completed headline reads:
+      // Step 4: drop the comma and type the final phrase on the second line, so
+      // the completed headline reads:
       // "Верните до 18% от суммы кредита за навязанные страховки и другие допуслуги".
       if (cancelled) return;
-      const baseWithoutComma = BASE_PHRASE.replace(/,$/, "");
-      setTypedText(baseWithoutComma);
-      currentLength = baseWithoutComma.length;
+      setCommaTyped(false);
       await wait(ERASE_SPEED);
-      await typeAndTrack(FINAL_PHRASE, TYPE_SPEED);
+      await typeLine2(FINAL_PHRASE);
       if (cancelled) return;
 
       // Hide the blinking caret once the final phrase is fully typed.
       setShowCursor(false);
 
-      // Step 3: after a 2.5s beat, swipe the teal highlighter in.
+      // Step 5: after a 1.6s beat, swipe the teal highlighter in.
       await wait(MARKER_DELAY);
       if (cancelled) return;
       setMarkerReady(true);
@@ -423,7 +436,7 @@ export default function HomePage() {
 
       <main className="pt-16 sm:pt-20">
       {/* Hero Section */}
-      <section className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 pt-5 pb-12 sm:pt-8 sm:pb-16 lg:py-14">
+      <section className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 pt-4 pb-12 sm:pt-8 sm:pb-16 lg:py-14">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 items-stretch">
           <div className="lg:col-span-7 flex flex-col justify-between gap-6 lg:gap-8 px-1.5 sm:px-0">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -431,7 +444,7 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => setActiveLawModal("353")}
-                className="inline-flex items-center gap-1.5 bg-blue-50 border border-blue-200 rounded-full px-3.5 py-1.5 text-xs font-semibold text-[rgb(6,25,69)] cursor-pointer hover:bg-blue-100/80 hover:border-blue-300 transition mb-2.5"
+                className="inline-flex items-center gap-1.5 bg-blue-50 border border-blue-200 rounded-full px-3.5 py-1.5 text-xs font-semibold text-[rgb(6,25,69)] cursor-pointer hover:bg-blue-100/80 hover:border-blue-300 transition mb-1.5"
               >
                 <ShieldCheck className="w-3.5 h-3.5 text-[#1D4ED8]" />
                 353-ФЗ • Действующие и закрытые кредиты
@@ -440,7 +453,7 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => setActiveLawModal("152")}
-                className="inline-flex items-center gap-1.5 bg-blue-50 border border-blue-200 rounded-full px-3.5 py-1.5 text-xs font-semibold text-[rgb(6,25,69)] cursor-pointer hover:bg-blue-100/80 hover:border-blue-300 transition mb-2.5"
+                className="inline-flex items-center gap-1.5 bg-blue-50 border border-blue-200 rounded-full px-3.5 py-1.5 text-xs font-semibold text-[rgb(6,25,69)] cursor-pointer hover:bg-blue-100/80 hover:border-blue-300 transition mb-1.5"
               >
                 <Lock className="w-3.5 h-3.5 text-[#1D4ED8]" />
                 Работаем в соответствии с 152-ФЗ
@@ -448,29 +461,55 @@ export default function HomePage() {
             </div>
 
             <h1 className="text-[30px] min-h-[168px] sm:min-h-[136px] leading-[1.28] sm:leading-[1.24] sm:text-4xl lg:text-[42px] font-black tracking-tight text-[rgb(6,25,69)] mt-3.5 sm:mt-4">
-              {/* Key benefit amount sits on top of a realistic light-emerald
-                  text-marker stroke that swipes in from the left once the hero
-                  typewriter scenario finishes. The whole headline types itself
-                  from an empty state, so the "до 18%" span renders statically
-                  below while the remaining text is produced by `typedText`. */}
-              <span className="relative inline-block z-0">
-                до{" "}
-                <span className="relative inline-block text-[1.15em] font-black">
-                  18%
-                  <span
-                    aria-hidden="true"
-                    className={
-                      markerReady
-                        ? "animate-hero-marker absolute -inset-x-1.5 bottom-0.5 sm:bottom-1 h-[58%] rounded-[6px] bg-teal-300/65 -rotate-[0.8deg] -skew-x-6 pointer-events-none -z-10"
-                        : "opacity-0"
-                    }
-                  />
+              {/* SEO copy: crawlers read the complete headline straight from the
+                  static HTML, before any client-side typewriter work begins. */}
+              <span className="sr-only">
+                Верните до 18% от суммы кредита за навязанные страховки и другие допуслуги
+              </span>
+              {/* Visible animation: the base headline types itself from the very
+                  first character, then the options and the final phrase follow on
+                  the second line. The whole visible copy stays hidden from AT
+                  because the sr-only span above already carries the full text. */}
+              <span aria-hidden="true" className="block">
+                {/* Line 1: base headline typed character by character. */}
+                <span className="block">
+                  {BASE_HEADING.slice(0, Math.min(typedCount, HEADING_MID_START))}
+                  {typedCount > HEADING_MID_START && (
+                    <span className="relative inline-block z-0">
+                      {/* Teal highlighter marker sits behind the whole "до 18%" trio. */}
+                      <span
+                        aria-hidden="true"
+                        className={
+                          markerReady
+                            ? "animate-hero-marker absolute -inset-x-1.5 bottom-0.5 sm:bottom-1 h-[58%] rounded-[6px] bg-teal-300/65 -rotate-[0.8deg] -skew-x-6 pointer-events-none -z-10"
+                            : "opacity-0"
+                        }
+                      />
+                      {/* "до " stays in the regular weight. */}
+                      {"до ".slice(0, Math.max(0, Math.min(typedCount - HEADING_MID_START, 3)))}
+                      {/* "18%" is emphasised with a larger, heavier weight. */}
+                      <span className="text-[1.15em] font-black">
+                        {"18%".slice(0, Math.max(0, Math.min(typedCount - 11, 3)))}
+                      </span>
+                    </span>
+                  )}
+                  {typedCount > HEADING_MID_END
+                    ? BASE_HEADING.slice(HEADING_MID_END, typedCount)
+                    : ""}
+                  {commaTyped ? "," : ""}
+                  {/* Caret flashes at the end of line 1 while line 2 is still empty. */}
+                  {showCursor && !line2Text ? (
+                    <span className="hero-cursor" aria-hidden="true" />
+                  ) : null}
                 </span>
-              </span>{" "}
-              {typedText}
-              {showCursor ? (
-                <span className="hero-cursor" aria-hidden="true" />
-              ) : null}
+                {/* Line 2: rotating service options, then the final phrase. */}
+                <span className="block">
+                  {line2Text}
+                  {showCursor && line2Text ? (
+                    <span className="hero-cursor" aria-hidden="true" />
+                  ) : null}
+                </span>
+              </span>
             </h1>
 
             <p className="mt-3.5 sm:mt-4 text-[15px] sm:text-lg leading-[1.55] text-slate-600 max-w-2xl">
@@ -495,17 +534,19 @@ export default function HomePage() {
                     Выплачено клиентам за последние 7 дней: 725 000 ₽
                   </span>
                 </div>
-                <div className="min-h-[40px] flex items-center bg-teal-50/60 border border-teal-100 rounded-xl px-3 py-2 mb-3">
-                  <span className="text-xs sm:text-sm font-medium text-teal-800 leading-snug">
+                <div className="min-h-[40px] flex items-center bg-white border border-slate-200 rounded-xl px-3 py-2">
+                  <span className="text-xs sm:text-sm font-medium text-slate-700 leading-snug">
                     {PAYOUT_TICKER[tickerIndex]}
                   </span>
                 </div>
-                <a
-                  href="#cases"
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:gap-2.5 transition-all"
-                >
-                  Смотреть реальные кейсы и чеки ↓
-                </a>
+                <div className="bg-cyan-50/90 border-t border-cyan-200/80 px-5 py-3.5 -mx-5 -mb-5 mt-4 rounded-b-2xl">
+                  <a
+                    href="#cases"
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:gap-2.5 transition-all"
+                  >
+                    Смотреть реальные кейсы и чеки ↓
+                  </a>
+                </div>
               </div>
             </div>
 

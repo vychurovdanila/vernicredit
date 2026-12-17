@@ -342,27 +342,58 @@
   animation: heroMarkerSwipe 680ms cubic-bezier(0.22, 1, 0.36, 1) 2000ms forwards;
 }
 
-/* Teal card fill: the white teal-tinted plates morph into their brand color and
-   reveal their outline as they cross the 65% scroll line. */
+/* Teal card fill: the white teal-tinted plates fill their brand color from the
+   left edge to the right and reveal their outline as they cross the 65% scroll
+   line. The fill is painted by a ::before pseudo-element whose clip-path opens
+   left-to-right, so the card content always stays readable on top. */
 @keyframes tealCardFill {
-  0% {
-    background-color: #ffffff;
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes tealCardBorder {
+  from {
     border-color: transparent;
   }
-  100% {
-    background-color: rgba(240, 253, 250, 0.9);
+  to {
     border-color: #5eead4;
   }
 }
 
 .anim-teal-card {
+  position: relative;
+  overflow: hidden;
   background-color: #ffffff;
   border-color: transparent;
 }
 
+.anim-teal-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: rgba(240, 253, 250, 0.92);
+  clip-path: inset(0 100% 0 0);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.anim-teal-card > * {
+  position: relative;
+  z-index: 1;
+}
+
 .is-inview.anim-teal-card,
 .is-inview .anim-teal-card {
-  animation: tealCardFill 750ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: tealCardBorder 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.is-inview.anim-teal-card::before,
+.is-inview .anim-teal-card::before {
+  animation: tealCardFill 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* Judge's gavel strike for the bankruptcy-benefit card icon. */
@@ -403,8 +434,18 @@
   .is-inview .anim-gavel,
   .is-inview.anim-teal-card,
   .is-inview .anim-teal-card,
+  .is-inview.anim-teal-card::before,
+  .is-inview .anim-teal-card::before,
   .anim-flip-icon {
     animation: none;
+  }
+
+  /* Keep the teal fill fully visible without the left-to-right swipe. */
+  .anim-teal-card::before {
+    clip-path: inset(0 0 0 0);
+  }
+  .anim-teal-card {
+    border-color: #5eead4;
   }
 
   /* Show the hero marker swipe instantly, without delay. */

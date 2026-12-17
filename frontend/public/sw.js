@@ -8,7 +8,7 @@
  *    the user taps a notification.
  */
 
-const CACHE_NAME = "vernicredit-v1";
+const CACHE_NAME = "vernicredit-shell-v3";
 const APP_SHELL = ["/lk", "/manifest.webmanifest", "/icon.svg"];
 
 // Pre-cache the minimal shell. Individual failures must not abort install.

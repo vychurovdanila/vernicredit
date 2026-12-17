@@ -8,6 +8,7 @@ import type { CaseItem } from "@/src/data/cases";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ShieldCheck,
+  Lock,
   HeartPulse,
   MapPinned,
   FileLock2,
@@ -286,8 +287,8 @@ export default function HomePage() {
                 onClick={() => setActiveLawModal("353")}
                 className="inline-flex items-center gap-1.5 bg-blue-50 border border-blue-100 rounded-full px-3.5 py-1.5 text-xs font-semibold text-primary cursor-pointer hover:bg-blue-100/80 hover:border-blue-300 transition"
               >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                353-ФЗ • Действующие и закрытые кредиты до 3 лет
+                <ShieldCheck className="w-4 h-4 text-[#1D4ED8]" />
+                353-ФЗ • Действующие и закрытые кредиты
               </button>
               {/* Clickable law badge opening the 152-FZ reference modal */}
               <button
@@ -295,7 +296,7 @@ export default function HomePage() {
                 onClick={() => setActiveLawModal("152")}
                 className="inline-flex items-center gap-1.5 rounded-full bg-teal-50/90 border border-teal-200/80 px-3.5 py-1.5 text-xs font-semibold text-teal-800 cursor-pointer hover:bg-teal-100/80 hover:border-teal-300 transition"
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-teal-600" />
+                <Lock className="w-4 h-4 text-[#1D4ED8]" />
                 Работаем в соответствии с 152-ФЗ
               </button>
             </div>
@@ -612,7 +613,7 @@ export default function HomePage() {
               <p className="text-slate-600 text-sm mb-4 leading-relaxed">{item.summary}</p>
               <div className="mt-auto flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-600 flex items-center gap-1.5">
-                  <Clock className="anim-coin w-3.5 h-3.5" /> Срок возврата: {item.days}
+                  <Clock className="w-3.5 h-3.5" /> Срок возврата: {item.days}
                 </span>
                 <span className="inline-flex items-center gap-1 text-sm font-semibold text-primary group-hover:gap-2 transition-all">
                   История <ArrowRight className="w-4 h-4" />

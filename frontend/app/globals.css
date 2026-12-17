@@ -338,22 +338,24 @@
   animation: heroReveal 550ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Hero H1 underline marker: the emerald arc draws itself after the headline lands. */
-@keyframes heroUnderlineDraw {
+/* Hero H1 highlighter marker: a realistic light-emerald text-marker swipe
+   paints itself left-to-right behind the key benefit phrase after the
+   headline lands. The clip-path inset hides the stroke from the right edge
+   and animates it open, which reads as a marker stroke being drawn. */
+@keyframes heroMarkerSwipe {
   from {
-    stroke-dashoffset: 320;
-    opacity: 0.4;
+    clip-path: inset(0 100% 0 0);
+    opacity: 0.5;
   }
   to {
-    stroke-dashoffset: 0;
+    clip-path: inset(0 0 0 0);
     opacity: 1;
   }
 }
 
-.animate-hero-underline {
-  stroke-dasharray: 320;
-  stroke-dashoffset: 320;
-  animation: heroUnderlineDraw 750ms cubic-bezier(0.22, 1, 0.36, 1) 320ms forwards;
+.animate-hero-marker {
+  clip-path: inset(0 100% 0 0);
+  animation: heroMarkerSwipe 680ms cubic-bezier(0.22, 1, 0.36, 1) 280ms forwards;
 }
 
 /* Respect users who prefer reduced motion: skip all decorative micro-animations. */
@@ -374,17 +376,17 @@
     animation: none;
   }
 
-  /* Show the hero headline and its underline marker instantly, without delay. */
+  /* Show the hero headline and its marker swipe instantly, without delay. */
   .animate-hero-reveal {
     animation: none;
     opacity: 1;
     transform: none;
   }
 
-  .animate-hero-underline {
+  .animate-hero-marker {
     animation: none;
-    stroke-dashoffset: 0;
-    opacity: 1;
+    clip-path: none !important;
+    opacity: 1 !important;
   }
 }
 

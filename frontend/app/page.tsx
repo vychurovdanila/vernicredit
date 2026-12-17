@@ -300,26 +300,16 @@ export default function HomePage() {
             </div>
 
             <h1 className="animate-hero-reveal text-[30px] leading-[1.15] sm:text-4xl lg:text-[42px] lg:leading-[1.15] font-extrabold tracking-tight text-[rgb(6,25,69)] mt-3.5 sm:mt-4">
-              Верните до 450 000 ₽ за{" "}
-              {/* Key benefit phrase highlighted with an animated light-emerald underline marker */}
-              <span className="relative inline-block">
-                навязанные страховки и допуслуги
-                <svg
-                  className="absolute left-0 -bottom-1.5 sm:-bottom-2 w-full h-3 pointer-events-none animate-hero-underline"
-                  viewBox="0 0 300 12"
-                  preserveAspectRatio="none"
-                  fill="none"
+              {/* Key benefit amount sits on top of a realistic light-emerald
+                  text-marker stroke that swipes in from the left. */}
+              <span className="relative inline-block z-0">
+                Верните до 450 000 ₽
+                <span
                   aria-hidden="true"
-                >
-                  <path
-                    d="M2 8.5C60 3.5 120 2.5 180 5.5C220 7.5 260 8.5 298 6.5"
-                    stroke="#10B981"
-                    strokeWidth="4"
-                    strokeLinecap="round"
-                  />
-                </svg>
+                  className="animate-hero-marker absolute -inset-x-1.5 bottom-0.5 sm:bottom-1 h-[58%] rounded-[6px] bg-emerald-300/65 -rotate-[0.8deg] -skew-x-6 pointer-events-none -z-10"
+                />
               </span>{" "}
-              по кредиту
+              за навязанные страховки и допуслуги по кредиту
             </h1>
 
             <p className="mt-3.5 sm:mt-4 text-[15px] sm:text-lg leading-[1.55] text-slate-600 max-w-2xl">

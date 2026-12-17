@@ -938,7 +938,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                   {ISSUE_DATE_OPTIONS.find((o) => o.value === issueDate)?.label ?? ""}
                 </span>
                 {closed && (
-                  <span className="text-[10.5px] bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full px-2 py-0.5">
+                  <span className="text-[10.5px] bg-teal-50 text-teal-700 border border-teal-200 rounded-full px-2 py-0.5">
                     Кредит закрыт
                   </span>
                 )}

@@ -293,9 +293,9 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => setActiveLawModal("152")}
-                className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50/90 border border-emerald-200/80 px-3.5 py-1.5 text-xs font-semibold text-emerald-800 cursor-pointer hover:bg-emerald-100/80 hover:border-emerald-300 transition"
+                className="inline-flex items-center gap-1.5 rounded-full bg-teal-50/90 border border-teal-200/80 px-3.5 py-1.5 text-xs font-semibold text-teal-800 cursor-pointer hover:bg-teal-100/80 hover:border-teal-300 transition"
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                <ShieldCheck className="w-3.5 h-3.5 text-teal-600" />
                 Работаем в соответствии с 152-ФЗ
               </button>
             </div>
@@ -307,7 +307,7 @@ export default function HomePage() {
                 Верните до 450 000 ₽
                 <span
                   aria-hidden="true"
-                  className="animate-hero-marker absolute -inset-x-1.5 bottom-0.5 sm:bottom-1 h-[58%] rounded-[6px] bg-emerald-300/65 -rotate-[0.8deg] -skew-x-6 pointer-events-none -z-10"
+                  className="animate-hero-marker absolute -inset-x-1.5 bottom-0.5 sm:bottom-1 h-[58%] rounded-[6px] bg-teal-300/65 -rotate-[0.8deg] -skew-x-6 pointer-events-none -z-10"
                 />
               </span>{" "}
               за навязанные страховки и допуслуги по кредиту
@@ -325,18 +325,18 @@ export default function HomePage() {
             {/* Block 3: 7-day payout teaser */}
             <div>
               {/* Interactive payout teaser: 7-day total + rotating real refunds */}
-              <div className="bg-white border border-emerald-100 shadow-sm rounded-2xl p-5">
+              <div className="bg-white border border-teal-100 shadow-sm rounded-2xl p-5">
                 <div className="flex items-center gap-2.5 mb-3">
                   <span className="relative flex h-2.5 w-2.5 shrink-0">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-500 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-teal-500" />
                   </span>
                   <span className="text-sm font-semibold text-[rgb(6,25,69)]">
                     Выплачено клиентам за последние 7 дней: 725 000 ₽
                   </span>
                 </div>
-                <div className="min-h-[40px] flex items-center bg-emerald-50/60 border border-emerald-100 rounded-xl px-3 py-2 mb-3">
-                  <span className="text-xs sm:text-sm font-medium text-emerald-800 leading-snug">
+                <div className="min-h-[40px] flex items-center bg-teal-50/60 border border-teal-100 rounded-xl px-3 py-2 mb-3">
+                  <span className="text-xs sm:text-sm font-medium text-teal-800 leading-snug">
                     {PAYOUT_TICKER[tickerIndex]}
                   </span>
                 </div>
@@ -414,8 +414,8 @@ export default function HomePage() {
         </div>
 
         {/* Accent advantage card: refunds are still possible after bankruptcy / with delays */}
-        <div className="mt-5 sm:mt-6 bg-emerald-50/85 border border-emerald-200/90 rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center gap-4">
-          <div className="bg-emerald-100 text-emerald-700 w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
+        <div className="mt-5 sm:mt-6 bg-teal-50/85 border border-teal-200/90 rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center gap-4">
+          <div className="bg-teal-100 text-teal-700 w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
             <Gavel className="w-5 h-5" />
           </div>
           <div>
@@ -511,8 +511,8 @@ export default function HomePage() {
               </div>
             </div>
             {/* Soft emerald card highlighting the dedicated in-house legal team */}
-            <div className="mt-6 lg:mt-8 flex items-start gap-3.5 rounded-2xl bg-emerald-50/75 border border-emerald-200/90 p-4 sm:p-5 text-slate-800 font-medium text-base sm:text-[18px] leading-[1.6]">
-              <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-1.5" />
+            <div className="mt-6 lg:mt-8 flex items-start gap-3.5 rounded-2xl bg-teal-50/75 border border-teal-200/90 p-4 sm:p-5 text-slate-800 font-medium text-base sm:text-[18px] leading-[1.6]">
+              <ShieldCheck className="w-5 h-5 text-teal-600 shrink-0 mt-1.5" />
               <span>
                 В нашей команде работают специализированные юристы по работе с банками и страховыми, которые ведут дело на каждом этапе до реального зачисления средств.
               </span>
@@ -536,7 +536,7 @@ export default function HomePage() {
                   key={idx}
                   className={`rounded-2xl border p-5 flex flex-col justify-start ${
                     idx === 3
-                      ? "bg-emerald-50/90 border border-emerald-300 shadow-xs"
+                      ? "bg-teal-50/90 border border-teal-300 shadow-xs"
                       : "border-white bg-white/85 shadow-[0_4px_20px_rgba(15,23,42,0.03)]"
                   }`}
                 >
@@ -546,7 +546,7 @@ export default function HomePage() {
                       idx === 0
                         ? "bg-rose-50 text-rose-500"
                         : idx === 3
-                        ? "bg-emerald-100 text-emerald-700"
+                        ? "bg-teal-100 text-teal-700"
                         : "bg-blue-50 text-primary"
                     }`}
                   >
@@ -705,7 +705,7 @@ export default function HomePage() {
                   onClick={() => setActiveLawModal("353")}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 bg-slate-800 border border-slate-700 rounded-full px-3 py-1 cursor-pointer hover:border-blue-400 hover:bg-white/10 transition"
                 >
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-teal-400" />
                   353-ФЗ
                 </button>
                 <button
@@ -713,7 +713,7 @@ export default function HomePage() {
                   onClick={() => setActiveLawModal("152")}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 bg-slate-800 border border-slate-700 rounded-full px-3 py-1 cursor-pointer hover:border-blue-400 hover:bg-white/10 transition"
                 >
-                  <FileLock2 className="w-3.5 h-3.5 text-emerald-400" />
+                  <FileLock2 className="w-3.5 h-3.5 text-teal-400" />
                   152-ФЗ
                 </button>
               </div>
@@ -803,7 +803,7 @@ export default function HomePage() {
           >
             <div className="flex items-start justify-between gap-4 p-5 sm:p-6 border-b border-slate-100">
               <div className="flex items-start gap-3">
-                <span className="bg-emerald-100 text-emerald-700 w-9 h-9 rounded-xl flex items-center justify-center shrink-0">
+                <span className="bg-teal-100 text-teal-700 w-9 h-9 rounded-xl flex items-center justify-center shrink-0">
                   {activeLawModal === "353" ? (
                     <ShieldCheck className="w-5 h-5" />
                   ) : (

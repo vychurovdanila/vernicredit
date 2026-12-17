@@ -244,7 +244,7 @@ export function ManagerChatTab({
             <span className="w-11 h-11 rounded-full bg-[#1D4ED8] text-white flex items-center justify-center font-bold">
               А
             </span>
-            <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white" />
+            <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-teal-500 border-2 border-white" />
           </span>
           <div className="min-w-0">
             <p className={`text-base ${HEADING}`}>Алина</p>
@@ -520,15 +520,15 @@ export function ManagerAboutCard() {
 
       <ul className="space-y-3 text-sm text-slate-700">
         <li className="flex items-start gap-3">
-          <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+          <Check className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
           <span>Ответ на сообщение в течение 15 минут в рабочее время</span>
         </li>
         <li className="flex items-start gap-3">
-          <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+          <Check className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
           <span>Аудит договора и стратегия возврата — бесплатно</span>
         </li>
         <li className="flex items-start gap-3">
-          <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+          <Check className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
           <span>Связь в кабинете, по Email, в Telegram и MAX</span>
         </li>
       </ul>

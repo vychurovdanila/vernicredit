@@ -214,7 +214,7 @@ export function ProfileSettingsTab({
               <div className="flex items-center justify-between gap-2 mb-1.5">
                 <span className="text-sm font-medium text-slate-700">Email</span>
                 {emailVerified ? (
-                  <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1">
+                  <span className="text-xs font-semibold text-teal-700 bg-teal-50 border border-teal-200 rounded-lg px-2.5 py-1">
                     Подтверждено ✓
                   </span>
                 ) : (
@@ -266,7 +266,7 @@ export function ProfileSettingsTab({
                 <span className="text-sm font-medium text-slate-700">Телефон</span>
                 {phone.replace(/\D/g, "").length >= 11 &&
                   (phoneVerified ? (
-                    <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1">
+                    <span className="text-xs font-semibold text-teal-700 bg-teal-50 border border-teal-200 rounded-lg px-2.5 py-1">
                       Подтверждено ✓
                     </span>
                   ) : (
@@ -343,8 +343,8 @@ export function ProfileSettingsTab({
           )}
 
           {saved && (
-            <div className="mt-4 flex items-start gap-2 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl px-4 py-3 text-sm font-medium">
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+            <div className="mt-4 flex items-start gap-2 bg-teal-50 border border-teal-200 text-teal-900 rounded-xl px-4 py-3 text-sm font-medium">
+              <CheckCircle2 className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
               <span>Профиль сохранён</span>
             </div>
           )}
@@ -465,7 +465,7 @@ export function ReferralUnlockedCard() {
       </p>
 
       <div className={`${EMERALD_PANEL} rounded-xl p-4 mb-4`}>
-        <p className="text-xs font-medium text-emerald-800/80 mb-1">
+        <p className="text-xs font-medium text-teal-800/80 mb-1">
           Приглашено друзей
         </p>
         <p className="text-2xl font-extrabold">0 друзей · 0 ₽ начислено</p>
@@ -487,7 +487,7 @@ export function ReferralUnlockedCard() {
             onClick={handleCopy}
             className="shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 text-[rgb(6,25,69)] font-semibold px-4 py-3 hover:bg-slate-50 transition-colors"
           >
-            {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+            {copied ? <Check className="w-4 h-4 text-teal-600" /> : <Copy className="w-4 h-4" />}
             {copied ? "Скопировано" : "Копировать"}
           </button>
         </div>
@@ -547,7 +547,7 @@ export function PwaCard({
 
       {notificationsEnabled ? (
         <div className={`${EMERALD_PANEL} rounded-xl px-4 py-3 text-sm font-medium flex items-start gap-2`}>
-          <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+          <CheckCircle2 className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
           <span>Уведомления включены • Продублируем на Email</span>
         </div>
       ) : !isSecureOrigin ? (

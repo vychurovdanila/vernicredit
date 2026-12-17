@@ -464,86 +464,88 @@ function StageTracker({
   onUploadClick?: () => void;
   onOpenProfile?: () => void;
 }) {
-  const currentStage = stageForStatus(status);
-
-  // While the application sits in "new"/"audit" the express calc (step 01) is
-  // already finished, so it is rendered as done even though stageForStatus
-  // would otherwise mark it as the current one.
-  const forceStepOneDone = status === "new" || status === "audit";
-
-  // Route a click on the current step to its target section in the cabinet.
-  const handleCurrentClick = (stageId: number) => {
-    if (stageId === 2) {
-      onUploadClick?.();
-    } else if (stageId === 3) {
-      onUploadClick?.();
-    } else if (stageId === 4) {
-      onOpenProfile?.();
-    }
-  };
+  const rawStage = stageForStatus(status);
+  const current = status === "new" || status === "audit" ? 2 : rawStage;
 
   return (
     <div className={`${CARD} p-5 sm:p-7`}>
       <h3 className={`text-lg ${HEADING} mb-5`}>Этапы дела</h3>
-      <ol className="space-y-4">
+      <ol className="space-y-0">
         {STAGES.map((stage, idx) => {
-          const isDone = forceStepOneDone ? stage.id === 1 : stage.id < currentStage;
-          const isCurrent = forceStepOneDone
-            ? stage.id === 2
-            : stage.id === currentStage;
-          const clickable = isCurrent && (stage.id === 2 || stage.id === 3 || stage.id === 4);
-          // The connector line is drawn only between steps that are already
-          // completed, so it never appears ahead of the current stage.
-          const showConnector = isDone && idx < STAGES.length - 1;
+          const isDone = stage.id < current || status === "completed";
+          const isCurrent = stage.id === current && status !== "completed";
+          const isLast = idx === STAGES.length - 1;
+          const showConnector = isDone && !isLast;
+
+          const circleClass = isDone
+            ? "bg-[#1D4ED8] text-white opacity-60"
+            : isCurrent
+              ? "bg-[#1D4ED8] text-white"
+              : "bg-slate-100 text-slate-400";
+
+          const titleClass = isDone
+            ? "text-[#1D4ED8] opacity-60"
+            : isCurrent
+              ? "text-[#1D4ED8] animate-pulse"
+              : "text-slate-700";
+
+          const descClass = isDone
+            ? "text-[#1D4ED8] opacity-60"
+            : isCurrent
+              ? "text-[#1D4ED8] font-medium"
+              : "text-slate-500";
+
+          const handleStepClick = () => {
+            if (!isCurrent) return;
+            if (stage.id === 4) {
+              onOpenProfile?.();
+            } else {
+              onUploadClick?.();
+            }
+          };
+
           return (
-            <li key={stage.id} className="flex items-stretch gap-3.5 pb-4 last:pb-0">
-              <div className="relative flex flex-col items-center shrink-0">
-                <span className="w-9 h-9 rounded-full bg-[#1D4ED8] text-white font-extrabold text-sm flex items-center justify-center shrink-0 transition-all">
+            <li key={stage.id} className="flex items-stretch gap-3.5">
+              <div className="w-9 flex flex-col items-center shrink-0">
+                <span
+                  className={`w-9 h-9 rounded-full font-extrabold text-sm flex items-center justify-center shrink-0 ${circleClass}`}
+                >
                   <span className={isCurrent ? "animate-pulse" : undefined}>
                     {String(stage.id).padStart(2, "0")}
                   </span>
                 </span>
                 {showConnector && (
-                  <span className="w-0.5 flex-1 min-h-[24px] bg-[#1D4ED8] opacity-60 -mb-4" />
+                  <span className="w-0.5 flex-1 min-h-[20px] bg-[#1D4ED8] opacity-60" />
                 )}
               </div>
+
               <div
-                className={`min-h-[36px] flex flex-col justify-center pb-4 last:pb-0 flex-1 ${
-                  clickable
-                    ? "cursor-pointer hover:bg-blue-50/70 rounded-xl transition-colors"
+                onClick={isCurrent ? handleStepClick : undefined}
+                role={isCurrent ? "button" : undefined}
+                tabIndex={isCurrent ? 0 : undefined}
+                onKeyDown={
+                  isCurrent
+                    ? (e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          handleStepClick();
+                        }
+                      }
+                    : undefined
+                }
+                className={`flex-1 min-w-0 ${!isLast ? "pb-5" : ""} ${
+                  isCurrent
+                    ? "cursor-pointer hover:bg-blue-50/70 rounded-xl px-2 py-1 -mx-2 -mt-1 transition-colors"
                     : ""
                 }`}
-                onClick={clickable ? () => handleCurrentClick(stage.id) : undefined}
-                role={clickable ? "button" : undefined}
-                tabIndex={clickable ? 0 : undefined}
               >
-                <div className="flex items-center gap-1.5">
-                  <p
-                    className={`text-[15px] font-extrabold ${
-                      isDone
-                        ? "text-[#1D4ED8] opacity-60"
-                        : isCurrent
-                          ? "text-[#1D4ED8] animate-pulse"
-                          : "text-slate-400"
-                    }`}
-                  >
+                <div className="min-h-[36px] flex flex-col justify-center">
+                  <p className={`text-[15px] font-extrabold leading-tight ${titleClass}`}>
                     {stage.title}
+                    {isCurrent && <span className="ml-1">→</span>}
                   </p>
-                  {clickable && (
-                    <span className="text-[#1D4ED8] text-sm font-bold">→</span>
-                  )}
+                  <p className={`text-xs leading-snug mt-0.5 ${descClass}`}>{stage.desc}</p>
                 </div>
-                <p
-                  className={`text-xs ${
-                    isCurrent
-                      ? "text-[#1D4ED8] font-medium"
-                      : isDone
-                        ? "text-[#1D4ED8] opacity-60"
-                        : "text-slate-500"
-                  }`}
-                >
-                  {stage.desc}
-                </p>
               </div>
             </li>
           );

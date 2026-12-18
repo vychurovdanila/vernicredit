@@ -164,13 +164,13 @@ export function CreateApplicationCard({
       </div>
 
       <div className={`${EMERALD_PANEL} rounded-xl p-4 mb-5`}>
-        <p className="text-xs font-medium text-teal-800/80 mb-1">
+        <p className="text-xs font-medium text-emerald-800/80 mb-1">
           Предварительная вилка возврата ({option.minPct}–{option.maxPct}%)
         </p>
         <p className="text-2xl font-extrabold">
           {formatRub(rangeMin)} – {formatRub(rangeMax)} ₽
         </p>
-        <p className="text-xs text-teal-900/70 mt-1">
+        <p className="text-xs text-emerald-900/70 mt-1">
           Итоговая сумма зависит от условий банка и результатов аудита договора.
         </p>
       </div>
@@ -330,7 +330,7 @@ export function CaseDocumentsTab({
                   <span
                     className={`w-6 h-6 rounded-full flex items-center justify-center border-2 shrink-0 ${
                       done
-                        ? "bg-teal-100 border-teal-300 text-teal-700"
+                        ? "bg-emerald-100 border-emerald-300 text-emerald-700"
                         : "bg-white border-slate-200 text-slate-400"
                     }`}
                   >
@@ -441,13 +441,13 @@ function ActiveApplicationCard({
       </div>
 
       <div className={`${EMERALD_PANEL} rounded-xl p-4`}>
-        <p className="text-xs font-medium text-teal-800/80 mb-1">
+        <p className="text-xs font-medium text-emerald-800/80 mb-1">
           Предварительная вилка возврата
         </p>
         <p className="text-2xl font-extrabold">
           {formatRub(application.pre_return_min)} – {formatRub(application.pre_return_max)} ₽
         </p>
-        <p className="text-xs text-teal-900/70 mt-1">
+        <p className="text-xs text-emerald-900/70 mt-1">
           Итоговая сумма зависит от условий банка и результатов аудита договора.
         </p>
       </div>
@@ -730,8 +730,8 @@ function UploadBlock({
               key={doc.id}
               className="flex items-center gap-3 rounded-xl border border-slate-200/80 px-4 py-3"
             >
-              <span className="w-9 h-9 rounded-lg bg-teal-50 flex items-center justify-center shrink-0">
-                <FileText className="w-4 h-4 text-teal-600" />
+              <span className="w-9 h-9 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0">
+                <FileText className="w-4 h-4 text-emerald-600" />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-[rgb(6,25,69)] truncate">
@@ -739,7 +739,7 @@ function UploadBlock({
                 </p>
                 <p className="text-xs text-slate-500">Загружен {formatDate(doc.created_at)}</p>
               </div>
-              <span className="text-xs font-medium text-teal-700 bg-teal-50 border border-teal-200 rounded-full px-2.5 py-1 shrink-0">
+              <span className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-1 shrink-0">
                 {doc.status === "uploaded"
                   ? "Загружен"
                   : typeof doc.status === "string" && doc.status
@@ -759,8 +759,8 @@ function UploadBlock({
               Отправляем пакет документов…
             </div>
           ) : submitted ? (
-            <div className="w-full flex items-start gap-2 bg-teal-50 border border-teal-200 text-teal-900 rounded-xl px-4 py-3.5 text-sm font-medium">
-              <CheckCircle2 className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
+            <div className="w-full flex items-start gap-2 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl px-4 py-3.5 text-sm font-medium">
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
               <span>
                 Документы переданы юристу • Заявка взята в аудит (ответ в течение 15 минут)
               </span>

@@ -2,7 +2,6 @@
 
 import Calculator from "@/components/Calculator";
 import CaseModal from "@/components/CaseModal";
-import BankLogo from "@/components/BankLogo";
 import { CASES } from "@/src/data/cases";
 import type { CaseItem } from "@/src/data/cases";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -214,8 +213,8 @@ export default function HomePage() {
   }, []);
 
   // Single IntersectionObserver driving the bespoke icon micro-animations.
-  // rootMargin "0px 0px -35% 0px" shrinks the trigger area from the bottom so a
-  // card fires once it crosses ~65% of the viewport height. Each target is
+  // rootMargin "0px 0px -28% 0px" shrinks the trigger area from the bottom so a
+  // card fires once it reaches ~65-70% of the viewport height. Each target is
   // unobserved after it enters to guarantee a single, non-repeating play.
   useEffect(() => {
     const nodes = Array.from(
@@ -230,7 +229,7 @@ export default function HomePage() {
           observer.unobserve(entry.target);
         });
       },
-      { rootMargin: "0px 0px -35% 0px", threshold: 0 }
+      { rootMargin: "0px 0px -28% 0px", threshold: 0 }
     );
     nodes.forEach((node) => observer.observe(node));
     return () => observer.disconnect();
@@ -293,24 +292,15 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => setActiveLawModal("152")}
-                className="inline-flex items-center gap-1.5 rounded-full bg-teal-50/90 border border-teal-200/80 px-3.5 py-1.5 text-xs font-semibold text-teal-800 cursor-pointer hover:bg-teal-100/80 hover:border-teal-300 transition"
+                className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50/90 border border-emerald-200/80 px-3.5 py-1.5 text-xs font-semibold text-emerald-800 cursor-pointer hover:bg-emerald-100/80 hover:border-emerald-300 transition"
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-teal-600" />
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                 Работаем в соответствии с 152-ФЗ
               </button>
             </div>
 
             <h1 className="text-[30px] leading-[1.15] sm:text-4xl lg:text-[42px] lg:leading-[1.15] font-extrabold tracking-tight text-[rgb(6,25,69)] mt-3.5 sm:mt-4">
-              {/* Key benefit amount sits on top of a realistic light-emerald
-                  text-marker stroke that swipes in from the left. */}
-              <span className="relative inline-block z-0">
-                Верните до 450 000 ₽
-                <span
-                  aria-hidden="true"
-                  className="animate-hero-marker absolute -inset-x-1.5 bottom-0.5 sm:bottom-1 h-[58%] rounded-[6px] bg-teal-300/65 -rotate-[0.8deg] -skew-x-6 pointer-events-none -z-10"
-                />
-              </span>{" "}
-              за навязанные страховки и допуслуги по кредиту
+              Верните до 450 000 ₽ за навязанные страховки и допуслуги по кредиту
             </h1>
 
             <p className="mt-3.5 sm:mt-4 text-[15px] sm:text-lg leading-[1.55] text-slate-600 max-w-2xl">
@@ -325,18 +315,18 @@ export default function HomePage() {
             {/* Block 3: 7-day payout teaser */}
             <div>
               {/* Interactive payout teaser: 7-day total + rotating real refunds */}
-              <div className="bg-white border border-teal-100 shadow-sm rounded-2xl p-5">
+              <div className="bg-white border border-emerald-100 shadow-sm rounded-2xl p-5">
                 <div className="flex items-center gap-2.5 mb-3">
                   <span className="relative flex h-2.5 w-2.5 shrink-0">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-500 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-teal-500" />
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
                   </span>
                   <span className="text-sm font-semibold text-[rgb(6,25,69)]">
                     Выплачено клиентам за последние 7 дней: 725 000 ₽
                   </span>
                 </div>
-                <div className="min-h-[40px] flex items-center bg-teal-50/60 border border-teal-100 rounded-xl px-3 py-2 mb-3">
-                  <span className="text-xs sm:text-sm font-medium text-teal-800 leading-snug">
+                <div className="min-h-[40px] flex items-center bg-emerald-50/60 border border-emerald-100 rounded-xl px-3 py-2 mb-3">
+                  <span className="text-xs sm:text-sm font-medium text-emerald-800 leading-snug">
                     {PAYOUT_TICKER[tickerIndex]}
                   </span>
                 </div>
@@ -414,9 +404,9 @@ export default function HomePage() {
         </div>
 
         {/* Accent advantage card: refunds are still possible after bankruptcy / with delays */}
-        <div data-anim-card className="anim-teal-card mt-5 sm:mt-6 bg-teal-50/85 border border-teal-200/90 rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center gap-4">
-          <div className="bg-teal-100 text-teal-700 w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
-            <Gavel className="anim-gavel w-5 h-5" />
+        <div className="mt-5 sm:mt-6 bg-emerald-50/85 border border-emerald-200/90 rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center gap-4">
+          <div className="bg-emerald-100 text-emerald-700 w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
+            <Gavel className="w-5 h-5" />
           </div>
           <div>
             <h3 className="text-base sm:text-lg font-bold text-[rgb(6,25,69)] mb-2">
@@ -496,23 +486,23 @@ export default function HomePage() {
             {/* Top group of transparent text blocks without card backgrounds or borders */}
             <div className="space-y-4">
               {/* Transparent block without a card background or border */}
-              <div data-anim-card className="flex items-start gap-3.5 px-1 py-1 text-slate-600 text-base sm:text-[18px] leading-[1.6]">
-                <AlertCircle className="anim-reject w-5 h-5 text-slate-400 shrink-0 mt-1.5" />
+              <div className="flex items-start gap-3.5 px-1 py-1 text-slate-600 text-base sm:text-[18px] leading-[1.6]">
+                <AlertCircle className="w-5 h-5 text-slate-400 shrink-0 mt-1.5" />
                 <span>
                   Более 80% самостоятельных попыток вернуть средства заканчиваются отказом, потому что банки и страховые используют штат профильных юристов и сложные формулировки договоров.
                 </span>
               </div>
               {/* Transparent block without a card background or border */}
-              <div data-anim-card className="flex items-start gap-3.5 px-1 py-1 text-slate-600 text-base sm:text-[18px] leading-[1.6]">
-                <Scale className="anim-scales w-5 h-5 text-slate-400 shrink-0 mt-1.5" />
+              <div className="flex items-start gap-3.5 px-1 py-1 text-slate-600 text-base sm:text-[18px] leading-[1.6]">
+                <Scale className="w-5 h-5 text-slate-400 shrink-0 mt-1.5" />
                 <span>
                   Решают не общие советы из интернета, а узкопрофильный опыт, знание практики по 353-ФЗ и точные юридические формулировки. Именно на этом этапе большинство заёмщиков сдаётся — и теряет деньги, которые могло вернуть.
                 </span>
               </div>
             </div>
             {/* Soft emerald card highlighting the dedicated in-house legal team */}
-            <div data-anim-card className="anim-teal-card mt-6 lg:mt-8 flex items-start gap-3.5 rounded-2xl bg-teal-50/75 border border-teal-200/90 p-4 sm:p-5 text-slate-800 font-medium text-base sm:text-[18px] leading-[1.6]">
-              <ShieldCheck className="anim-shield w-5 h-5 text-teal-600 shrink-0 mt-1.5" />
+            <div className="mt-6 lg:mt-8 flex items-start gap-3.5 rounded-2xl bg-emerald-50/75 border border-emerald-200/90 p-4 sm:p-5 text-slate-800 font-medium text-base sm:text-[18px] leading-[1.6]">
+              <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-1.5" />
               <span>
                 В нашей команде работают специализированные юристы по работе с банками и страховыми, которые ведут дело на каждом этапе до реального зачисления средств.
               </span>
@@ -526,17 +516,17 @@ export default function HomePage() {
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {[
-                { icon: FileWarning, title: "Шаблонный отказ", text: "Банк рассчитывает, что после отписки вы сдадитесь. Это только начало.", anim: "anim-reject" },
-                { icon: Repeat, title: "Повторное обращение", text: "Готовим апелляцию с правовым обоснованием и расчётом суммы.", anim: "anim-cycle" },
-                { icon: Gavel, title: "Досудебная претензия", text: "Составляем юридически грамотные требования по 353-ФЗ, которые нельзя проигнорировать.", anim: "anim-scales" },
-                { icon: Landmark, title: "Жалоба финуполномоченному", text: "Подключаем финансового уполномоченного, когда банк упорствует. Добиваемся возврата средств.", anim: "anim-win" },
-              ].map(({ icon: Icon, title, text, anim }, idx) => (
+                { icon: FileWarning, title: "Шаблонный отказ", text: "Банк рассчитывает, что после отписки вы сдадитесь. Это только начало." },
+                { icon: Repeat, title: "Повторное обращение", text: "Готовим апелляцию с правовым обоснованием и расчётом суммы." },
+                { icon: Gavel, title: "Досудебная претензия", text: "Составляем юридически грамотные требования по 353-ФЗ, которые нельзя проигнорировать." },
+                { icon: Landmark, title: "Жалоба финуполномоченному", text: "Подключаем финансового уполномоченного, когда банк упорствует. Добиваемся возврата средств." },
+              ].map(({ icon: Icon, title, text }, idx) => (
                 <div
-                  data-anim-card
                   key={idx}
+                  data-anim-card
                   className={`rounded-2xl border p-5 flex flex-col justify-start ${
                     idx === 3
-                      ? "anim-teal-card bg-teal-50/90 border border-teal-300 shadow-xs"
+                      ? "bg-emerald-50/90 border border-emerald-300 shadow-xs"
                       : "border-white bg-white/85 shadow-[0_4px_20px_rgba(15,23,42,0.03)]"
                   }`}
                 >
@@ -546,11 +536,15 @@ export default function HomePage() {
                       idx === 0
                         ? "bg-rose-50 text-rose-500"
                         : idx === 3
-                        ? "bg-teal-100 text-teal-700"
+                        ? "bg-emerald-100 text-emerald-700"
                         : "bg-blue-50 text-primary"
                     }`}
                   >
-                    <Icon className={`w-5 h-5 ${anim}`} />
+                    <Icon
+                      className={`w-5 h-5 ${
+                        ["anim-reject", "anim-cycle", "anim-scales", "anim-win"][idx]
+                      }`}
+                    />
                   </div>
                   <h3 className="text-sm font-bold text-[rgb(6,25,69)] mb-1.5">{title}</h3>
                   <p className="text-xs leading-relaxed text-slate-500">{text}</p>
@@ -594,16 +588,13 @@ export default function HomePage() {
             <button
               key={item.slug}
               type="button"
-              data-anim-card
               onClick={() => setActiveCase(item)}
               className="text-left bg-white rounded-3xl p-6 sm:p-7 border border-blue-100/60 shadow-sm hover:shadow-md transition-all flex flex-col h-full"
             >
               <div className="flex justify-between items-start mb-6">
-                <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
-                  <BankLogo bank={item.bank} className="w-5 h-5" />
-                  {item.bank}
-                </span>
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-400">{item.bank}</span>
                 <span
+                  data-anim-card
                   className="anim-shimmer bg-blue-50 text-primary text-xs font-extrabold px-3 py-1 rounded-full overflow-hidden"
                 >
                   {item.amountReturned}
@@ -612,7 +603,7 @@ export default function HomePage() {
               <p className="text-slate-600 text-sm mb-4 leading-relaxed">{item.summary}</p>
               <div className="mt-auto flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-600 flex items-center gap-1.5">
-                  <Clock className="anim-coin w-3.5 h-3.5" /> Срок возврата: {item.days}
+                  <Clock className="w-3.5 h-3.5" /> Срок возврата: {item.days}
                 </span>
                 <span className="inline-flex items-center gap-1 text-sm font-semibold text-primary group-hover:gap-2 transition-all">
                   История <ArrowRight className="w-4 h-4" />
@@ -705,7 +696,7 @@ export default function HomePage() {
                   onClick={() => setActiveLawModal("353")}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 bg-slate-800 border border-slate-700 rounded-full px-3 py-1 cursor-pointer hover:border-blue-400 hover:bg-white/10 transition"
                 >
-                  <ShieldCheck className="w-3.5 h-3.5 text-teal-400" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                   353-ФЗ
                 </button>
                 <button
@@ -713,7 +704,7 @@ export default function HomePage() {
                   onClick={() => setActiveLawModal("152")}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 bg-slate-800 border border-slate-700 rounded-full px-3 py-1 cursor-pointer hover:border-blue-400 hover:bg-white/10 transition"
                 >
-                  <FileLock2 className="w-3.5 h-3.5 text-teal-400" />
+                  <FileLock2 className="w-3.5 h-3.5 text-emerald-400" />
                   152-ФЗ
                 </button>
               </div>
@@ -803,7 +794,7 @@ export default function HomePage() {
           >
             <div className="flex items-start justify-between gap-4 p-5 sm:p-6 border-b border-slate-100">
               <div className="flex items-start gap-3">
-                <span className="bg-teal-100 text-teal-700 w-9 h-9 rounded-xl flex items-center justify-center shrink-0">
+                <span className="bg-emerald-100 text-emerald-700 w-9 h-9 rounded-xl flex items-center justify-center shrink-0">
                   {activeLawModal === "353" ? (
                     <ShieldCheck className="w-5 h-5" />
                   ) : (

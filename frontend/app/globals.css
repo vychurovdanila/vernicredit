@@ -322,70 +322,6 @@
   animation: animBox 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* Hero H1 highlighter marker: a realistic light-emerald text-marker swipe
-   paints itself left-to-right behind the key benefit phrase after the
-   headline lands. The clip-path inset hides the stroke from the right edge
-   and animates it open, which reads as a marker stroke being drawn. */
-@keyframes heroMarkerSwipe {
-  from {
-    clip-path: inset(0 100% 0 0);
-    opacity: 0.5;
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-    opacity: 1;
-  }
-}
-
-.animate-hero-marker {
-  clip-path: inset(0 100% 0 0);
-  animation: heroMarkerSwipe 680ms cubic-bezier(0.22, 1, 0.36, 1) 2000ms forwards;
-}
-
-/* Teal card fill: the white teal-tinted plates morph into their brand color and
-   reveal their outline as they cross the 65% scroll line. */
-@keyframes tealCardFill {
-  0% {
-    background-color: #ffffff;
-    border-color: transparent;
-  }
-  100% {
-    background-color: rgba(240, 253, 250, 0.9);
-    border-color: #5eead4;
-  }
-}
-
-.anim-teal-card {
-  background-color: #ffffff;
-  border-color: transparent;
-}
-
-.is-inview.anim-teal-card,
-.is-inview .anim-teal-card {
-  animation: tealCardFill 750ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-/* Judge's gavel strike for the bankruptcy-benefit card icon. */
-@keyframes animGavel {
-  0% {
-    transform: rotate(0deg);
-  }
-  35% {
-    transform: rotate(-24deg);
-  }
-  65% {
-    transform: rotate(6deg);
-  }
-  100% {
-    transform: rotate(0deg);
-  }
-}
-
-.is-inview .anim-gavel {
-  transform-origin: bottom right;
-  animation: animGavel 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
 /* Respect users who prefer reduced motion: skip all decorative micro-animations. */
 @media (prefers-reduced-motion: reduce) {
   .is-inview .anim-shield,
@@ -400,18 +336,8 @@
   .is-inview .anim-pin,
   .is-inview .anim-unlock,
   .is-inview .anim-box,
-  .is-inview .anim-gavel,
-  .is-inview.anim-teal-card,
-  .is-inview .anim-teal-card,
   .anim-flip-icon {
     animation: none;
-  }
-
-  /* Show the hero marker swipe instantly, without delay. */
-  .animate-hero-marker {
-    animation: none;
-    clip-path: none !important;
-    opacity: 1 !important;
   }
 }
 

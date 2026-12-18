@@ -28,7 +28,6 @@ import {
   FileCheck2,
   ChevronDown,
 } from "lucide-react";
-import BankLogo from "@/components/BankLogo";
 
 type CreditType = "auto" | "consumer" | "card";
 // Only two steps remain: 1 = parameters form, 2 = combined result + auth modal.
@@ -111,9 +110,6 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
   const [creditType, setCreditType] = useState<CreditType>("auto");
   const [amount, setAmount] = useState<number>(1200000);
   const [bank, setBank] = useState<string>("Т-Банк");
-  // Custom bank dropdown open state + wrapper ref (used to close on outside click).
-  const [bankOpen, setBankOpen] = useState<boolean>(false);
-  const bankSelectRef = useRef<HTMLDivElement>(null);
   const [closed, setClosed] = useState<boolean>(false);
   const [issueDate, setIssueDate] = useState<string>(ISSUE_DATE_OPTIONS[0].value);
   // Refund calculation inputs: multi-select service chips shown on desktop only.
@@ -165,18 +161,6 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
     rootRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     window.setTimeout(() => fileInputRef.current?.focus(), 400);
   }, [photoSignal]);
-
-  // Close the custom bank dropdown when the user clicks outside of it.
-  useEffect(() => {
-    if (!bankOpen) return;
-    const onPointerDown = (e: MouseEvent) => {
-      if (bankSelectRef.current && !bankSelectRef.current.contains(e.target as Node)) {
-        setBankOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", onPointerDown);
-    return () => document.removeEventListener("mousedown", onPointerDown);
-  }, [bankOpen]);
 
   // Preliminary refund range shown in the Step 2 summary.
   const refundRange = useMemo(() => {
@@ -550,51 +534,17 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-2">Банк</label>
-                {/* Custom brand dropdown: the selected bank logo sits inline in the
-                    trigger button, and opening it reveals the full bank list. */}
-                <div className="relative" ref={bankSelectRef}>
-                  <button
-                    type="button"
-                    onClick={() => setBankOpen((v) => !v)}
-                    aria-haspopup="listbox"
-                    aria-expanded={bankOpen}
-                    className="w-full h-11 bg-slate-50 border border-slate-200 rounded-xl pl-3.5 pr-11 flex items-center gap-2 text-slate-900 text-sm text-left focus:outline-none focus:ring-2 focus:ring-primary/20"
+                <div className="relative">
+                  <select
+                    value={bank}
+                    onChange={(e) => setBank(e.target.value)}
+                    className="w-full h-11 bg-slate-50 border border-slate-200 rounded-xl pl-3.5 pr-11 appearance-none text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 text-sm"
                   >
-                    <BankLogo bank={bank} className="w-5 h-5" />
-                    <span className="truncate">{bank}</span>
-                  </button>
-                  <ChevronDown
-                    className={`pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 transition-transform ${bankOpen ? "rotate-180" : ""}`}
-                  />
-                  {bankOpen && (
-                    <ul
-                      role="listbox"
-                      className="absolute z-20 mt-2 w-full bg-white border border-slate-200 rounded-xl shadow-lg shadow-slate-900/5 p-1.5 max-h-64 overflow-y-auto animate-content-fade"
-                    >
-                      {BANKS.map((b) => (
-                        <li key={b}>
-                          <button
-                            type="button"
-                            role="option"
-                            aria-selected={bank === b}
-                            onClick={() => {
-                              setBank(b);
-                              setBankOpen(false);
-                            }}
-                            className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm text-left transition-colors ${
-                              bank === b
-                                ? "bg-blue-50 text-primary font-semibold"
-                                : "text-slate-700 hover:bg-slate-50"
-                            }`}
-                          >
-                            <BankLogo bank={b} className="w-5 h-5" />
-                            <span className="truncate">{b}</span>
-                            {bank === b && <Check className="w-4 h-4 ml-auto shrink-0" />}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                    {BANKS.map((b) => (
+                      <option key={b} value={b}>{b}</option>
+                    ))}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                 </div>
               </div>
 
@@ -956,10 +906,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                 <span className="text-slate-300">•</span>
                 <span>{formatPlain(amount)}</span>
                 <span className="text-slate-300">•</span>
-                <span className="inline-flex items-center gap-1">
-                  <BankLogo bank={bank} className="w-4 h-4" />
-                  {bank}
-                </span>
+                <span>{bank}</span>
               </div>
               {/* Second row: issue date and the closed-loan pill sit inline so the
                   pill never wraps onto a third line. */}
@@ -968,7 +915,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
                   {ISSUE_DATE_OPTIONS.find((o) => o.value === issueDate)?.label ?? ""}
                 </span>
                 {closed && (
-                  <span className="text-[10.5px] bg-teal-50 text-teal-700 border border-teal-200 rounded-full px-2 py-0.5">
+                  <span className="text-[10.5px] bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full px-2 py-0.5">
                     Кредит закрыт
                   </span>
                 )}
@@ -1323,8 +1270,7 @@ function Step1Preview({
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-2">Банк</label>
           <div className="relative">
-            <div className="w-full h-11 bg-slate-50 border border-slate-200 rounded-xl pl-3.5 pr-11 flex items-center gap-2 text-slate-900 text-sm truncate">
-              <BankLogo bank={bank} className="w-4 h-4" />
+            <div className="w-full h-11 bg-slate-50 border border-slate-200 rounded-xl pl-3.5 pr-11 flex items-center text-slate-900 text-sm truncate">
               {bank}
             </div>
             <ChevronDown className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />

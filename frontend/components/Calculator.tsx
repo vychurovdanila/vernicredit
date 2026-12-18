@@ -28,6 +28,7 @@ import {
   FileCheck2,
   ChevronDown,
 } from "lucide-react";
+import BankLogo from "@/components/BankLogo";
 
 type CreditType = "auto" | "consumer" | "card";
 // Only two steps remain: 1 = parameters form, 2 = combined result + auth modal.
@@ -37,7 +38,21 @@ type Channel = "telegram" | "email" | "max";
 // Auth tab shown inside the combined result modal.
 type AuthTab = "register" | "login";
 
-const BANKS = ["Т-Банк", "Сбербанк", "ВТБ", "Альфа-Банк", "Газпромбанк", "Другой банк"];
+const BANKS = [
+  "Сбербанк",
+  "Т-Банк",
+  "ВТБ",
+  "Альфа-Банк",
+  "Газпромбанк",
+  "Россельхозбанк",
+  "Совкомбанк",
+  "Райффайзенбанк",
+  "МТС Банк",
+  "Почта Банк",
+  "ОТП Банк",
+  "Уралсиб",
+  "Другой банк",
+];
 const CHIPS = [500000, 1200000, 2500000];
 const PHOTO_REFUND = 168500;
 
@@ -381,7 +396,7 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
     <div
       id="audit-widget"
       ref={rootRef}
-      className={`h-auto lg:h-full flex flex-col bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-[0_20px_50px_rgba(15,23,42,0.08)] p-5 sm:p-7 transition-opacity duration-200 ${
+      className={`h-auto flex flex-col bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-[0_20px_50px_rgba(15,23,42,0.08)] p-5 sm:p-7 transition-opacity duration-200 ${
         step === 2 ? "opacity-0 pointer-events-none" : "opacity-100"
       }`}>
       {/* Progress header */}
@@ -535,10 +550,15 @@ export default function Calculator({ initialMode = "params", photoSignal = 0 }: 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-2">Банк</label>
                 <div className="relative">
+                  {/* Selected bank logo shown on the left of the dropdown value. */}
+                  <BankLogo
+                    bank={bank}
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-6 h-6 z-10"
+                  />
                   <select
                     value={bank}
                     onChange={(e) => setBank(e.target.value)}
-                    className="w-full h-11 bg-slate-50 border border-slate-200 rounded-xl pl-3.5 pr-11 appearance-none text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 text-sm"
+                    className="w-full h-11 bg-slate-50 border border-slate-200 rounded-xl pl-12 pr-11 appearance-none text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 text-sm"
                   >
                     {BANKS.map((b) => (
                       <option key={b} value={b}>{b}</option>
@@ -1270,7 +1290,11 @@ function Step1Preview({
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-2">Банк</label>
           <div className="relative">
-            <div className="w-full h-11 bg-slate-50 border border-slate-200 rounded-xl pl-3.5 pr-11 flex items-center text-slate-900 text-sm truncate">
+            <BankLogo
+              bank={bank}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-6 h-6 z-10"
+            />
+            <div className="w-full h-11 bg-slate-50 border border-slate-200 rounded-xl pl-12 pr-11 flex items-center text-slate-900 text-sm truncate">
               {bank}
             </div>
             <ChevronDown className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />

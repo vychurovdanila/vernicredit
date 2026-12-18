@@ -1,6 +1,7 @@
 "use client";
 
 import Calculator from "@/components/Calculator";
+import BankLogo from "@/components/BankLogo";
 import CaseModal from "@/components/CaseModal";
 import { CASES } from "@/src/data/cases";
 import type { CaseItem } from "@/src/data/cases";
@@ -300,7 +301,7 @@ export default function HomePage() {
             </div>
 
             <h1 className="text-[30px] leading-[1.15] sm:text-4xl lg:text-[42px] lg:leading-[1.15] font-extrabold tracking-tight text-[rgb(6,25,69)] mt-3.5 sm:mt-4">
-              Верните до 450 000 ₽ за навязанные страховки и допуслуги по кредиту
+              Верните до <span className="text-[1.45em] font-black">18%</span> от суммы кредита за навязанные страховки и допуслуги
             </h1>
 
             <p className="mt-3.5 sm:mt-4 text-[15px] sm:text-lg leading-[1.55] text-slate-600 max-w-2xl">
@@ -592,7 +593,10 @@ export default function HomePage() {
               className="text-left bg-white rounded-3xl p-6 sm:p-7 border border-blue-100/60 shadow-sm hover:shadow-md transition-all flex flex-col h-full"
             >
               <div className="flex justify-between items-start mb-6">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-400">{item.bank}</span>
+                <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+                  <BankLogo bank={item.bank} className="w-6 h-6" />
+                  {item.bank}
+                </span>
                 <span
                   data-anim-card
                   className="anim-shimmer bg-blue-50 text-primary text-xs font-extrabold px-3 py-1 rounded-full overflow-hidden"

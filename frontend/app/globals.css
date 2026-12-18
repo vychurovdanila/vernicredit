@@ -3,18 +3,18 @@
 @tailwind utilities;
 
 @layer base {
-  /* Paint the whole page in the brand surface color on both html and body and
-     keep the document itself scrollable to the full dynamic viewport height.
-     This prevents the browser from ever showing a white system strip at the
-     bottom edge while rubber-band scrolling on iOS/Android. */
-  html,
-  body {
-    background-color: #F4F7FB;
-    min-height: 100dvh;
+  /* Paint the document root in the deep brand navy so the dark footer blends
+     into the overscroll area (no white strip at the bottom on mobile), while
+     the body keeps the light surface color for actual content. */
+  html {
+    background-color: rgb(6, 25, 69);
     overscroll-behavior-y: none;
   }
 
   body {
+    background-color: #F4F7FB;
+    min-height: 100dvh;
+    overscroll-behavior-y: none;
     font-family: var(--font-manrope), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   }
 }

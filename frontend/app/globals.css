@@ -322,7 +322,7 @@
   animation: animBox 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* Hero H1 highlighter marker: a realistic light-emerald text-marker swipe
+/* Hero H1 highlighter marker: a realistic light-aqua text-marker swipe
    paints itself left-to-right behind the key benefit phrase. The clip-path inset
    hides the stroke from the right edge and animates it open, which reads as a
    marker stroke being drawn. It starts immediately on mount (no delay) because
@@ -360,7 +360,7 @@
   bottom: 2px;
   height: 56%;
   border-radius: 6px;
-  background-color: rgba(45, 212, 191, 0.65);
+  background-color: rgba(92, 234, 239, 0.68); /* #5CEAEF @ 68% — unified Hue 184° marker */
   transform: rotate(-0.8deg) skewX(-6deg);
   z-index: -1;
   pointer-events: none;
@@ -411,7 +411,7 @@
     border-color: transparent;
   }
   to {
-    border-color: #5eead4;
+    border-color: #5CEAEF; /* unified Hue 184° — same as the marker and H1 swipe */
   }
 }
 
@@ -420,7 +420,7 @@
     border-color: transparent;
   }
   to {
-    border-color: #5eead4;
+    border-color: #5CEAEF; /* unified Hue 184° — same as the marker and H1 swipe */
   }
 }
 
@@ -435,7 +435,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background-color: rgba(204, 251, 241, 0.55);
+  background-color: rgba(236, 254, 255, 0.94); /* #ECFEFF @ 94% — unified Hue 184° card fill */
   clip-path: inset(0 100% 0 0);
   z-index: 0;
   pointer-events: none;
@@ -454,7 +454,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background-color: rgba(204, 251, 241, 0.55);
+  background-color: rgba(236, 254, 255, 0.94); /* #ECFEFF @ 94% — unified Hue 184° card fill */
   clip-path: inset(0 100% 0 0);
   z-index: 0;
   pointer-events: none;
@@ -514,10 +514,10 @@
 .is-inview.anim-cyan-icon,
 .is-inview .anim-teal-icon,
 .is-inview.anim-teal-icon {
-  /* Fresh saturated aqua-teal badge fill, matched to the H1 marker so every
-     accent card icon square reads the exact same color as the "до 18%" swipe. */
-  background-color: rgba(94, 234, 212, 0.55) !important;
-  color: #0f766e !important;
+  /* Light Aqua-100 fill paired with a deep H184 teal icon so the badge keeps
+     a crisp, readable contrast against the near-white card fill. */
+  background-color: rgba(153, 243, 246, 0.78) !important; /* #99F3F6 @ 78% */
+  color: #0B6E75 !important;
 }
 
 /* Inline icon color pre-state for the in-house legal team line: calm slate
@@ -529,7 +529,7 @@
 
 .is-inview .anim-cyan-text-icon,
 .is-inview.anim-cyan-text-icon {
-  color: #0891b2; /* cyan-600 */
+  color: #0B6E75 !important; /* deep H184 teal, matched to the accent icon */
 }
 
 /* One-shot springy impulse for the primary CTA button. It plays once when the
@@ -559,8 +559,8 @@
    Before the reveal the badge keeps the standard look shared with steps 01-03;
    after the reveal it becomes a dense teal chip with a pure white icon. */
 .step-badge-solid-teal {
-  background-color: #06b6d4; /* cyan-500 */
-  color: #ffffff;
+  background-color: #18C8D2; /* saturated Hue 184° aqua-cyan */
+  color: #FFFFFF;
   box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); /* shadow-sm */
 }
 
@@ -610,27 +610,27 @@
     animation: none;
   }
 
-  /* Keep the teal fill fully visible without the left-to-right swipe. */
+  /* Keep the aqua fill fully visible without the left-to-right swipe. */
   .anim-cyan-card::before {
     clip-path: inset(0 0 0 0);
   }
   .anim-cyan-card {
-    border-color: #67e8f9;
+    border-color: #5CEAEF;
   }
 
   /* Snap the icon pre-states straight to their revealed colors. */
   .anim-cyan-icon {
-    background-color: rgba(94, 234, 212, 0.55);
-    color: #0f766e;
+    background-color: rgba(153, 243, 246, 0.78);
+    color: #0B6E75;
     transition: none;
   }
   .anim-teal-icon {
-    background-color: rgba(94, 234, 212, 0.55);
-    color: #0f766e;
+    background-color: rgba(153, 243, 246, 0.78);
+    color: #0B6E75;
     transition: none;
   }
   .anim-cyan-text-icon {
-    color: #0891b2;
+    color: #0B6E75;
     transition: none;
   }
 

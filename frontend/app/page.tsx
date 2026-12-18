@@ -482,7 +482,7 @@ export default function HomePage() {
                         aria-hidden="true"
                         className={
                           markerReady
-                            ? "animate-hero-marker absolute -inset-x-1.5 bottom-0.5 sm:bottom-1 h-[58%] rounded-[6px] bg-[#2DD4BF]/65 -rotate-[0.8deg] -skew-x-6 pointer-events-none -z-10"
+                            ? "animate-hero-marker absolute -inset-x-1.5 bottom-0.5 sm:bottom-1 h-[58%] rounded-[6px] bg-[#5CEAEF]/70 -rotate-[0.8deg] -skew-x-6 pointer-events-none -z-10"
                             : "opacity-0"
                         }
                       />
@@ -530,12 +530,12 @@ export default function HomePage() {
               <div
                 data-anim-card
                 data-stagger-index={0}
-                className="anim-teal-card border border-cyan-100 shadow-sm rounded-2xl p-5"
+                className="anim-teal-card border border-[#5CEAEF]/30 shadow-sm rounded-2xl p-5"
               >
                 <div className="flex items-center gap-2.5 mb-3">
                   <span className="relative flex h-2.5 w-2.5 shrink-0">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-500 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-cyan-500" />
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#18C8D2] opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#18C8D2]" />
                   </span>
                   <span className="text-sm font-semibold text-[rgb(6,25,69)]">
                     Выплачено клиентам за последние 7 дней: 725 000 ₽
@@ -623,8 +623,8 @@ export default function HomePage() {
         </div>
 
         {/* Accent advantage card: refunds are still possible after bankruptcy / with delays */}
-        <div data-anim-card data-stagger-index={0} className="anim-cyan-card border mt-5 sm:mt-6 rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center gap-4">
-          <div className="anim-cyan-icon anim-teal-icon w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
+        <div data-anim-card data-stagger-index={0} className="anim-teal-card border mt-5 sm:mt-6 rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center gap-4">
+          <div className="anim-teal-icon w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
             <Gavel className="anim-gavel w-5 h-5" />
           </div>
           <div>
@@ -672,7 +672,7 @@ export default function HomePage() {
                 data-stagger-index={idx}
                 className={`rounded-3xl p-6 sm:p-7 shadow-sm flex flex-col justify-between hover:shadow-md transition-all h-full ${
                   isTeal
-                    ? "anim-cyan-card"
+                    ? "anim-teal-card"
                     : "bg-white border border-slate-100"
                 }`}
               >
@@ -729,8 +729,8 @@ export default function HomePage() {
                 </span>
               </div>
             </div>
-            {/* Soft emerald card highlighting the dedicated in-house legal team */}
-            <div data-anim-card data-stagger-index={0} className="anim-cyan-card border mt-6 lg:mt-8 flex items-start gap-3.5 rounded-2xl p-4 sm:p-5 text-slate-800 font-medium text-base sm:text-[18px] leading-[1.6]">
+            {/* Soft aqua card highlighting the dedicated in-house legal team */}
+            <div data-anim-card data-stagger-index={0} className="anim-teal-card border mt-6 lg:mt-8 flex items-start gap-3.5 rounded-2xl p-4 sm:p-5 text-slate-800 font-medium text-base sm:text-[18px] leading-[1.6]">
               <ShieldCheck className="anim-shield anim-cyan-text-icon w-5 h-5 shrink-0 mt-1.5" />
               <span>
                 В нашей команде работают специализированные юристы по работе с банками и страховыми, которые ведут дело на каждом этапе до реального зачисления средств.
@@ -756,17 +756,17 @@ export default function HomePage() {
                   key={idx}
                   className={`rounded-2xl border p-5 flex flex-col justify-start ${
                     idx === 3
-                      ? "anim-cyan-card"
+                      ? "anim-teal-card"
                       : "border-white bg-white/85 shadow-[0_4px_20px_rgba(15,23,42,0.03)]"
                   }`}
                 >
-                  {/* First card uses a rose document icon, the emerald card uses emerald, the rest the blue primary accent */}
+                  {/* First card uses a rose document icon, the aqua card uses the H184 icon, the rest the blue primary accent */}
                   <div
                     className={`w-9 h-9 rounded-xl flex items-center justify-center mb-3.5 overflow-hidden ${
                       idx === 0
                         ? "bg-rose-50 text-rose-500"
                         : idx === 3
-                        ? "anim-cyan-icon anim-teal-icon"
+                        ? "anim-teal-icon"
                         : "bg-blue-50 text-primary"
                     }`}
                   >
@@ -1012,11 +1012,6 @@ export default function HomePage() {
           </div>
         </div>
       </footer>
-
-      {/* Footer overscroll safety extender: paints an extra strip of the footer
-          color below the footer so a fast upward rubber-band scroll on mobile
-          never exposes the browser's light system bar at the very bottom. */}
-      <div aria-hidden="true" className="h-24 -mb-24 bg-[rgb(6,25,69)] pointer-events-none" />
 
       {/* Legal reference modal (353-FZ / 152-FZ excerpts) */}
       {activeLawModal && (

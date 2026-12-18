@@ -1025,7 +1025,7 @@ export default function HomePage() {
           >
             <div className="flex items-start justify-between gap-4 p-5 sm:p-6 border-b border-slate-100">
               <div className="flex items-start gap-3">
-                <span className="bg-cyan-100 text-cyan-700 w-9 h-9 rounded-xl flex items-center justify-center shrink-0">
+                <span className="bg-[#18C8D2]/15 text-[#18C8D2] w-9 h-9 rounded-xl flex items-center justify-center shrink-0">
                   {activeLawModal === "353" ? (
                     <ShieldCheck className="w-5 h-5" />
                   ) : (

@@ -517,7 +517,7 @@
   /* Light Aqua-100 fill paired with a deep H184 teal icon so the badge keeps
      a crisp, readable contrast against the near-white card fill. */
   background-color: rgba(153, 243, 246, 0.78) !important; /* #99F3F6 @ 78% */
-  color: #0B6E75 !important;
+  color: #18C8D2 !important;
 }
 
 /* Inline icon color pre-state for the in-house legal team line: calm slate
@@ -529,7 +529,7 @@
 
 .is-inview .anim-cyan-text-icon,
 .is-inview.anim-cyan-text-icon {
-  color: #0B6E75 !important; /* deep H184 teal, matched to the accent icon */
+  color: #18C8D2 !important; /* pure aqua, matched to the accent badge */
 }
 
 /* One-shot springy impulse for the primary CTA button. It plays once when the
@@ -621,16 +621,16 @@
   /* Snap the icon pre-states straight to their revealed colors. */
   .anim-cyan-icon {
     background-color: rgba(153, 243, 246, 0.78);
-    color: #0B6E75;
+    color: #18C8D2;
     transition: none;
   }
   .anim-teal-icon {
     background-color: rgba(153, 243, 246, 0.78);
-    color: #0B6E75;
+    color: #18C8D2;
     transition: none;
   }
   .anim-cyan-text-icon {
-    color: #0B6E75;
+    color: #18C8D2;
     transition: none;
   }
 

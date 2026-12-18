@@ -3,13 +3,14 @@ import type { ReactNode } from "react";
 import PwaRegistrar from "@/components/PwaRegistrar";
 import "./globals.css";
 
-// Lock the mobile viewport to the device width. viewport-fit=cover is
-// intentionally omitted: it makes Android Chrome stretch the page under the
-// system navigation gesture bar, which paints a blue strip at the bottom edge.
+// Lock the mobile viewport to the device width and cover the whole screen
+// (viewport-fit=cover) so the OS/browser never paints a white system strip at
+// the bottom edge on iOS/Android.
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#FFFFFF",
+  viewportFit: "cover",
+  themeColor: "#F4F7FB",
 };
 
 export const metadata: Metadata = {

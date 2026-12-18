@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Calculator from "@/components/Calculator";
 import CaseModal from "@/components/CaseModal";
@@ -35,12 +35,6 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getToken, getMe, clearToken } from "@/src/api/client";
-
-// Static hero headline typed from its very first character by the typewriter.
-// The "до 18%" fragment (character range [8, 14)) is rendered with emphasis.
-const BASE_HEADING = "Верните до 18% от суммы кредита за навязанные страховки";
-const HEADING_MID_START = 8;
-const HEADING_MID_END = 14;
 
 // Rotating payout ticker items shown on the hero teaser card.
 const PAYOUT_TICKER = [
@@ -134,110 +128,6 @@ export default function HomePage() {
   // Keeps the landing page from flashing for authenticated visitors.
   const [checkingSession, setCheckingSession] = useState<boolean>(false);
 
-  // Number of BASE_HEADING characters typed so far (0 -> full length).
-  const [typedCount, setTypedCount] = useState<number>(0);
-  // Whether the trailing comma that links the base line to the options is typed.
-  const [commaTyped, setCommaTyped] = useState<boolean>(false);
-  // Second-line text: rotating service options, then the final phrase.
-  const [line2Text, setLine2Text] = useState<string>("");
-  // Controls the blinking caret shown while the typewriter animation runs.
-  const [showCursor, setShowCursor] = useState<boolean>(true);
-
-  // Typewriter scenario for the hero heading. It is orchestrated as a chain of
-  // promised timeouts so every stage (type -> pause -> delete -> final phrase)
-  // runs strictly in order and can be cancelled cleanly on unmount. The base
-  // headline is typed from its very first character so nothing is pre-rendered.
-  useEffect(() => {
-    // The three rotating service options typed and erased on the second line.
-    const OPTIONS = [
-      "карт техпомощи",
-      "независимые гарантии",
-      "сервисные пакеты",
-    ];
-    // Final phrase typed on the second line, right after the trailing comma drops.
-    const FINAL_PHRASE = "и другие допуслуги";
-    // Per-character timings (ms) for typing and erasing.
-    const TYPE_SPEED = 16;
-    const ERASE_SPEED = 10;
-    // Pause after a fully typed option before it is erased (1s so the
-    // visitor has time to read each rotating option comfortably).
-    const OPTION_PAUSE = 1000;
-    // Grace delay before the whole scenario starts, so layout settles first.
-    const START_DELAY = 350;
-
-    let cancelled = false;
-    const timers: Array<ReturnType<typeof setTimeout>> = [];
-
-    // Promise-based timeout helper that also registers the timer for cleanup.
-    const wait = (ms: number) =>
-      new Promise<void>((resolve) => {
-        const id = setTimeout(() => resolve(), ms);
-        timers.push(id);
-      });
-
-    // Types a string on the second line character by character.
-    const typeLine2 = async (text: string) => {
-      for (let i = 1; i <= text.length; i += 1) {
-        if (cancelled) return;
-        setLine2Text(text.slice(0, i));
-        await wait(TYPE_SPEED);
-      }
-    };
-
-    // Erases the whole second line character by character.
-    const eraseLine2 = async (text: string) => {
-      for (let i = text.length; i >= 0; i -= 1) {
-        if (cancelled) return;
-        setLine2Text(text.slice(0, i));
-        await wait(ERASE_SPEED);
-      }
-    };
-
-    const run = async () => {
-      await wait(START_DELAY);
-      if (cancelled) return;
-
-      // Step 1: type the base headline from its very first character.
-      for (let i = 1; i <= BASE_HEADING.length; i += 1) {
-        if (cancelled) return;
-        setTypedCount(i);
-        await wait(TYPE_SPEED);
-      }
-      if (cancelled) return;
-
-      // Step 2: add the trailing comma that links the base line to the options.
-      setCommaTyped(true);
-      await wait(TYPE_SPEED);
-
-      // Step 3: cycle through the three options on the second line.
-      for (const option of OPTIONS) {
-        await typeLine2(option);
-        await wait(OPTION_PAUSE);
-        if (cancelled) return;
-        await eraseLine2(option);
-      }
-
-      // Step 4: drop the comma and type the final phrase on the second line, so
-      // the completed headline reads:
-      // "Верните до 18% от суммы кредита за навязанные страховки и другие допуслуги".
-      if (cancelled) return;
-      setCommaTyped(false);
-      await wait(ERASE_SPEED);
-      await typeLine2(FINAL_PHRASE);
-      if (cancelled) return;
-
-      // Hide the blinking caret once the final phrase is fully typed.
-      setShowCursor(false);
-    };
-
-    void run();
-
-    return () => {
-      cancelled = true;
-      timers.forEach((id) => clearTimeout(id));
-    };
-  }, []);
-
   const router = useRouter();
 
   // Smart redirect: send authenticated visitors straight to their cabinet.
@@ -327,41 +217,23 @@ export default function HomePage() {
   // rootMargin "0px 0px -35% 0px" shrinks the trigger area from the bottom so a
   // card fires once it crosses ~65% of the viewport height. Each target is
   // unobserved after it enters to guarantee a single, non-repeating play.
-  // On desktop (>=1024px) cards carrying a `data-stagger-index` are revealed in
-  // sequence with a 1.2s interval between neighbours, so a row animates one card
-  // after another; on mobile they all fire together as soon as they cross 65%.
   useEffect(() => {
     const nodes = Array.from(
       document.querySelectorAll<HTMLElement>("[data-anim-card]")
     );
     if (nodes.length === 0) return;
-    const timers: Array<ReturnType<typeof setTimeout>> = [];
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (!entry.isIntersecting) return;
-          const target = entry.target as HTMLElement;
-          observer.unobserve(target);
-          const staggerRaw = target.dataset.staggerIndex;
-          const isDesktop = window.innerWidth >= 1024;
-          if (isDesktop && staggerRaw !== undefined) {
-            const delay = Number(staggerRaw) * 1200;
-            const id = setTimeout(() => {
-              target.classList.add("is-inview");
-            }, delay);
-            timers.push(id);
-          } else {
-            target.classList.add("is-inview");
-          }
+          entry.target.classList.add("is-inview");
+          observer.unobserve(entry.target);
         });
       },
       { rootMargin: "0px 0px -35% 0px", threshold: 0 }
     );
     nodes.forEach((node) => observer.observe(node));
-    return () => {
-      observer.disconnect();
-      timers.forEach((id) => clearTimeout(id));
-    };
+    return () => observer.disconnect();
   }, []);
 
   return (
@@ -404,7 +276,7 @@ export default function HomePage() {
 
       <main className="pt-16 sm:pt-20">
       {/* Hero Section */}
-      <section className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 pt-4 pb-12 sm:pt-8 sm:pb-16 lg:py-14">
+      <section className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 pt-5 pb-12 sm:pt-8 sm:pb-16 lg:py-14">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 items-stretch">
           <div className="lg:col-span-7 flex flex-col justify-between gap-6 lg:gap-8 px-1.5 sm:px-0">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -412,63 +284,33 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => setActiveLawModal("353")}
-                className="inline-flex items-center gap-1.5 bg-blue-50 border border-blue-200 rounded-full px-3.5 py-1.5 text-xs sm:text-[13px] font-semibold text-[rgb(6,25,69)] cursor-pointer hover:bg-blue-100/80 hover:border-blue-300 transition mb-1"
+                className="inline-flex items-center gap-1.5 bg-blue-50 border border-blue-100 rounded-full px-3.5 py-1.5 text-xs font-semibold text-primary cursor-pointer hover:bg-blue-100/80 hover:border-blue-300 transition"
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-[#1D4ED8]" />
-                353-ФЗ • Действующие и закрытые кредиты
+                <ShieldCheck className="w-3.5 h-3.5" />
+                353-ФЗ • Действующие и закрытые кредиты до 3 лет
               </button>
               {/* Clickable law badge opening the 152-FZ reference modal */}
               <button
                 type="button"
                 onClick={() => setActiveLawModal("152")}
-                className="inline-flex items-center gap-1.5 bg-blue-50 border border-blue-200 rounded-full px-3.5 py-1.5 text-xs sm:text-[13px] font-semibold text-[rgb(6,25,69)] cursor-pointer hover:bg-blue-100/80 hover:border-blue-300 transition mb-1"
+                className="inline-flex items-center gap-1.5 rounded-full bg-teal-50/90 border border-teal-200/80 px-3.5 py-1.5 text-xs font-semibold text-teal-800 cursor-pointer hover:bg-teal-100/80 hover:border-teal-300 transition"
               >
-                <FileLock2 className="w-4 h-4 text-[#1D4ED8]" />
+                <ShieldCheck className="w-3.5 h-3.5 text-teal-600" />
                 Работаем в соответствии с 152-ФЗ
               </button>
             </div>
 
-            <h1 className="text-[30px] min-h-[168px] sm:min-h-[136px] leading-[1.28] sm:leading-[1.24] sm:text-4xl lg:text-[42px] font-black tracking-tight text-[rgb(6,25,69)] mt-3.5 sm:mt-4">
-              {/* SEO copy: crawlers read the complete headline straight from the
-                  static HTML, before any client-side typewriter work begins. */}
-              <span className="sr-only">
-                Верните до 18% от суммы кредита за навязанные страховки и другие допуслуги
-              </span>
-              {/* Visible animation: the base headline types itself from the very
-                  first character, then the options and the final phrase follow on
-                  the second line. The whole visible copy stays hidden from AT
-                  because the sr-only span above already carries the full text. */}
-              <span aria-hidden="true" className="block">
-                {/* Line 1: base headline typed character by character. */}
-                <span className="block">
-                  {BASE_HEADING.slice(0, Math.min(typedCount, HEADING_MID_START))}
-                  {typedCount > HEADING_MID_START && (
-                    <span className="relative inline-block z-0">
-                      {/* "до " stays in the regular weight. */}
-                      {"до ".slice(0, Math.max(0, Math.min(typedCount - HEADING_MID_START, 3)))}
-                      {/* "18%" is emphasised with a larger, heavier weight. */}
-                      <span className="text-[1.15em] font-black">
-                        {"18%".slice(0, Math.max(0, Math.min(typedCount - 11, 3)))}
-                      </span>
-                    </span>
-                  )}
-                  {typedCount > HEADING_MID_END
-                    ? BASE_HEADING.slice(HEADING_MID_END, typedCount)
-                    : ""}
-                  {commaTyped ? "," : ""}
-                  {/* Caret flashes at the end of line 1 while line 2 is still empty. */}
-                  {showCursor && !line2Text ? (
-                    <span className="hero-cursor" aria-hidden="true" />
-                  ) : null}
-                </span>
-                {/* Line 2: rotating service options, then the final phrase. */}
-                <span className="block">
-                  {line2Text}
-                  {showCursor && line2Text ? (
-                    <span className="hero-cursor" aria-hidden="true" />
-                  ) : null}
-                </span>
-              </span>
+            <h1 className="text-[30px] leading-[1.15] sm:text-4xl lg:text-[42px] lg:leading-[1.15] font-extrabold tracking-tight text-[rgb(6,25,69)] mt-3.5 sm:mt-4">
+              {/* Key benefit amount sits on top of a realistic light-emerald
+                  text-marker stroke that swipes in from the left. */}
+              <span className="relative inline-block z-0">
+                Верните до 450 000 ₽
+                <span
+                  aria-hidden="true"
+                  className="animate-hero-marker absolute -inset-x-1.5 bottom-0.5 sm:bottom-1 h-[58%] rounded-[6px] bg-teal-300/65 -rotate-[0.8deg] -skew-x-6 pointer-events-none -z-10"
+                />
+              </span>{" "}
+              за навязанные страховки и допуслуги по кредиту
             </h1>
 
             <p className="mt-3.5 sm:mt-4 text-[15px] sm:text-lg leading-[1.55] text-slate-600 max-w-2xl">
@@ -482,56 +324,48 @@ export default function HomePage() {
 
             {/* Block 3: 7-day payout teaser */}
             <div>
-              {/* Interactive payout teaser: 7-day total + rotating real refunds.
-                  The teal reveal is applied to the whole outer card so the fill
-                  sweeps across the entire plate, not just the link strip. */}
-              <div
-                data-anim-card
-                data-stagger-index={0}
-                className="anim-teal-card border border-[#6ee7b7]/30 shadow-sm rounded-2xl p-5"
-              >
+              {/* Interactive payout teaser: 7-day total + rotating real refunds */}
+              <div className="bg-white border border-teal-100 shadow-sm rounded-2xl p-5">
                 <div className="flex items-center gap-2.5 mb-3">
                   <span className="relative flex h-2.5 w-2.5 shrink-0">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#10B981] opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#10B981]" />
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-500 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-teal-500" />
                   </span>
                   <span className="text-sm font-semibold text-[rgb(6,25,69)]">
                     Выплачено клиентам за последние 7 дней: 725 000 ₽
                   </span>
                 </div>
-                <div className="min-h-[40px] flex items-center bg-white border border-slate-200 rounded-xl px-3 py-2">
-                  <span className="text-xs sm:text-sm font-medium text-slate-700 leading-snug">
+                <div className="min-h-[40px] flex items-center bg-teal-50/60 border border-teal-100 rounded-xl px-3 py-2 mb-3">
+                  <span className="text-xs sm:text-sm font-medium text-teal-800 leading-snug">
                     {PAYOUT_TICKER[tickerIndex]}
                   </span>
                 </div>
-                <div className="px-5 py-3.5 -mx-5 -mb-5 mt-4 rounded-b-2xl">
-                  <a
-                    href="#cases"
-                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:gap-2.5 transition-all"
-                  >
-                    Смотреть реальные кейсы и чеки ↓
-                  </a>
-                </div>
+                <a
+                  href="#cases"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:gap-2.5 transition-all"
+                >
+                  Смотреть реальные кейсы и чеки ↓
+                </a>
               </div>
             </div>
 
             {/* Block 4: three advantage cards — tight vertical rhythm on mobile */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
-              <div data-anim-card data-stagger-index={0} className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
+              <div data-anim-card className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
                 <div className="w-9 h-9 rounded-xl bg-blue-50 text-primary flex items-center justify-center mb-3 overflow-hidden">
                   <ShieldCheck className="anim-shield w-5 h-5" />
                 </div>
                 <div className="text-[rgb(6,25,69)] font-bold text-lg mb-1">Работаем по 353-ФЗ</div>
                 <div className="text-sm text-slate-600 leading-relaxed">Официальное досудебное взыскание услуг</div>
               </div>
-              <div data-anim-card data-stagger-index={1} className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
+              <div data-anim-card className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
                 <div className="w-9 h-9 rounded-xl bg-blue-50 text-primary flex items-center justify-center mb-3 overflow-hidden">
                   <Compass className="anim-compass w-5 h-5" />
                 </div>
                 <div className="text-[rgb(6,25,69)] font-bold text-lg mb-1">Контроль каждого шага</div>
                 <div className="text-sm text-slate-600 leading-relaxed">Вы сами управляете процессом отправки писем</div>
               </div>
-              <div data-anim-card data-stagger-index={2} className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
+              <div data-anim-card className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
                 <div className="w-9 h-9 rounded-xl bg-blue-50 text-primary flex items-center justify-center mb-3 overflow-hidden">
                   <Coins className="anim-coin w-5 h-5" />
                 </div>
@@ -556,7 +390,7 @@ export default function HomePage() {
 
       {/* Refund Categories Section */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
-        <div data-anim-card className="text-center max-w-3xl mx-auto mb-10">
+        <div className="text-center max-w-3xl mx-auto mb-10">
           <h2 className="text-3xl font-extrabold tracking-tight text-[rgb(6,25,69)] sm:text-4xl">
             Какие переплаты мы возвращаем
           </h2>
@@ -566,7 +400,6 @@ export default function HomePage() {
             <div
               key={idx}
               data-anim-card
-              data-stagger-index={idx}
               className="bg-white rounded-2xl p-6 sm:p-7 border border-slate-100 shadow-sm hover:shadow-md transition-all h-full flex flex-col"
             >
               <div className="bg-blue-50 text-primary w-10 h-10 rounded-xl flex items-center justify-center mb-4 overflow-hidden">
@@ -581,8 +414,8 @@ export default function HomePage() {
         </div>
 
         {/* Accent advantage card: refunds are still possible after bankruptcy / with delays */}
-        <div data-anim-card data-stagger-index={0} className="anim-teal-card border mt-5 sm:mt-6 rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center gap-4">
-          <div className="anim-teal-icon w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
+        <div data-anim-card className="anim-teal-card mt-5 sm:mt-6 bg-teal-50/85 border border-teal-200/90 rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center gap-4">
+          <div className="bg-teal-100 text-teal-700 w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
             <Gavel className="anim-gavel w-5 h-5" />
           </div>
           <div>
@@ -599,7 +432,7 @@ export default function HomePage() {
 
       {/* Steps Section */}
       <section id="how-it-works" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 border-t border-slate-200/50">
-        <div data-anim-card className="text-center max-w-3xl mx-auto mb-12">
+        <div className="text-center max-w-3xl mx-auto mb-12">
           <h2 className="text-3xl font-extrabold tracking-tight text-[rgb(6,25,69)] sm:text-4xl">
             Сделаем всё по шагам
           </h2>
@@ -617,8 +450,6 @@ export default function HomePage() {
           ].map((item, idx) => {
             const StepIcon = item.icon;
             const isRevealed = Boolean(revealedSteps[idx]);
-            // The 4th card (idx 3) gets the teal fill animation treatment.
-            const isTeal = idx === 3;
             return (
               <div
                 key={idx}
@@ -626,22 +457,14 @@ export default function HomePage() {
                   stepCardRefs.current[idx] = node;
                 }}
                 data-step-index={idx}
-                {...(isTeal ? { "data-anim-card": true } : {})}
-                data-stagger-index={idx}
-                className={`rounded-3xl p-6 sm:p-7 shadow-sm flex flex-col justify-between hover:shadow-md transition-all h-full ${
-                  isTeal
-                    ? "anim-teal-card"
-                    : "bg-white border border-slate-100"
-                }`}
+                className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-100 shadow-sm flex flex-col justify-between hover:shadow-md transition-all h-full"
               >
                 <div>
                   {/* Badge swaps from the numeric step to the step icon once the card reaches the viewport middle. */}
                   <span
                     className={`inline-flex items-center justify-center text-sm font-extrabold px-3 py-1.5 rounded-xl transition-all duration-300 ${
                       isRevealed
-                        ? isTeal
-                          ? "step-badge-solid-teal scale-110"
-                          : "bg-primary text-white scale-110"
+                        ? "bg-primary text-white scale-110"
                         : "bg-blue-50 text-blue-600 scale-100"
                     }`}
                   >
@@ -662,9 +485,9 @@ export default function HomePage() {
 
       {/* Persistence Section */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
-        <div data-anim-card className="text-center max-w-3xl mx-auto mb-10 sm:mb-12">
+        <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-12">
           <h2 className="text-3xl font-extrabold tracking-tight text-[rgb(6,25,69)] sm:text-4xl">
-            Почему пытаясь вернуть законный процент большинство людей сдаются — а наши клиенты получают деньги
+            Почему при неудачных попытках вернуть законный процент большинство людей сдаются — а наши клиенты получают деньги
           </h2>
         </div>
 
@@ -683,13 +506,13 @@ export default function HomePage() {
               <div data-anim-card className="flex items-start gap-3.5 px-1 py-1 text-slate-600 text-base sm:text-[18px] leading-[1.6]">
                 <Scale className="anim-scales w-5 h-5 text-slate-400 shrink-0 mt-1.5" />
                 <span>
-                  Решают не общие советы из интернета, а узкопрофильный опыт, знание практики по 353-ФЗ и точные юридические формулировки. Рменно на этом этапе большинство заёмщиков сдаётся вЂ” и теряет деньги, которые могло вернуть.
+                  Решают не общие советы из интернета, а узкопрофильный опыт, знание практики по 353-ФЗ и точные юридические формулировки. Именно на этом этапе большинство заёмщиков сдаётся — и теряет деньги, которые могло вернуть.
                 </span>
               </div>
             </div>
-            {/* Soft aqua card highlighting the dedicated in-house legal team */}
-            <div data-anim-card data-stagger-index={0} className="anim-teal-card border mt-6 lg:mt-8 flex items-start gap-3.5 rounded-2xl p-4 sm:p-5 text-slate-800 font-medium text-base sm:text-[18px] leading-[1.6]">
-              <ShieldCheck className="anim-shield anim-cyan-text-icon w-5 h-5 shrink-0 mt-1.5" />
+            {/* Soft emerald card highlighting the dedicated in-house legal team */}
+            <div data-anim-card className="anim-teal-card mt-6 lg:mt-8 flex items-start gap-3.5 rounded-2xl bg-teal-50/75 border border-teal-200/90 p-4 sm:p-5 text-slate-800 font-medium text-base sm:text-[18px] leading-[1.6]">
+              <ShieldCheck className="anim-shield w-5 h-5 text-teal-600 shrink-0 mt-1.5" />
               <span>
                 В нашей команде работают специализированные юристы по работе с банками и страховыми, которые ведут дело на каждом этапе до реального зачисления средств.
               </span>
@@ -698,7 +521,7 @@ export default function HomePage() {
 
           <div className="lg:col-span-5 mt-8 lg:mt-0">
             {/* Mobile-only subheading introducing the four cards on small screens. */}
-            <p data-anim-card className="block lg:hidden text-center text-2xl sm:text-3xl font-extrabold text-[rgb(6,25,69)] leading-tight mb-5">
+            <p className="block lg:hidden text-2xl sm:text-3xl font-extrabold text-[rgb(6,25,69)] leading-tight mb-5">
               Как мы доводим дело до выплаты
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -710,21 +533,20 @@ export default function HomePage() {
               ].map(({ icon: Icon, title, text, anim }, idx) => (
                 <div
                   data-anim-card
-                  data-stagger-index={idx}
                   key={idx}
                   className={`rounded-2xl border p-5 flex flex-col justify-start ${
                     idx === 3
-                      ? "anim-teal-card"
+                      ? "anim-teal-card bg-teal-50/90 border border-teal-300 shadow-xs"
                       : "border-white bg-white/85 shadow-[0_4px_20px_rgba(15,23,42,0.03)]"
                   }`}
                 >
-                  {/* First card uses a rose document icon, the aqua card uses the H184 icon, the rest the blue primary accent */}
+                  {/* First card uses a rose document icon, the emerald card uses emerald, the rest the blue primary accent */}
                   <div
                     className={`w-9 h-9 rounded-xl flex items-center justify-center mb-3.5 overflow-hidden ${
                       idx === 0
                         ? "bg-rose-50 text-rose-500"
                         : idx === 3
-                        ? "anim-teal-icon"
+                        ? "bg-teal-100 text-teal-700"
                         : "bg-blue-50 text-primary"
                     }`}
                   >
@@ -768,12 +590,11 @@ export default function HomePage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
-          {CASES.map((item, idx) => (
+          {CASES.map((item) => (
             <button
               key={item.slug}
               type="button"
               data-anim-card
-              data-stagger-index={idx}
               onClick={() => setActiveCase(item)}
               className="text-left bg-white rounded-3xl p-6 sm:p-7 border border-blue-100/60 shadow-sm hover:shadow-md transition-all flex flex-col h-full"
             >
@@ -791,10 +612,10 @@ export default function HomePage() {
               <p className="text-slate-600 text-sm mb-4 leading-relaxed">{item.summary}</p>
               <div className="mt-auto flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-600 flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5" /> Срок возврата: {item.days}
+                  <Clock className="anim-coin w-3.5 h-3.5" /> Срок возврата: {item.days}
                 </span>
                 <span className="inline-flex items-center gap-1 text-sm font-semibold text-primary group-hover:gap-2 transition-all">
-                  Рстория <ArrowRight className="w-4 h-4" />
+                  История <ArrowRight className="w-4 h-4" />
                 </span>
               </div>
             </button>
@@ -884,7 +705,7 @@ export default function HomePage() {
                   onClick={() => setActiveLawModal("353")}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 bg-slate-800 border border-slate-700 rounded-full px-3 py-1 cursor-pointer hover:border-blue-400 hover:bg-white/10 transition"
                 >
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-teal-400" />
                   353-ФЗ
                 </button>
                 <button
@@ -892,7 +713,7 @@ export default function HomePage() {
                   onClick={() => setActiveLawModal("152")}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 bg-slate-800 border border-slate-700 rounded-full px-3 py-1 cursor-pointer hover:border-blue-400 hover:bg-white/10 transition"
                 >
-                  <FileLock2 className="w-3.5 h-3.5 text-emerald-400" />
+                  <FileLock2 className="w-3.5 h-3.5 text-teal-400" />
                   152-ФЗ
                 </button>
               </div>
@@ -962,7 +783,7 @@ export default function HomePage() {
             </p>
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-slate-500">
               <p className="leading-relaxed">
-                РП <span className="text-slate-400">[Указать ФРО]</span> вЂў РНН <span className="text-slate-400">[Указать РНН]</span> вЂў ОГРНРП <span className="text-slate-400">[Указать ОГРНРП]</span>
+                ИП <span className="text-slate-400">[Указать ФИО]</span> • ИНН <span className="text-slate-400">[Указать ИНН]</span> • ОГРНИП <span className="text-slate-400">[Указать ОГРНИП]</span>
               </p>
               <p className="text-slate-600">Реквизиты заполняются перед публичным запуском сервиса.</p>
             </div>
@@ -982,7 +803,7 @@ export default function HomePage() {
           >
             <div className="flex items-start justify-between gap-4 p-5 sm:p-6 border-b border-slate-100">
               <div className="flex items-start gap-3">
-                <span className="bg-[#10B981]/15 text-[#10B981] w-9 h-9 rounded-xl flex items-center justify-center shrink-0">
+                <span className="bg-teal-100 text-teal-700 w-9 h-9 rounded-xl flex items-center justify-center shrink-0">
                   {activeLawModal === "353" ? (
                     <ShieldCheck className="w-5 h-5" />
                   ) : (

@@ -481,7 +481,7 @@ export default function HomePage() {
                         aria-hidden="true"
                         className={
                           markerReady
-                            ? "animate-hero-marker absolute -inset-x-1.5 bottom-0.5 sm:bottom-1 h-[58%] rounded-[6px] bg-cyan-300/65 -rotate-[0.8deg] -skew-x-6 pointer-events-none -z-10"
+                            ? "animate-hero-marker absolute -inset-x-1.5 bottom-0.5 sm:bottom-1 h-[58%] rounded-[6px] bg-[#2DD4BF]/65 -rotate-[0.8deg] -skew-x-6 pointer-events-none -z-10"
                             : "opacity-0"
                         }
                       />
@@ -623,7 +623,7 @@ export default function HomePage() {
 
         {/* Accent advantage card: refunds are still possible after bankruptcy / with delays */}
         <div data-anim-card data-stagger-index={0} className="anim-cyan-card border mt-5 sm:mt-6 rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center gap-4">
-          <div className="anim-cyan-icon w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
+          <div className="anim-cyan-icon anim-teal-icon w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
             <Gavel className="anim-gavel w-5 h-5" />
           </div>
           <div>
@@ -765,7 +765,7 @@ export default function HomePage() {
                       idx === 0
                         ? "bg-rose-50 text-rose-500"
                         : idx === 3
-                        ? "anim-cyan-icon"
+                        ? "anim-cyan-icon anim-teal-icon"
                         : "bg-blue-50 text-primary"
                     }`}
                   >
@@ -1011,6 +1011,11 @@ export default function HomePage() {
           </div>
         </div>
       </footer>
+
+      {/* Footer overscroll safety extender: paints an extra strip of the footer
+          color below the footer so a fast upward rubber-band scroll on mobile
+          never exposes the browser's light system bar at the very bottom. */}
+      <div aria-hidden="true" className="h-24 -mb-24 bg-[rgb(6,25,69)] pointer-events-none" />
 
       {/* Legal reference modal (353-FZ / 152-FZ excerpts) */}
       {activeLawModal && (

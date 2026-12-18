@@ -8,7 +8,6 @@ import type { CaseItem } from "@/src/data/cases";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ShieldCheck,
-  Lock,
   HeartPulse,
   MapPinned,
   FileLock2,
@@ -377,8 +376,9 @@ export default function HomePage() {
 
   // Dedicated IntersectionObserver for the primary CTA button. It watches the
   // button element itself (not the whole banner) and fires the one-shot pop the
-  // moment the button crosses 40% of the viewport height from the top. The
-  // "-60%" bottom rootMargin leaves a 40%-tall trigger band at the top.
+  // moment the button crosses the lower third of the viewport. The "-32%"
+  // bottom rootMargin leaves a band covering 68% of the viewport height from
+  // the top, so the trigger sits right at the lower-third boundary.
   useEffect(() => {
     const node = ctaButtonRef.current;
     if (!node) return;
@@ -390,7 +390,7 @@ export default function HomePage() {
           observer.unobserve(entry.target);
         });
       },
-      { rootMargin: "0px 0px -60% 0px", threshold: 0 }
+      { rootMargin: "0px 0px -32% 0px", threshold: 0 }
     );
     observer.observe(node);
     return () => observer.disconnect();
@@ -444,7 +444,7 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => setActiveLawModal("353")}
-                className="inline-flex items-center gap-1.5 bg-blue-50 border border-blue-200 rounded-full px-3.5 py-1.5 text-xs font-semibold text-[rgb(6,25,69)] cursor-pointer hover:bg-blue-100/80 hover:border-blue-300 transition mb-1.5"
+                className="inline-flex items-center gap-1.5 bg-blue-50 border border-blue-200 rounded-full px-3.5 py-1.5 text-xs sm:text-[13px] font-semibold text-[rgb(6,25,69)] cursor-pointer hover:bg-blue-100/80 hover:border-blue-300 transition mb-1"
               >
                 <ShieldCheck className="w-3.5 h-3.5 text-[#1D4ED8]" />
                 353-ФЗ • Действующие и закрытые кредиты
@@ -453,9 +453,9 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => setActiveLawModal("152")}
-                className="inline-flex items-center gap-1.5 bg-blue-50 border border-blue-200 rounded-full px-3.5 py-1.5 text-xs font-semibold text-[rgb(6,25,69)] cursor-pointer hover:bg-blue-100/80 hover:border-blue-300 transition mb-1.5"
+                className="inline-flex items-center gap-1.5 bg-blue-50 border border-blue-200 rounded-full px-3.5 py-1.5 text-xs sm:text-[13px] font-semibold text-[rgb(6,25,69)] cursor-pointer hover:bg-blue-100/80 hover:border-blue-300 transition mb-1"
               >
-                <Lock className="w-3.5 h-3.5 text-[#1D4ED8]" />
+                <FileLock2 className="w-4 h-4 text-[#1D4ED8]" />
                 Работаем в соответствии с 152-ФЗ
               </button>
             </div>
@@ -523,8 +523,14 @@ export default function HomePage() {
 
             {/* Block 3: 7-day payout teaser */}
             <div>
-              {/* Interactive payout teaser: 7-day total + rotating real refunds */}
-              <div className="bg-white border border-cyan-100 shadow-sm rounded-2xl p-5">
+              {/* Interactive payout teaser: 7-day total + rotating real refunds.
+                  The teal reveal is applied to the whole outer card so the fill
+                  sweeps across the entire plate, not just the link strip. */}
+              <div
+                data-anim-card
+                data-stagger-index={0}
+                className="anim-teal-card border border-cyan-100 shadow-sm rounded-2xl p-5"
+              >
                 <div className="flex items-center gap-2.5 mb-3">
                   <span className="relative flex h-2.5 w-2.5 shrink-0">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-500 opacity-75" />
@@ -539,7 +545,7 @@ export default function HomePage() {
                     {PAYOUT_TICKER[tickerIndex]}
                   </span>
                 </div>
-                <div className="bg-cyan-50/90 border-t border-cyan-200/80 px-5 py-3.5 -mx-5 -mb-5 mt-4 rounded-b-2xl">
+                <div className="px-5 py-3.5 -mx-5 -mb-5 mt-4 rounded-b-2xl">
                   <a
                     href="#cases"
                     className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:gap-2.5 transition-all"
@@ -591,9 +597,9 @@ export default function HomePage() {
 
       {/* Refund Categories Section */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
-        <div className="text-center max-w-3xl mx-auto mb-10">
+        <div data-anim-card className="text-center max-w-3xl mx-auto mb-10">
           <h2 className="text-3xl font-extrabold tracking-tight text-[rgb(6,25,69)] sm:text-4xl">
-            Какие переплаты мы возвращаем
+            Какие переплаты мы <span className="section-marker">возвращаем</span>
           </h2>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
@@ -634,9 +640,9 @@ export default function HomePage() {
 
       {/* Steps Section */}
       <section id="how-it-works" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 border-t border-slate-200/50">
-        <div className="text-center max-w-3xl mx-auto mb-12">
+        <div data-anim-card className="text-center max-w-3xl mx-auto mb-12">
           <h2 className="text-3xl font-extrabold tracking-tight text-[rgb(6,25,69)] sm:text-4xl">
-            Сделаем всё по шагам
+            <span className="section-marker">Сделаем</span> всё по шагам
           </h2>
           <p className="mt-4 text-lg text-slate-600">
             Процесс полностью прозрачен, автоматизирован и разработан нашими юристами-практиками
@@ -697,9 +703,9 @@ export default function HomePage() {
 
       {/* Persistence Section */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
-        <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-12">
+        <div data-anim-card className="text-center max-w-3xl mx-auto mb-10 sm:mb-12">
           <h2 className="text-3xl font-extrabold tracking-tight text-[rgb(6,25,69)] sm:text-4xl">
-            Почему при неудачных попытках вернуть законный процент большинство людей сдаются — а наши клиенты получают деньги
+            Почему пытаясь вернуть законный процент большинство людей сдаются — а наши клиенты <span className="section-marker">получают деньги</span>
           </h2>
         </div>
 
@@ -733,8 +739,8 @@ export default function HomePage() {
 
           <div className="lg:col-span-5 mt-8 lg:mt-0">
             {/* Mobile-only subheading introducing the four cards on small screens. */}
-            <p className="block lg:hidden text-2xl sm:text-3xl font-extrabold text-[rgb(6,25,69)] leading-tight mb-5">
-              Как мы доводим дело до выплаты
+            <p data-anim-card className="block lg:hidden text-center text-2xl sm:text-3xl font-extrabold text-[rgb(6,25,69)] leading-tight mb-5">
+              Как мы доводим дело до <span className="section-marker">выплаты</span>
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {[

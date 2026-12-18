@@ -151,7 +151,7 @@ export default function HomePage() {
   useEffect(() => {
     // The three rotating service options typed and erased on the second line.
     const OPTIONS = [
-      "карты помощи на дорогах",
+      "карт техпомощи",
       "независимые гарантии",
       "сервисные пакеты",
     ];
@@ -160,8 +160,9 @@ export default function HomePage() {
     // Per-character timings (ms) for typing and erasing.
     const TYPE_SPEED = 16;
     const ERASE_SPEED = 10;
-    // Pause after a fully typed option before it is erased.
-    const OPTION_PAUSE = 320;
+    // Pause after a fully typed option before it is erased (1s so the
+    // visitor has time to read each rotating option comfortably).
+    const OPTION_PAUSE = 1000;
     // Delay after the whole scenario finishes before the marker swipes in.
     const MARKER_DELAY = 1600;
     // Grace delay before the whole scenario starts, so layout settles first.

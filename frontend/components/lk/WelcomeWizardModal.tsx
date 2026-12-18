@@ -163,13 +163,13 @@ export function WelcomeOnboarding({ onClose }: { onClose: () => void }) {
                 key={title}
                 className={`flex items-start gap-3 rounded-2xl px-3 py-2 ${
                   emerald
-                    ? "bg-cyan-50/85 border border-cyan-200"
+                    ? "bg-emerald-50/85 border border-emerald-200"
                     : "bg-slate-50 border border-slate-200/80"
                 }`}
               >
                 <span
                   className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                    emerald ? "bg-cyan-100 text-cyan-700" : "bg-blue-100 text-[#1D4ED8]"
+                    emerald ? "bg-emerald-100 text-emerald-700" : "bg-blue-100 text-[#1D4ED8]"
                   }`}
                 >
                   <Icon className="w-4.5 h-4.5" />

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Calculator from "@/components/Calculator";
 import CaseModal from "@/components/CaseModal";
@@ -37,82 +37,82 @@ import { useRouter } from "next/navigation";
 import { getToken, getMe, clearToken } from "@/src/api/client";
 
 // Static hero headline typed from its very first character by the typewriter.
-// The "до 18%" fragment (character range [8, 14)) is rendered with emphasis.
-const BASE_HEADING = "Верните до 18% от суммы кредита за навязанные страховки";
+// The "РґРѕ 18%" fragment (character range [8, 14)) is rendered with emphasis.
+const BASE_HEADING = "Р’РµСЂРЅРёС‚Рµ РґРѕ 18% РѕС‚ СЃСѓРјРјС‹ РєСЂРµРґРёС‚Р° Р·Р° РЅР°РІСЏР·Р°РЅРЅС‹Рµ СЃС‚СЂР°С…РѕРІРєРё";
 const HEADING_MID_START = 8;
 const HEADING_MID_END = 14;
 
 // Rotating payout ticker items shown on the hero teaser card.
 const PAYOUT_TICKER = [
-  "Т-Банк • Автокредит — возвращено 184 000 ₽ за 12 дней",
-  "Сбербанк • Потребкредит — возвращено 96 500 ₽ за 9 дней",
-  "ВТБ • Автокредит — возвращено 240 000 ₽ за 14 дней",
+  "Рў-Р‘Р°РЅРє вЂў РђРІС‚РѕРєСЂРµРґРёС‚ вЂ” РІРѕР·РІСЂР°С‰РµРЅРѕ 184 000 в‚Ѕ Р·Р° 12 РґРЅРµР№",
+  "РЎР±РµСЂР±Р°РЅРє вЂў РџРѕС‚СЂРµР±РєСЂРµРґРёС‚ вЂ” РІРѕР·РІСЂР°С‰РµРЅРѕ 96 500 в‚Ѕ Р·Р° 9 РґРЅРµР№",
+  "Р’РўР‘ вЂў РђРІС‚РѕРєСЂРµРґРёС‚ вЂ” РІРѕР·РІСЂР°С‰РµРЅРѕ 240 000 в‚Ѕ Р·Р° 14 РґРЅРµР№",
 ];
 
 // Footer navigation anchors reused on both desktop and mobile layouts.
 const FOOTER_NAV = [
-  { label: "Калькулятор и аудит", href: "/#audit-widget" },
-  { label: "Этапы работы", href: "/#how-it-works" },
-  { label: "Реальные кейсы", href: "/#cases" },
-  { label: "Вопросы и ответы", href: "/#faq" },
-  { label: "Личный кабинет", href: "/lk" },
+  { label: "РљР°Р»СЊРєСѓР»СЏС‚РѕСЂ Рё Р°СѓРґРёС‚", href: "/#audit-widget" },
+  { label: "Р­С‚Р°РїС‹ СЂР°Р±РѕС‚С‹", href: "/#how-it-works" },
+  { label: "Р РµР°Р»СЊРЅС‹Рµ РєРµР№СЃС‹", href: "/#cases" },
+  { label: "Р’РѕРїСЂРѕСЃС‹ Рё РѕС‚РІРµС‚С‹", href: "/#faq" },
+  { label: "Р›РёС‡РЅС‹Р№ РєР°Р±РёРЅРµС‚", href: "/lk" },
 ];
 
 const REFUND_CATEGORIES = [
   {
     icon: HeartPulse,
-    title: "Страхование жизни и здоровья",
-    text: "Возврат полной стоимости в период охлаждения (30 дней) или пропорционально остатку срока при досрочном погашении.",
+    title: "РЎС‚СЂР°С…РѕРІР°РЅРёРµ Р¶РёР·РЅРё Рё Р·РґРѕСЂРѕРІСЊСЏ",
+    text: "Р’РѕР·РІСЂР°С‚ РїРѕР»РЅРѕР№ СЃС‚РѕРёРјРѕСЃС‚Рё РІ РїРµСЂРёРѕРґ РѕС…Р»Р°Р¶РґРµРЅРёСЏ (30 РґРЅРµР№) РёР»Рё РїСЂРѕРїРѕСЂС†РёРѕРЅР°Р»СЊРЅРѕ РѕСЃС‚Р°С‚РєСѓ СЃСЂРѕРєР° РїСЂРё РґРѕСЃСЂРѕС‡РЅРѕРј РїРѕРіР°С€РµРЅРёРё.",
   },
   {
     icon: MapPinned,
-    title: "Карты помощи на дорогах",
-    text: "Техпомощь, эвакуация, юридические сертификаты автосалонов — возвращаются без влияния на ставку по кредиту.",
+    title: "РљР°СЂС‚С‹ РїРѕРјРѕС‰Рё РЅР° РґРѕСЂРѕРіР°С…",
+    text: "РўРµС…РїРѕРјРѕС‰СЊ, СЌРІР°РєСѓР°С†РёСЏ, СЋСЂРёРґРёС‡РµСЃРєРёРµ СЃРµСЂС‚РёС„РёРєР°С‚С‹ Р°РІС‚РѕСЃР°Р»РѕРЅРѕРІ вЂ” РІРѕР·РІСЂР°С‰Р°СЋС‚СЃСЏ Р±РµР· РІР»РёСЏРЅРёСЏ РЅР° СЃС‚Р°РІРєСѓ РїРѕ РєСЂРµРґРёС‚Сѓ.",
   },
   {
     icon: FileLock2,
-    title: "Независимые гарантии и опции",
-    text: "Скрытые комиссии за снижение ставки, СМС-пакеты и навязанные сервисные контракты.",
+    title: "РќРµР·Р°РІРёСЃРёРјС‹Рµ РіР°СЂР°РЅС‚РёРё Рё РѕРїС†РёРё",
+    text: "РЎРєСЂС‹С‚С‹Рµ РєРѕРјРёСЃСЃРёРё Р·Р° СЃРЅРёР¶РµРЅРёРµ СЃС‚Р°РІРєРё, РЎРњРЎ-РїР°РєРµС‚С‹ Рё РЅР°РІСЏР·Р°РЅРЅС‹Рµ СЃРµСЂРІРёСЃРЅС‹Рµ РєРѕРЅС‚СЂР°РєС‚С‹.",
   },
   {
     icon: Archive,
-    title: "Закрытые кредиты (до 3 лет)",
-    text: "Проверяем архивные договоры по автокредитам и потребительским кредитам, даже если вы давно всё выплатили.",
+    title: "Р—Р°РєСЂС‹С‚С‹Рµ РєСЂРµРґРёС‚С‹ (РґРѕ 3 Р»РµС‚)",
+    text: "РџСЂРѕРІРµСЂСЏРµРј Р°СЂС…РёРІРЅС‹Рµ РґРѕРіРѕРІРѕСЂС‹ РїРѕ Р°РІС‚РѕРєСЂРµРґРёС‚Р°Рј Рё РїРѕС‚СЂРµР±РёС‚РµР»СЊСЃРєРёРј РєСЂРµРґРёС‚Р°Рј, РґР°Р¶Рµ РµСЃР»Рё РІС‹ РґР°РІРЅРѕ РІСЃС‘ РІС‹РїР»Р°С‚РёР»Рё.",
   },
 ];
 
 const FAQ_ITEMS = [
   {
-    q: "Законно ли возвращать страховку?",
-    a: "Да, в соответствии с Федеральным законом № 353-ФЗ «О потребительском кредите» вы имеете полное право отказаться от большинства страховок в течение «периода охлаждения» или пропорционально вернуть часть премии при досрочном погашении кредита.",
+    q: "Р—Р°РєРѕРЅРЅРѕ Р»Рё РІРѕР·РІСЂР°С‰Р°С‚СЊ СЃС‚СЂР°С…РѕРІРєСѓ?",
+    a: "Р”Р°, РІ СЃРѕРѕС‚РІРµС‚СЃС‚РІРёРё СЃ Р¤РµРґРµСЂР°Р»СЊРЅС‹Рј Р·Р°РєРѕРЅРѕРј в„– 353-Р¤Р— В«Рћ РїРѕС‚СЂРµР±РёС‚РµР»СЊСЃРєРѕРј РєСЂРµРґРёС‚РµВ» РІС‹ РёРјРµРµС‚Рµ РїРѕР»РЅРѕРµ РїСЂР°РІРѕ РѕС‚РєР°Р·Р°С‚СЊСЃСЏ РѕС‚ Р±РѕР»СЊС€РёРЅСЃС‚РІР° СЃС‚СЂР°С…РѕРІРѕРє РІ С‚РµС‡РµРЅРёРµ В«РїРµСЂРёРѕРґР° РѕС…Р»Р°Р¶РґРµРЅРёСЏВ» РёР»Рё РїСЂРѕРїРѕСЂС†РёРѕРЅР°Р»СЊРЅРѕ РІРµСЂРЅСѓС‚СЊ С‡Р°СЃС‚СЊ РїСЂРµРјРёРё РїСЂРё РґРѕСЃСЂРѕС‡РЅРѕРј РїРѕРіР°С€РµРЅРёРё РєСЂРµРґРёС‚Р°.",
   },
   {
-    q: "Повысит ли банк процентную ставку?",
-    a: "Отключение навязанных допуслуг (карты помощи на дорогах, сертификаты) по 353-ФЗ не влияет на ставку. Если страховка прописана в договоре как условие скидки, наш бесплатный аудит заранее покажет расчёт выгоды до подачи заявления.",
+    q: "РџРѕРІС‹СЃРёС‚ Р»Рё Р±Р°РЅРє РїСЂРѕС†РµРЅС‚РЅСѓСЋ СЃС‚Р°РІРєСѓ?",
+    a: "РћС‚РєР»СЋС‡РµРЅРёРµ РЅР°РІСЏР·Р°РЅРЅС‹С… РґРѕРїСѓСЃР»СѓРі (РєР°СЂС‚С‹ РїРѕРјРѕС‰Рё РЅР° РґРѕСЂРѕРіР°С…, СЃРµСЂС‚РёС„РёРєР°С‚С‹) РїРѕ 353-Р¤Р— РЅРµ РІР»РёСЏРµС‚ РЅР° СЃС‚Р°РІРєСѓ. Р•СЃР»Рё СЃС‚СЂР°С…РѕРІРєР° РїСЂРѕРїРёСЃР°РЅР° РІ РґРѕРіРѕРІРѕСЂРµ РєР°Рє СѓСЃР»РѕРІРёРµ СЃРєРёРґРєРё, РЅР°С€ Р±РµСЃРїР»Р°С‚РЅС‹Р№ Р°СѓРґРёС‚ Р·Р°СЂР°РЅРµРµ РїРѕРєР°Р¶РµС‚ СЂР°СЃС‡С‘С‚ РІС‹РіРѕРґС‹ РґРѕ РїРѕРґР°С‡Рё Р·Р°СЏРІР»РµРЅРёСЏ.",
   },
   {
-    q: "Сколько стоят ваши услуги?",
-    a: "Мы работаем по системе постоплаты. Бесплатный аудит и генерация документов — 0 ₽. Наша комиссия выплачивается только в случае успешного возврата средств на вашу карту.",
+    q: "РЎРєРѕР»СЊРєРѕ СЃС‚РѕСЏС‚ РІР°С€Рё СѓСЃР»СѓРіРё?",
+    a: "РњС‹ СЂР°Р±РѕС‚Р°РµРј РїРѕ СЃРёСЃС‚РµРјРµ РїРѕСЃС‚РѕРїР»Р°С‚С‹. Р‘РµСЃРїР»Р°С‚РЅС‹Р№ Р°СѓРґРёС‚ Рё РіРµРЅРµСЂР°С†РёСЏ РґРѕРєСѓРјРµРЅС‚РѕРІ вЂ” 0 в‚Ѕ. РќР°С€Р° РєРѕРјРёСЃСЃРёСЏ РІС‹РїР»Р°С‡РёРІР°РµС‚СЃСЏ С‚РѕР»СЊРєРѕ РІ СЃР»СѓС‡Р°Рµ СѓСЃРїРµС€РЅРѕРіРѕ РІРѕР·РІСЂР°С‚Р° СЃСЂРµРґСЃС‚РІ РЅР° РІР°С€Сѓ РєР°СЂС‚Сѓ.",
   },
   {
-    q: "Нужно ли идти в суд?",
-    a: "Более 90% дел успешно решаются на досудебной стадии благодаря профессионально подготовленным претензиям в банк или страховую компанию через наш сервис.",
+    q: "РќСѓР¶РЅРѕ Р»Рё РёРґС‚Рё РІ СЃСѓРґ?",
+    a: "Р‘РѕР»РµРµ 90% РґРµР» СѓСЃРїРµС€РЅРѕ СЂРµС€Р°СЋС‚СЃСЏ РЅР° РґРѕСЃСѓРґРµР±РЅРѕР№ СЃС‚Р°РґРёРё Р±Р»Р°РіРѕРґР°СЂСЏ РїСЂРѕС„РµСЃСЃРёРѕРЅР°Р»СЊРЅРѕ РїРѕРґРіРѕС‚РѕРІР»РµРЅРЅС‹Рј РїСЂРµС‚РµРЅР·РёСЏРј РІ Р±Р°РЅРє РёР»Рё СЃС‚СЂР°С…РѕРІСѓСЋ РєРѕРјРїР°РЅРёСЋ С‡РµСЂРµР· РЅР°С€ СЃРµСЂРІРёСЃ.",
   },
   {
-    q: "Можно ли вернуть деньги, если я проходил процедуру банкротства или были просрочки?",
-    a: "Да. Процедура банкротства (127-ФЗ) списывает задолженность перед банком, но не отменяет факт незаконного навязывания платных услуг в прошлом. Наши юристы-практики успешно возвращают такие переплаты в пределах 3-летнего срока исковой давности.",
+    q: "РњРѕР¶РЅРѕ Р»Рё РІРµСЂРЅСѓС‚СЊ РґРµРЅСЊРіРё, РµСЃР»Рё СЏ РїСЂРѕС…РѕРґРёР» РїСЂРѕС†РµРґСѓСЂСѓ Р±Р°РЅРєСЂРѕС‚СЃС‚РІР° РёР»Рё Р±С‹Р»Рё РїСЂРѕСЃСЂРѕС‡РєРё?",
+    a: "Р”Р°. РџСЂРѕС†РµРґСѓСЂР° Р±Р°РЅРєСЂРѕС‚СЃС‚РІР° (127-Р¤Р—) СЃРїРёСЃС‹РІР°РµС‚ Р·Р°РґРѕР»Р¶РµРЅРЅРѕСЃС‚СЊ РїРµСЂРµРґ Р±Р°РЅРєРѕРј, РЅРѕ РЅРµ РѕС‚РјРµРЅСЏРµС‚ С„Р°РєС‚ РЅРµР·Р°РєРѕРЅРЅРѕРіРѕ РЅР°РІСЏР·С‹РІР°РЅРёСЏ РїР»Р°С‚РЅС‹С… СѓСЃР»СѓРі РІ РїСЂРѕС€Р»РѕРј. РќР°С€Рё СЋСЂРёСЃС‚С‹-РїСЂР°РєС‚РёРєРё СѓСЃРїРµС€РЅРѕ РІРѕР·РІСЂР°С‰Р°СЋС‚ С‚Р°РєРёРµ РїРµСЂРµРїР»Р°С‚С‹ РІ РїСЂРµРґРµР»Р°С… 3-Р»РµС‚РЅРµРіРѕ СЃСЂРѕРєР° РёСЃРєРѕРІРѕР№ РґР°РІРЅРѕСЃС‚Рё.",
   },
   {
-    q: "В чём разница между возвратом в первые 30 дней и по закрытому кредиту?",
-    a: "В течение 30 календарных дней с даты оформления действует «период охлаждения» (353-ФЗ) — можно вернуть до 100% стоимости страховки и допуслуг. Если кредит закрыт досрочно или прошло больше 30 дней (но не более 3 лет после закрытия), возвращается часть суммы за неиспользованный срок или полная стоимость навязанных сертификатов.",
+    q: "Р’ С‡С‘Рј СЂР°Р·РЅРёС†Р° РјРµР¶РґСѓ РІРѕР·РІСЂР°С‚РѕРј РІ РїРµСЂРІС‹Рµ 30 РґРЅРµР№ Рё РїРѕ Р·Р°РєСЂС‹С‚РѕРјСѓ РєСЂРµРґРёС‚Сѓ?",
+    a: "Р’ С‚РµС‡РµРЅРёРµ 30 РєР°Р»РµРЅРґР°СЂРЅС‹С… РґРЅРµР№ СЃ РґР°С‚С‹ РѕС„РѕСЂРјР»РµРЅРёСЏ РґРµР№СЃС‚РІСѓРµС‚ В«РїРµСЂРёРѕРґ РѕС…Р»Р°Р¶РґРµРЅРёСЏВ» (353-Р¤Р—) вЂ” РјРѕР¶РЅРѕ РІРµСЂРЅСѓС‚СЊ РґРѕ 100% СЃС‚РѕРёРјРѕСЃС‚Рё СЃС‚СЂР°С…РѕРІРєРё Рё РґРѕРїСѓСЃР»СѓРі. Р•СЃР»Рё РєСЂРµРґРёС‚ Р·Р°РєСЂС‹С‚ РґРѕСЃСЂРѕС‡РЅРѕ РёР»Рё РїСЂРѕС€Р»Рѕ Р±РѕР»СЊС€Рµ 30 РґРЅРµР№ (РЅРѕ РЅРµ Р±РѕР»РµРµ 3 Р»РµС‚ РїРѕСЃР»Рµ Р·Р°РєСЂС‹С‚РёСЏ), РІРѕР·РІСЂР°С‰Р°РµС‚СЃСЏ С‡Р°СЃС‚СЊ СЃСѓРјРјС‹ Р·Р° РЅРµРёСЃРїРѕР»СЊР·РѕРІР°РЅРЅС‹Р№ СЃСЂРѕРє РёР»Рё РїРѕР»РЅР°СЏ СЃС‚РѕРёРјРѕСЃС‚СЊ РЅР°РІСЏР·Р°РЅРЅС‹С… СЃРµСЂС‚РёС„РёРєР°С‚РѕРІ.",
   },
   {
-    q: "Возвращаете ли вы карты помощи на дорогах и сертификаты из автосалона?",
-    a: "Да. Автосалоны и банки часто включают в тело кредита карты техпомощи, независимые гарантии и юридические сертификаты на 100–300 тыс. ₽. Они возвращаются в досудебном порядке без повышения процентной ставки по кредиту.",
+    q: "Р’РѕР·РІСЂР°С‰Р°РµС‚Рµ Р»Рё РІС‹ РєР°СЂС‚С‹ РїРѕРјРѕС‰Рё РЅР° РґРѕСЂРѕРіР°С… Рё СЃРµСЂС‚РёС„РёРєР°С‚С‹ РёР· Р°РІС‚РѕСЃР°Р»РѕРЅР°?",
+    a: "Р”Р°. РђРІС‚РѕСЃР°Р»РѕРЅС‹ Рё Р±Р°РЅРєРё С‡Р°СЃС‚Рѕ РІРєР»СЋС‡Р°СЋС‚ РІ С‚РµР»Рѕ РєСЂРµРґРёС‚Р° РєР°СЂС‚С‹ С‚РµС…РїРѕРјРѕС‰Рё, РЅРµР·Р°РІРёСЃРёРјС‹Рµ РіР°СЂР°РЅС‚РёРё Рё СЋСЂРёРґРёС‡РµСЃРєРёРµ СЃРµСЂС‚РёС„РёРєР°С‚С‹ РЅР° 100вЂ“300 С‚С‹СЃ. в‚Ѕ. РћРЅРё РІРѕР·РІСЂР°С‰Р°СЋС‚СЃСЏ РІ РґРѕСЃСѓРґРµР±РЅРѕРј РїРѕСЂСЏРґРєРµ Р±РµР· РїРѕРІС‹С€РµРЅРёСЏ РїСЂРѕС†РµРЅС‚РЅРѕР№ СЃС‚Р°РІРєРё РїРѕ РєСЂРµРґРёС‚Сѓ.",
   },
   {
-    q: "Безопасно ли загружать кредитный договор и личные данные на сайт?",
-    a: "Да. Передача файлов идёт по защищённому протоколу TLS, персональные данные обрабатываются строго по 152-ФЗ и не передаются третьим лицам. Для первичного расчёта достаточно страниц с условиями кредита и перечнем подключённых услуг.",
+    q: "Р‘РµР·РѕРїР°СЃРЅРѕ Р»Рё Р·Р°РіСЂСѓР¶Р°С‚СЊ РєСЂРµРґРёС‚РЅС‹Р№ РґРѕРіРѕРІРѕСЂ Рё Р»РёС‡РЅС‹Рµ РґР°РЅРЅС‹Рµ РЅР° СЃР°Р№С‚?",
+    a: "Р”Р°. РџРµСЂРµРґР°С‡Р° С„Р°Р№Р»РѕРІ РёРґС‘С‚ РїРѕ Р·Р°С‰РёС‰С‘РЅРЅРѕРјСѓ РїСЂРѕС‚РѕРєРѕР»Сѓ TLS, РїРµСЂСЃРѕРЅР°Р»СЊРЅС‹Рµ РґР°РЅРЅС‹Рµ РѕР±СЂР°Р±Р°С‚С‹РІР°СЋС‚СЃСЏ СЃС‚СЂРѕРіРѕ РїРѕ 152-Р¤Р— Рё РЅРµ РїРµСЂРµРґР°СЋС‚СЃСЏ С‚СЂРµС‚СЊРёРј Р»РёС†Р°Рј. Р”Р»СЏ РїРµСЂРІРёС‡РЅРѕРіРѕ СЂР°СЃС‡С‘С‚Р° РґРѕСЃС‚Р°С‚РѕС‡РЅРѕ СЃС‚СЂР°РЅРёС† СЃ СѓСЃР»РѕРІРёСЏРјРё РєСЂРµРґРёС‚Р° Рё РїРµСЂРµС‡РЅРµРј РїРѕРґРєР»СЋС‡С‘РЅРЅС‹С… СѓСЃР»СѓРі.",
   },
 ];
 
@@ -133,8 +133,7 @@ export default function HomePage() {
   // True while an existing token is being probed before the smart redirect.
   // Keeps the landing page from flashing for authenticated visitors.
   const [checkingSession, setCheckingSession] = useState<boolean>(false);
-  // Reveals the delayed teal highlighter swipe behind "до 18%".
-  const [markerReady, setMarkerReady] = useState<boolean>(false);
+
   // Number of BASE_HEADING characters typed so far (0 -> full length).
   const [typedCount, setTypedCount] = useState<number>(0);
   // Whether the trailing comma that links the base line to the options is typed.
@@ -151,20 +150,18 @@ export default function HomePage() {
   useEffect(() => {
     // The three rotating service options typed and erased on the second line.
     const OPTIONS = [
-      "карт техпомощи",
-      "независимые гарантии",
-      "сервисные пакеты",
+      "РєР°СЂС‚ С‚РµС…РїРѕРјРѕС‰Рё",
+      "РЅРµР·Р°РІРёСЃРёРјС‹Рµ РіР°СЂР°РЅС‚РёРё",
+      "СЃРµСЂРІРёСЃРЅС‹Рµ РїР°РєРµС‚С‹",
     ];
     // Final phrase typed on the second line, right after the trailing comma drops.
-    const FINAL_PHRASE = "и другие допуслуги";
+    const FINAL_PHRASE = "Рё РґСЂСѓРіРёРµ РґРѕРїСѓСЃР»СѓРіРё";
     // Per-character timings (ms) for typing and erasing.
     const TYPE_SPEED = 16;
     const ERASE_SPEED = 10;
     // Pause after a fully typed option before it is erased (1s so the
     // visitor has time to read each rotating option comfortably).
     const OPTION_PAUSE = 1000;
-    // Delay after the whole scenario finishes before the marker swipes in.
-    const MARKER_DELAY = 1600;
     // Grace delay before the whole scenario starts, so layout settles first.
     const START_DELAY = 350;
 
@@ -222,7 +219,7 @@ export default function HomePage() {
 
       // Step 4: drop the comma and type the final phrase on the second line, so
       // the completed headline reads:
-      // "Верните до 18% от суммы кредита за навязанные страховки и другие допуслуги".
+      // "Р’РµСЂРЅРёС‚Рµ РґРѕ 18% РѕС‚ СЃСѓРјРјС‹ РєСЂРµРґРёС‚Р° Р·Р° РЅР°РІСЏР·Р°РЅРЅС‹Рµ СЃС‚СЂР°С…РѕРІРєРё Рё РґСЂСѓРіРёРµ РґРѕРїСѓСЃР»СѓРіРё".
       if (cancelled) return;
       setCommaTyped(false);
       await wait(ERASE_SPEED);
@@ -231,11 +228,6 @@ export default function HomePage() {
 
       // Hide the blinking caret once the final phrase is fully typed.
       setShowCursor(false);
-
-      // Step 5: after a 1.6s beat, swipe the teal highlighter in.
-      await wait(MARKER_DELAY);
-      if (cancelled) return;
-      setMarkerReady(true);
     };
 
     void run();
@@ -311,9 +303,6 @@ export default function HomePage() {
   const [revealedSteps, setRevealedSteps] = useState<Record<number, boolean>>({});
   // Registry of step card DOM nodes, filled by the ref callback below.
   const stepCardRefs = useRef<Array<HTMLDivElement | null>>([]);
-  // Direct handle to the primary CTA button so its pop observer can watch the
-  // button element itself instead of the whole banner.
-  const ctaButtonRef = useRef<HTMLButtonElement | null>(null);
 
   // Observes all four step cards and reveals the icon badge for each one that
   // reaches the middle of the screen (rootMargin shrinks the trigger area).
@@ -375,28 +364,6 @@ export default function HomePage() {
     };
   }, []);
 
-  // Dedicated IntersectionObserver for the primary CTA button. It watches the
-  // button element itself (not the whole banner) and fires the one-shot pop the
-  // moment the button crosses the lower third of the viewport. The "-32%"
-  // bottom rootMargin leaves a band covering 68% of the viewport height from
-  // the top, so the trigger sits right at the lower-third boundary.
-  useEffect(() => {
-    const node = ctaButtonRef.current;
-    if (!node) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          entry.target.classList.add("is-inview");
-          observer.unobserve(entry.target);
-        });
-      },
-      { rootMargin: "0px 0px -32% 0px", threshold: 0 }
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-
   return (
     <div className="bg-[#F4F7FB] text-slate-900 min-h-screen font-sans">
       {/* Session probe overlay: shown briefly to avoid flashing the landing
@@ -405,7 +372,7 @@ export default function HomePage() {
         <div className="fixed inset-0 z-50 bg-[#F4F7FB] flex flex-col items-center justify-center gap-3">
           <Loader2 className="w-8 h-8 animate-spin text-[#1D4ED8]" />
           <p className="text-sm font-medium text-slate-500">
-            Переходим в ваш кабинет…
+            РџРµСЂРµС…РѕРґРёРј РІ РІР°С€ РєР°Р±РёРЅРµС‚вЂ¦
           </p>
         </div>
       )}
@@ -423,13 +390,13 @@ export default function HomePage() {
             <span className="text-xl font-bold tracking-tight text-slate-900">Vernicredit</span>
           </div>
           <nav className="hidden md:flex items-center gap-8">
-            <a href="#how-it-works" className="text-sm font-medium text-slate-600 hover:text-primary transition-colors">Как это работает</a>
-            <a href="#cases" className="text-sm font-medium text-slate-600 hover:text-primary transition-colors">Кейсы</a>
-            <a href="#faq" className="text-sm font-medium text-slate-600 hover:text-primary transition-colors">Вопросы</a>
+            <a href="#how-it-works" className="text-sm font-medium text-slate-600 hover:text-primary transition-colors">РљР°Рє СЌС‚Рѕ СЂР°Р±РѕС‚Р°РµС‚</a>
+            <a href="#cases" className="text-sm font-medium text-slate-600 hover:text-primary transition-colors">РљРµР№СЃС‹</a>
+            <a href="#faq" className="text-sm font-medium text-slate-600 hover:text-primary transition-colors">Р’РѕРїСЂРѕСЃС‹</a>
           </nav>
           <div className="flex items-center gap-4">
             <Link href="/lk" className="bg-primary/5 hover:bg-primary/10 text-primary text-sm font-semibold px-5 py-2.5 rounded-full border border-primary/10 transition-all">
-              Личный кабинет
+              Р›РёС‡РЅС‹Р№ РєР°Р±РёРЅРµС‚
             </Link>
           </div>
         </div>
@@ -448,7 +415,7 @@ export default function HomePage() {
                 className="inline-flex items-center gap-1.5 bg-blue-50 border border-blue-200 rounded-full px-3.5 py-1.5 text-xs sm:text-[13px] font-semibold text-[rgb(6,25,69)] cursor-pointer hover:bg-blue-100/80 hover:border-blue-300 transition mb-1"
               >
                 <ShieldCheck className="w-3.5 h-3.5 text-[#1D4ED8]" />
-                353-ФЗ • Действующие и закрытые кредиты
+                353-Р¤Р— вЂў Р”РµР№СЃС‚РІСѓСЋС‰РёРµ Рё Р·Р°РєСЂС‹С‚С‹Рµ РєСЂРµРґРёС‚С‹
               </button>
               {/* Clickable law badge opening the 152-FZ reference modal */}
               <button
@@ -457,7 +424,7 @@ export default function HomePage() {
                 className="inline-flex items-center gap-1.5 bg-blue-50 border border-blue-200 rounded-full px-3.5 py-1.5 text-xs sm:text-[13px] font-semibold text-[rgb(6,25,69)] cursor-pointer hover:bg-blue-100/80 hover:border-blue-300 transition mb-1"
               >
                 <FileLock2 className="w-4 h-4 text-[#1D4ED8]" />
-                Работаем в соответствии с 152-ФЗ
+                Р Р°Р±РѕС‚Р°РµРј РІ СЃРѕРѕС‚РІРµС‚СЃС‚РІРёРё СЃ 152-Р¤Р—
               </button>
             </div>
 
@@ -465,7 +432,7 @@ export default function HomePage() {
               {/* SEO copy: crawlers read the complete headline straight from the
                   static HTML, before any client-side typewriter work begins. */}
               <span className="sr-only">
-                Верните до 18% от суммы кредита за навязанные страховки и другие допуслуги
+                Р’РµСЂРЅРёС‚Рµ РґРѕ 18% РѕС‚ СЃСѓРјРјС‹ РєСЂРµРґРёС‚Р° Р·Р° РЅР°РІСЏР·Р°РЅРЅС‹Рµ СЃС‚СЂР°С…РѕРІРєРё Рё РґСЂСѓРіРёРµ РґРѕРїСѓСЃР»СѓРіРё
               </span>
               {/* Visible animation: the base headline types itself from the very
                   first character, then the options and the final phrase follow on
@@ -477,17 +444,8 @@ export default function HomePage() {
                   {BASE_HEADING.slice(0, Math.min(typedCount, HEADING_MID_START))}
                   {typedCount > HEADING_MID_START && (
                     <span className="relative inline-block z-0">
-                      {/* Teal highlighter marker sits behind the whole "до 18%" trio. */}
-                      <span
-                        aria-hidden="true"
-                        className={
-                          markerReady
-                            ? "animate-hero-marker absolute -inset-x-1.5 bottom-0.5 sm:bottom-1 h-[58%] rounded-[6px] bg-[#5CEAEF]/70 -rotate-[0.8deg] -skew-x-6 pointer-events-none -z-10"
-                            : "opacity-0"
-                        }
-                      />
-                      {/* "до " stays in the regular weight. */}
-                      {"до ".slice(0, Math.max(0, Math.min(typedCount - HEADING_MID_START, 3)))}
+                      {/* "РґРѕ " stays in the regular weight. */}
+                      {"РґРѕ ".slice(0, Math.max(0, Math.min(typedCount - HEADING_MID_START, 3)))}
                       {/* "18%" is emphasised with a larger, heavier weight. */}
                       <span className="text-[1.15em] font-black">
                         {"18%".slice(0, Math.max(0, Math.min(typedCount - 11, 3)))}
@@ -514,7 +472,7 @@ export default function HomePage() {
             </h1>
 
             <p className="mt-3.5 sm:mt-4 text-[15px] sm:text-lg leading-[1.55] text-slate-600 max-w-2xl">
-              Узнайте предварительную сумму за 30 секунд. Подробный аудит договора и план возврата подготовим за 15 минут — оплата комиссии только после зачисления денег на карту.
+              РЈР·РЅР°Р№С‚Рµ РїСЂРµРґРІР°СЂРёС‚РµР»СЊРЅСѓСЋ СЃСѓРјРјСѓ Р·Р° 30 СЃРµРєСѓРЅРґ. РџРѕРґСЂРѕР±РЅС‹Р№ Р°СѓРґРёС‚ РґРѕРіРѕРІРѕСЂР° Рё РїР»Р°РЅ РІРѕР·РІСЂР°С‚Р° РїРѕРґРіРѕС‚РѕРІРёРј Р·Р° 15 РјРёРЅСѓС‚ вЂ” РѕРїР»Р°С‚Р° РєРѕРјРёСЃСЃРёРё С‚РѕР»СЊРєРѕ РїРѕСЃР»Рµ Р·Р°С‡РёСЃР»РµРЅРёСЏ РґРµРЅРµРі РЅР° РєР°СЂС‚Сѓ.
             </p>
 
             {/* Mobile-only audit calculator, placed right under the subtitle */}
@@ -530,15 +488,15 @@ export default function HomePage() {
               <div
                 data-anim-card
                 data-stagger-index={0}
-                className="anim-teal-card border border-[#5CEAEF]/30 shadow-sm rounded-2xl p-5"
+                className="anim-teal-card border border-[#6ee7b7]/30 shadow-sm rounded-2xl p-5"
               >
                 <div className="flex items-center gap-2.5 mb-3">
                   <span className="relative flex h-2.5 w-2.5 shrink-0">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#18C8D2] opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#18C8D2]" />
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#10B981] opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#10B981]" />
                   </span>
                   <span className="text-sm font-semibold text-[rgb(6,25,69)]">
-                    Выплачено клиентам за последние 7 дней: 725 000 ₽
+                    Р’С‹РїР»Р°С‡РµРЅРѕ РєР»РёРµРЅС‚Р°Рј Р·Р° РїРѕСЃР»РµРґРЅРёРµ 7 РґРЅРµР№: 725 000 в‚Ѕ
                   </span>
                 </div>
                 <div className="min-h-[40px] flex items-center bg-white border border-slate-200 rounded-xl px-3 py-2">
@@ -551,41 +509,41 @@ export default function HomePage() {
                     href="#cases"
                     className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:gap-2.5 transition-all"
                   >
-                    Смотреть реальные кейсы и чеки ↓
+                    РЎРјРѕС‚СЂРµС‚СЊ СЂРµР°Р»СЊРЅС‹Рµ РєРµР№СЃС‹ Рё С‡РµРєРё в†“
                   </a>
                 </div>
               </div>
             </div>
 
-            {/* Block 4: three advantage cards — tight vertical rhythm on mobile */}
+            {/* Block 4: three advantage cards вЂ” tight vertical rhythm on mobile */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
               <div data-anim-card data-stagger-index={0} className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
                 <div className="w-9 h-9 rounded-xl bg-blue-50 text-primary flex items-center justify-center mb-3 overflow-hidden">
                   <ShieldCheck className="anim-shield w-5 h-5" />
                 </div>
-                <div className="text-[rgb(6,25,69)] font-bold text-lg mb-1">Работаем по 353-ФЗ</div>
-                <div className="text-sm text-slate-600 leading-relaxed">Официальное досудебное взыскание услуг</div>
+                <div className="text-[rgb(6,25,69)] font-bold text-lg mb-1">Р Р°Р±РѕС‚Р°РµРј РїРѕ 353-Р¤Р—</div>
+                <div className="text-sm text-slate-600 leading-relaxed">РћС„РёС†РёР°Р»СЊРЅРѕРµ РґРѕСЃСѓРґРµР±РЅРѕРµ РІР·С‹СЃРєР°РЅРёРµ СѓСЃР»СѓРі</div>
               </div>
               <div data-anim-card data-stagger-index={1} className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
                 <div className="w-9 h-9 rounded-xl bg-blue-50 text-primary flex items-center justify-center mb-3 overflow-hidden">
                   <Compass className="anim-compass w-5 h-5" />
                 </div>
-                <div className="text-[rgb(6,25,69)] font-bold text-lg mb-1">Контроль каждого шага</div>
-                <div className="text-sm text-slate-600 leading-relaxed">Вы сами управляете процессом отправки писем</div>
+                <div className="text-[rgb(6,25,69)] font-bold text-lg mb-1">РљРѕРЅС‚СЂРѕР»СЊ РєР°Р¶РґРѕРіРѕ С€Р°РіР°</div>
+                <div className="text-sm text-slate-600 leading-relaxed">Р’С‹ СЃР°РјРё СѓРїСЂР°РІР»СЏРµС‚Рµ РїСЂРѕС†РµСЃСЃРѕРј РѕС‚РїСЂР°РІРєРё РїРёСЃРµРј</div>
               </div>
               <div data-anim-card data-stagger-index={2} className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 h-full flex flex-col">
                 <div className="w-9 h-9 rounded-xl bg-blue-50 text-primary flex items-center justify-center mb-3 overflow-hidden">
                   <Coins className="anim-coin w-5 h-5" />
                 </div>
-                <div className="text-[rgb(6,25,69)] font-bold text-lg mb-1">Постоплата 0 ₽</div>
-                <div className="text-sm text-slate-600 leading-relaxed">Комиссия только за результат</div>
+                <div className="text-[rgb(6,25,69)] font-bold text-lg mb-1">РџРѕСЃС‚РѕРїР»Р°С‚Р° 0 в‚Ѕ</div>
+                <div className="text-sm text-slate-600 leading-relaxed">РљРѕРјРёСЃСЃРёСЏ С‚РѕР»СЊРєРѕ Р·Р° СЂРµР·СѓР»СЊС‚Р°С‚</div>
               </div>
             </div>
 
-            {/* Block 5: compact social proof plate — desktop only, keeps bottom alignment with the calculator */}
+            {/* Block 5: compact social proof plate вЂ” desktop only, keeps bottom alignment with the calculator */}
             <div className="hidden lg:flex items-center gap-2.5 bg-blue-50/60 border border-blue-100 rounded-2xl px-4 py-3 text-sm text-slate-700">
               <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
-              <span className="font-medium">Средний возврат клиентов — 164 000 ₽ • Срок от 10 дней</span>
+              <span className="font-medium">РЎСЂРµРґРЅРёР№ РІРѕР·РІСЂР°С‚ РєР»РёРµРЅС‚РѕРІ вЂ” 164 000 в‚Ѕ вЂў РЎСЂРѕРє РѕС‚ 10 РґРЅРµР№</span>
             </div>
           </div>
 
@@ -600,7 +558,7 @@ export default function HomePage() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
         <div data-anim-card className="text-center max-w-3xl mx-auto mb-10">
           <h2 className="text-3xl font-extrabold tracking-tight text-[rgb(6,25,69)] sm:text-4xl">
-            Какие переплаты мы <span className="section-marker">возвращаем</span>
+            РљР°РєРёРµ РїРµСЂРµРїР»Р°С‚С‹ РјС‹ РІРѕР·РІСЂР°С‰Р°РµРј
           </h2>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
@@ -629,10 +587,10 @@ export default function HomePage() {
           </div>
           <div>
             <h3 className="text-base sm:text-lg font-bold text-[rgb(6,25,69)] mb-2">
-              Работаем даже после банкротства и при просрочках
+              Р Р°Р±РѕС‚Р°РµРј РґР°Р¶Рµ РїРѕСЃР»Рµ Р±Р°РЅРєСЂРѕС‚СЃС‚РІР° Рё РїСЂРё РїСЂРѕСЃСЂРѕС‡РєР°С…
             </h3>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Прошедшая процедура банкротства (127-ФЗ), закрытый кредит или наличие просрочек не лишают вас права вернуть незаконно навязанные страховки и сертификаты в пределах 3 лет.
+              РџСЂРѕС€РµРґС€Р°СЏ РїСЂРѕС†РµРґСѓСЂР° Р±Р°РЅРєСЂРѕС‚СЃС‚РІР° (127-Р¤Р—), Р·Р°РєСЂС‹С‚С‹Р№ РєСЂРµРґРёС‚ РёР»Рё РЅР°Р»РёС‡РёРµ РїСЂРѕСЃСЂРѕС‡РµРє РЅРµ Р»РёС€Р°СЋС‚ РІР°СЃ РїСЂР°РІР° РІРµСЂРЅСѓС‚СЊ РЅРµР·Р°РєРѕРЅРЅРѕ РЅР°РІСЏР·Р°РЅРЅС‹Рµ СЃС‚СЂР°С…РѕРІРєРё Рё СЃРµСЂС‚РёС„РёРєР°С‚С‹ РІ РїСЂРµРґРµР»Р°С… 3 Р»РµС‚.
             </p>
           </div>
         </div>
@@ -643,19 +601,19 @@ export default function HomePage() {
       <section id="how-it-works" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 border-t border-slate-200/50">
         <div data-anim-card className="text-center max-w-3xl mx-auto mb-12">
           <h2 className="text-3xl font-extrabold tracking-tight text-[rgb(6,25,69)] sm:text-4xl">
-            <span className="section-marker">Сделаем</span> всё по шагам
+            РЎРґРµР»Р°РµРј РІСЃС‘ РїРѕ С€Р°РіР°Рј
           </h2>
           <p className="mt-4 text-lg text-slate-600">
-            Процесс полностью прозрачен, автоматизирован и разработан нашими юристами-практиками
+            РџСЂРѕС†РµСЃСЃ РїРѕР»РЅРѕСЃС‚СЊСЋ РїСЂРѕР·СЂР°С‡РµРЅ, Р°РІС‚РѕРјР°С‚РёР·РёСЂРѕРІР°РЅ Рё СЂР°Р·СЂР°Р±РѕС‚Р°РЅ РЅР°С€РёРјРё СЋСЂРёСЃС‚Р°РјРё-РїСЂР°РєС‚РёРєР°РјРё
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
           {[
-            { step: "01", icon: CalculatorIcon, title: "Экспресс-аудит на сайте", text: "Укажите параметры кредита или загрузите фото договора, чтобы сразу оценить потенциал возврата." },
-            { step: "02", icon: FileSearch, title: "Анализ договора и чат с менеджером", text: "Перейдите в Личный кабинет или Telegram: загрузите страницы договора, а эксперт проверит условия и даст точный расчёт." },
-            { step: "03", icon: Scale, title: "Стратегия и формирование документов", text: "Наши юристы выстраивают индивидуальную тактику под ваш банк и поэтапно готовят выверенные документы на каждый ответ кредитора." },
-            { step: "04", icon: BadgeCheck, title: "Законное решение и деньги на карте", text: "Доводим переписку до официального решения, после чего банк переводит средства на ваши реквизиты." }
+            { step: "01", icon: CalculatorIcon, title: "Р­РєСЃРїСЂРµСЃСЃ-Р°СѓРґРёС‚ РЅР° СЃР°Р№С‚Рµ", text: "РЈРєР°Р¶РёС‚Рµ РїР°СЂР°РјРµС‚СЂС‹ РєСЂРµРґРёС‚Р° РёР»Рё Р·Р°РіСЂСѓР·РёС‚Рµ С„РѕС‚Рѕ РґРѕРіРѕРІРѕСЂР°, С‡С‚РѕР±С‹ СЃСЂР°Р·Сѓ РѕС†РµРЅРёС‚СЊ РїРѕС‚РµРЅС†РёР°Р» РІРѕР·РІСЂР°С‚Р°." },
+            { step: "02", icon: FileSearch, title: "РђРЅР°Р»РёР· РґРѕРіРѕРІРѕСЂР° Рё С‡Р°С‚ СЃ РјРµРЅРµРґР¶РµСЂРѕРј", text: "РџРµСЂРµР№РґРёС‚Рµ РІ Р›РёС‡РЅС‹Р№ РєР°Р±РёРЅРµС‚ РёР»Рё Telegram: Р·Р°РіСЂСѓР·РёС‚Рµ СЃС‚СЂР°РЅРёС†С‹ РґРѕРіРѕРІРѕСЂР°, Р° СЌРєСЃРїРµСЂС‚ РїСЂРѕРІРµСЂРёС‚ СѓСЃР»РѕРІРёСЏ Рё РґР°СЃС‚ С‚РѕС‡РЅС‹Р№ СЂР°СЃС‡С‘С‚." },
+            { step: "03", icon: Scale, title: "РЎС‚СЂР°С‚РµРіРёСЏ Рё С„РѕСЂРјРёСЂРѕРІР°РЅРёРµ РґРѕРєСѓРјРµРЅС‚РѕРІ", text: "РќР°С€Рё СЋСЂРёСЃС‚С‹ РІС‹СЃС‚СЂР°РёРІР°СЋС‚ РёРЅРґРёРІРёРґСѓР°Р»СЊРЅСѓСЋ С‚Р°РєС‚РёРєСѓ РїРѕРґ РІР°С€ Р±Р°РЅРє Рё РїРѕСЌС‚Р°РїРЅРѕ РіРѕС‚РѕРІСЏС‚ РІС‹РІРµСЂРµРЅРЅС‹Рµ РґРѕРєСѓРјРµРЅС‚С‹ РЅР° РєР°Р¶РґС‹Р№ РѕС‚РІРµС‚ РєСЂРµРґРёС‚РѕСЂР°." },
+            { step: "04", icon: BadgeCheck, title: "Р—Р°РєРѕРЅРЅРѕРµ СЂРµС€РµРЅРёРµ Рё РґРµРЅСЊРіРё РЅР° РєР°СЂС‚Рµ", text: "Р”РѕРІРѕРґРёРј РїРµСЂРµРїРёСЃРєСѓ РґРѕ РѕС„РёС†РёР°Р»СЊРЅРѕРіРѕ СЂРµС€РµРЅРёСЏ, РїРѕСЃР»Рµ С‡РµРіРѕ Р±Р°РЅРє РїРµСЂРµРІРѕРґРёС‚ СЃСЂРµРґСЃС‚РІР° РЅР° РІР°С€Рё СЂРµРєРІРёР·РёС‚С‹." }
           ].map((item, idx) => {
             const StepIcon = item.icon;
             const isRevealed = Boolean(revealedSteps[idx]);
@@ -706,7 +664,7 @@ export default function HomePage() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
         <div data-anim-card className="text-center max-w-3xl mx-auto mb-10 sm:mb-12">
           <h2 className="text-3xl font-extrabold tracking-tight text-[rgb(6,25,69)] sm:text-4xl">
-            Почему пытаясь вернуть законный процент большинство людей сдаются — а наши клиенты <span className="section-marker">получают деньги</span>
+            РџРѕС‡РµРјСѓ РїС‹С‚Р°СЏСЃСЊ РІРµСЂРЅСѓС‚СЊ Р·Р°РєРѕРЅРЅС‹Р№ РїСЂРѕС†РµРЅС‚ Р±РѕР»СЊС€РёРЅСЃС‚РІРѕ Р»СЋРґРµР№ СЃРґР°СЋС‚СЃСЏ вЂ” Р° РЅР°С€Рё РєР»РёРµРЅС‚С‹ РїРѕР»СѓС‡Р°СЋС‚ РґРµРЅСЊРіРё
           </h2>
         </div>
 
@@ -718,14 +676,14 @@ export default function HomePage() {
               <div data-anim-card className="flex items-start gap-3.5 px-1 py-1 text-slate-600 text-base sm:text-[18px] leading-[1.6]">
                 <AlertCircle className="anim-reject w-5 h-5 text-slate-400 shrink-0 mt-1.5" />
                 <span>
-                  Более 80% самостоятельных попыток вернуть средства заканчиваются отказом, потому что банки и страховые используют штат профильных юристов и сложные формулировки договоров.
+                  Р‘РѕР»РµРµ 80% СЃР°РјРѕСЃС‚РѕСЏС‚РµР»СЊРЅС‹С… РїРѕРїС‹С‚РѕРє РІРµСЂРЅСѓС‚СЊ СЃСЂРµРґСЃС‚РІР° Р·Р°РєР°РЅС‡РёРІР°СЋС‚СЃСЏ РѕС‚РєР°Р·РѕРј, РїРѕС‚РѕРјСѓ С‡С‚Рѕ Р±Р°РЅРєРё Рё СЃС‚СЂР°С…РѕРІС‹Рµ РёСЃРїРѕР»СЊР·СѓСЋС‚ С€С‚Р°С‚ РїСЂРѕС„РёР»СЊРЅС‹С… СЋСЂРёСЃС‚РѕРІ Рё СЃР»РѕР¶РЅС‹Рµ С„РѕСЂРјСѓР»РёСЂРѕРІРєРё РґРѕРіРѕРІРѕСЂРѕРІ.
                 </span>
               </div>
               {/* Transparent block without a card background or border */}
               <div data-anim-card className="flex items-start gap-3.5 px-1 py-1 text-slate-600 text-base sm:text-[18px] leading-[1.6]">
                 <Scale className="anim-scales w-5 h-5 text-slate-400 shrink-0 mt-1.5" />
                 <span>
-                  Решают не общие советы из интернета, а узкопрофильный опыт, знание практики по 353-ФЗ и точные юридические формулировки. Именно на этом этапе большинство заёмщиков сдаётся — и теряет деньги, которые могло вернуть.
+                  Р РµС€Р°СЋС‚ РЅРµ РѕР±С‰РёРµ СЃРѕРІРµС‚С‹ РёР· РёРЅС‚РµСЂРЅРµС‚Р°, Р° СѓР·РєРѕРїСЂРѕС„РёР»СЊРЅС‹Р№ РѕРїС‹С‚, Р·РЅР°РЅРёРµ РїСЂР°РєС‚РёРєРё РїРѕ 353-Р¤Р— Рё С‚РѕС‡РЅС‹Рµ СЋСЂРёРґРёС‡РµСЃРєРёРµ С„РѕСЂРјСѓР»РёСЂРѕРІРєРё. РРјРµРЅРЅРѕ РЅР° СЌС‚РѕРј СЌС‚Р°РїРµ Р±РѕР»СЊС€РёРЅСЃС‚РІРѕ Р·Р°С‘РјС‰РёРєРѕРІ СЃРґР°С‘С‚СЃСЏ вЂ” Рё С‚РµСЂСЏРµС‚ РґРµРЅСЊРіРё, РєРѕС‚РѕСЂС‹Рµ РјРѕРіР»Рѕ РІРµСЂРЅСѓС‚СЊ.
                 </span>
               </div>
             </div>
@@ -733,7 +691,7 @@ export default function HomePage() {
             <div data-anim-card data-stagger-index={0} className="anim-teal-card border mt-6 lg:mt-8 flex items-start gap-3.5 rounded-2xl p-4 sm:p-5 text-slate-800 font-medium text-base sm:text-[18px] leading-[1.6]">
               <ShieldCheck className="anim-shield anim-cyan-text-icon w-5 h-5 shrink-0 mt-1.5" />
               <span>
-                В нашей команде работают специализированные юристы по работе с банками и страховыми, которые ведут дело на каждом этапе до реального зачисления средств.
+                Р’ РЅР°С€РµР№ РєРѕРјР°РЅРґРµ СЂР°Р±РѕС‚Р°СЋС‚ СЃРїРµС†РёР°Р»РёР·РёСЂРѕРІР°РЅРЅС‹Рµ СЋСЂРёСЃС‚С‹ РїРѕ СЂР°Р±РѕС‚Рµ СЃ Р±Р°РЅРєР°РјРё Рё СЃС‚СЂР°С…РѕРІС‹РјРё, РєРѕС‚РѕСЂС‹Рµ РІРµРґСѓС‚ РґРµР»Рѕ РЅР° РєР°Р¶РґРѕРј СЌС‚Р°РїРµ РґРѕ СЂРµР°Р»СЊРЅРѕРіРѕ Р·Р°С‡РёСЃР»РµРЅРёСЏ СЃСЂРµРґСЃС‚РІ.
               </span>
             </div>
           </div>
@@ -741,14 +699,14 @@ export default function HomePage() {
           <div className="lg:col-span-5 mt-8 lg:mt-0">
             {/* Mobile-only subheading introducing the four cards on small screens. */}
             <p data-anim-card className="block lg:hidden text-center text-2xl sm:text-3xl font-extrabold text-[rgb(6,25,69)] leading-tight mb-5">
-              Как мы доводим дело до <span className="section-marker">выплаты</span>
+              РљР°Рє РјС‹ РґРѕРІРѕРґРёРј РґРµР»Рѕ РґРѕ РІС‹РїР»Р°С‚С‹
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {[
-                { icon: FileWarning, title: "Шаблонный отказ", text: "Банк рассчитывает, что после отписки вы сдадитесь. Это только начало.", anim: "anim-reject" },
-                { icon: Repeat, title: "Повторное обращение", text: "Готовим апелляцию с правовым обоснованием и расчётом суммы.", anim: "anim-cycle" },
-                { icon: Gavel, title: "Досудебная претензия", text: "Составляем юридически грамотные требования по 353-ФЗ, которые нельзя проигнорировать.", anim: "anim-scales" },
-                { icon: Landmark, title: "Жалоба финуполномоченному", text: "Подключаем финансового уполномоченного, когда банк упорствует. Добиваемся возврата средств.", anim: "anim-win" },
+                { icon: FileWarning, title: "РЁР°Р±Р»РѕРЅРЅС‹Р№ РѕС‚РєР°Р·", text: "Р‘Р°РЅРє СЂР°СЃСЃС‡РёС‚С‹РІР°РµС‚, С‡С‚Рѕ РїРѕСЃР»Рµ РѕС‚РїРёСЃРєРё РІС‹ СЃРґР°РґРёС‚РµСЃСЊ. Р­С‚Рѕ С‚РѕР»СЊРєРѕ РЅР°С‡Р°Р»Рѕ.", anim: "anim-reject" },
+                { icon: Repeat, title: "РџРѕРІС‚РѕСЂРЅРѕРµ РѕР±СЂР°С‰РµРЅРёРµ", text: "Р“РѕС‚РѕРІРёРј Р°РїРµР»Р»СЏС†РёСЋ СЃ РїСЂР°РІРѕРІС‹Рј РѕР±РѕСЃРЅРѕРІР°РЅРёРµРј Рё СЂР°СЃС‡С‘С‚РѕРј СЃСѓРјРјС‹.", anim: "anim-cycle" },
+                { icon: Gavel, title: "Р”РѕСЃСѓРґРµР±РЅР°СЏ РїСЂРµС‚РµРЅР·РёСЏ", text: "РЎРѕСЃС‚Р°РІР»СЏРµРј СЋСЂРёРґРёС‡РµСЃРєРё РіСЂР°РјРѕС‚РЅС‹Рµ С‚СЂРµР±РѕРІР°РЅРёСЏ РїРѕ 353-Р¤Р—, РєРѕС‚РѕСЂС‹Рµ РЅРµР»СЊР·СЏ РїСЂРѕРёРіРЅРѕСЂРёСЂРѕРІР°С‚СЊ.", anim: "anim-scales" },
+                { icon: Landmark, title: "Р–Р°Р»РѕР±Р° С„РёРЅСѓРїРѕР»РЅРѕРјРѕС‡РµРЅРЅРѕРјСѓ", text: "РџРѕРґРєР»СЋС‡Р°РµРј С„РёРЅР°РЅСЃРѕРІРѕРіРѕ СѓРїРѕР»РЅРѕРјРѕС‡РµРЅРЅРѕРіРѕ, РєРѕРіРґР° Р±Р°РЅРє СѓРїРѕСЂСЃС‚РІСѓРµС‚. Р”РѕР±РёРІР°РµРјСЃСЏ РІРѕР·РІСЂР°С‚Р° СЃСЂРµРґСЃС‚РІ.", anim: "anim-win" },
               ].map(({ icon: Icon, title, text, anim }, idx) => (
                 <div
                   data-anim-card
@@ -785,16 +743,15 @@ export default function HomePage() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
         <div className="bg-gradient-to-r from-[#1D4ED8] to-[#2563EB] text-white rounded-3xl p-8 sm:p-12 shadow-xl shadow-blue-600/10 flex flex-col lg:flex-row items-center justify-between gap-8">
           <div className="space-y-4 max-w-2xl text-center lg:text-left">
-            <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Получите подробный аудит вашего кредита за 15 мин</h3>
-            <p className="text-blue-100 text-sm sm:text-base leading-relaxed">Загрузите страницы договора, и наши специалисты рассчитают реальную сумму возврата и составят пошаговый план действий.</p>
+            <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight">РџРѕР»СѓС‡РёС‚Рµ РїРѕРґСЂРѕР±РЅС‹Р№ Р°СѓРґРёС‚ РІР°С€РµРіРѕ РєСЂРµРґРёС‚Р° Р·Р° 15 РјРёРЅ</h3>
+            <p className="text-blue-100 text-sm sm:text-base leading-relaxed">Р—Р°РіСЂСѓР·РёС‚Рµ СЃС‚СЂР°РЅРёС†С‹ РґРѕРіРѕРІРѕСЂР°, Рё РЅР°С€Рё СЃРїРµС†РёР°Р»РёСЃС‚С‹ СЂР°СЃСЃС‡РёС‚Р°СЋС‚ СЂРµР°Р»СЊРЅСѓСЋ СЃСѓРјРјСѓ РІРѕР·РІСЂР°С‚Р° Рё СЃРѕСЃС‚Р°РІСЏС‚ РїРѕС€Р°РіРѕРІС‹Р№ РїР»Р°РЅ РґРµР№СЃС‚РІРёР№.</p>
           </div>
           <button
             type="button"
-            ref={ctaButtonRef}
             onClick={openPhotoAudit}
-            className="anim-btn-pop bg-white text-primary hover:bg-blue-50 font-bold px-8 py-4 rounded-xl shadow-md transition-all shrink-0"
+            className="bg-white text-primary hover:bg-blue-50 font-bold px-8 py-4 rounded-xl shadow-md transition-all shrink-0"
           >
-            Загрузить договор
+            Р—Р°РіСЂСѓР·РёС‚СЊ РґРѕРіРѕРІРѕСЂ
           </button>
         </div>
       </section>
@@ -803,10 +760,10 @@ export default function HomePage() {
       <section id="cases" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
         <div className="text-center max-w-3xl mx-auto mb-12">
           <h2 className="text-3xl font-extrabold tracking-tight text-[rgb(6,25,69)] sm:text-4xl">
-            Реальные возвраты клиентов
+            Р РµР°Р»СЊРЅС‹Рµ РІРѕР·РІСЂР°С‚С‹ РєР»РёРµРЅС‚РѕРІ
           </h2>
           <p className="mt-4 text-lg text-slate-600">
-            Реальные результаты работы нашей системы за последний месяц
+            Р РµР°Р»СЊРЅС‹Рµ СЂРµР·СѓР»СЊС‚Р°С‚С‹ СЂР°Р±РѕС‚С‹ РЅР°С€РµР№ СЃРёСЃС‚РµРјС‹ Р·Р° РїРѕСЃР»РµРґРЅРёР№ РјРµСЃСЏС†
           </p>
         </div>
 
@@ -834,10 +791,10 @@ export default function HomePage() {
               <p className="text-slate-600 text-sm mb-4 leading-relaxed">{item.summary}</p>
               <div className="mt-auto flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-600 flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5" /> Срок возврата: {item.days}
+                  <Clock className="w-3.5 h-3.5" /> РЎСЂРѕРє РІРѕР·РІСЂР°С‚Р°: {item.days}
                 </span>
                 <span className="inline-flex items-center gap-1 text-sm font-semibold text-primary group-hover:gap-2 transition-all">
-                  История <ArrowRight className="w-4 h-4" />
+                  РСЃС‚РѕСЂРёСЏ <ArrowRight className="w-4 h-4" />
                 </span>
               </div>
             </button>
@@ -852,7 +809,7 @@ export default function HomePage() {
       <section id="faq" className="max-w-3xl mx-auto px-4 sm:px-6 py-14 sm:py-20">
         <div className="text-center mb-12">
           <h2 className="text-3xl font-extrabold tracking-tight text-[rgb(6,25,69)]">
-            Частые вопросы
+            Р§Р°СЃС‚С‹Рµ РІРѕРїСЂРѕСЃС‹
           </h2>
         </div>
 
@@ -919,7 +876,7 @@ export default function HomePage() {
                 <span className="text-lg font-bold tracking-tight text-white">Vernicredit</span>
               </div>
               <p className="text-sm text-slate-400 leading-relaxed">
-                Сервис юридической и информационно-аналитической помощи по возврату навязанных страховок и дополнительных услуг по кредитам.
+                РЎРµСЂРІРёСЃ СЋСЂРёРґРёС‡РµСЃРєРѕР№ Рё РёРЅС„РѕСЂРјР°С†РёРѕРЅРЅРѕ-Р°РЅР°Р»РёС‚РёС‡РµСЃРєРѕР№ РїРѕРјРѕС‰Рё РїРѕ РІРѕР·РІСЂР°С‚Сѓ РЅР°РІСЏР·Р°РЅРЅС‹С… СЃС‚СЂР°С…РѕРІРѕРє Рё РґРѕРїРѕР»РЅРёС‚РµР»СЊРЅС‹С… СѓСЃР»СѓРі РїРѕ РєСЂРµРґРёС‚Р°Рј.
               </p>
               <div className="flex flex-wrap gap-2">
                 <button
@@ -927,23 +884,23 @@ export default function HomePage() {
                   onClick={() => setActiveLawModal("353")}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 bg-slate-800 border border-slate-700 rounded-full px-3 py-1 cursor-pointer hover:border-blue-400 hover:bg-white/10 transition"
                 >
-                  <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" />
-                  353-ФЗ
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                  353-Р¤Р—
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveLawModal("152")}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 bg-slate-800 border border-slate-700 rounded-full px-3 py-1 cursor-pointer hover:border-blue-400 hover:bg-white/10 transition"
                 >
-                  <FileLock2 className="w-3.5 h-3.5 text-cyan-400" />
-                  152-ФЗ
+                  <FileLock2 className="w-3.5 h-3.5 text-emerald-400" />
+                  152-Р¤Р—
                 </button>
               </div>
             </div>
 
             {/* Column 2: navigation */}
             <div>
-              <h3 className="text-sm font-bold text-white uppercase tracking-wider mb-4">Навигация</h3>
+              <h3 className="text-sm font-bold text-white uppercase tracking-wider mb-4">РќР°РІРёРіР°С†РёСЏ</h3>
               <ul className="space-y-3 text-sm">
                 {FOOTER_NAV.map((item) => (
                   <li key={item.href}>
@@ -957,12 +914,12 @@ export default function HomePage() {
 
             {/* Column 3: real case pages */}
             <div>
-              <h3 className="text-sm font-bold text-white uppercase tracking-wider mb-4">Практика возвратов</h3>
+              <h3 className="text-sm font-bold text-white uppercase tracking-wider mb-4">РџСЂР°РєС‚РёРєР° РІРѕР·РІСЂР°С‚РѕРІ</h3>
               <ul className="space-y-3 text-sm">
                 {CASES.map((item) => (
                   <li key={item.slug}>
                     <Link href={`/cases/${item.slug}`} className="text-slate-400 hover:text-white transition-colors">
-                      {item.bank} • {item.creditType}
+                      {item.bank} вЂў {item.creditType}
                     </Link>
                   </li>
                 ))}
@@ -971,16 +928,16 @@ export default function HomePage() {
 
             {/* Column 4: legal documents and support */}
             <div>
-              <h3 className="text-sm font-bold text-white uppercase tracking-wider mb-4">Документы и связь</h3>
+              <h3 className="text-sm font-bold text-white uppercase tracking-wider mb-4">Р”РѕРєСѓРјРµРЅС‚С‹ Рё СЃРІСЏР·СЊ</h3>
               <ul className="space-y-3 text-sm">
                 <li>
                   <Link href="/offer" className="text-slate-400 hover:text-white transition-colors">
-                    Публичная оферта
+                    РџСѓР±Р»РёС‡РЅР°СЏ РѕС„РµСЂС‚Р°
                   </Link>
                 </li>
                 <li>
                   <Link href="/privacy" className="text-slate-400 hover:text-white transition-colors">
-                    Политика конфиденциальности (152-ФЗ)
+                    РџРѕР»РёС‚РёРєР° РєРѕРЅС„РёРґРµРЅС†РёР°Р»СЊРЅРѕСЃС‚Рё (152-Р¤Р—)
                   </Link>
                 </li>
                 <li>
@@ -990,7 +947,7 @@ export default function HomePage() {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 text-slate-400 hover:text-white transition-colors"
                   >
-                    Чат с менеджером в Telegram
+                    Р§Р°С‚ СЃ РјРµРЅРµРґР¶РµСЂРѕРј РІ Telegram
                     <ArrowRight className="w-3.5 h-3.5" />
                   </a>
                 </li>
@@ -1001,13 +958,13 @@ export default function HomePage() {
           {/* Bottom legal bar */}
           <div className="mt-12 pt-8 border-t border-slate-800 space-y-4">
             <p className="text-xs text-slate-500 leading-relaxed">
-              © 2026 Vernicredit. Все права защищены. Сервис оказывает информационно-аналитические услуги в рамках Федерального закона № 353-ФЗ «О потребительском кредите (займе)». Мы не являемся банком или страховой компанией и не принимаем кредитных решений. Результат возврата зависит от условий конкретного договора.
+              В© 2026 Vernicredit. Р’СЃРµ РїСЂР°РІР° Р·Р°С‰РёС‰РµРЅС‹. РЎРµСЂРІРёСЃ РѕРєР°Р·С‹РІР°РµС‚ РёРЅС„РѕСЂРјР°С†РёРѕРЅРЅРѕ-Р°РЅР°Р»РёС‚РёС‡РµСЃРєРёРµ СѓСЃР»СѓРіРё РІ СЂР°РјРєР°С… Р¤РµРґРµСЂР°Р»СЊРЅРѕРіРѕ Р·Р°РєРѕРЅР° в„– 353-Р¤Р— В«Рћ РїРѕС‚СЂРµР±РёС‚РµР»СЊСЃРєРѕРј РєСЂРµРґРёС‚Рµ (Р·Р°Р№РјРµ)В». РњС‹ РЅРµ СЏРІР»СЏРµРјСЃСЏ Р±Р°РЅРєРѕРј РёР»Рё СЃС‚СЂР°С…РѕРІРѕР№ РєРѕРјРїР°РЅРёРµР№ Рё РЅРµ РїСЂРёРЅРёРјР°РµРј РєСЂРµРґРёС‚РЅС‹С… СЂРµС€РµРЅРёР№. Р РµР·СѓР»СЊС‚Р°С‚ РІРѕР·РІСЂР°С‚Р° Р·Р°РІРёСЃРёС‚ РѕС‚ СѓСЃР»РѕРІРёР№ РєРѕРЅРєСЂРµС‚РЅРѕРіРѕ РґРѕРіРѕРІРѕСЂР°.
             </p>
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-slate-500">
               <p className="leading-relaxed">
-                ИП <span className="text-slate-400">[Указать ФИО]</span> • ИНН <span className="text-slate-400">[Указать ИНН]</span> • ОГРНИП <span className="text-slate-400">[Указать ОГРНИП]</span>
+                РРџ <span className="text-slate-400">[РЈРєР°Р·Р°С‚СЊ Р¤РРћ]</span> вЂў РРќРќ <span className="text-slate-400">[РЈРєР°Р·Р°С‚СЊ РРќРќ]</span> вЂў РћР“Р РќРРџ <span className="text-slate-400">[РЈРєР°Р·Р°С‚СЊ РћР“Р РќРРџ]</span>
               </p>
-              <p className="text-slate-600">Реквизиты заполняются перед публичным запуском сервиса.</p>
+              <p className="text-slate-600">Р РµРєРІРёР·РёС‚С‹ Р·Р°РїРѕР»РЅСЏСЋС‚СЃСЏ РїРµСЂРµРґ РїСѓР±Р»РёС‡РЅС‹Рј Р·Р°РїСѓСЃРєРѕРј СЃРµСЂРІРёСЃР°.</p>
             </div>
           </div>
         </div>
@@ -1025,7 +982,7 @@ export default function HomePage() {
           >
             <div className="flex items-start justify-between gap-4 p-5 sm:p-6 border-b border-slate-100">
               <div className="flex items-start gap-3">
-                <span className="bg-[#18C8D2]/15 text-[#18C8D2] w-9 h-9 rounded-xl flex items-center justify-center shrink-0">
+                <span className="bg-[#10B981]/15 text-[#10B981] w-9 h-9 rounded-xl flex items-center justify-center shrink-0">
                   {activeLawModal === "353" ? (
                     <ShieldCheck className="w-5 h-5" />
                   ) : (
@@ -1034,14 +991,14 @@ export default function HomePage() {
                 </span>
                 <h3 className="text-base sm:text-lg font-bold text-[rgb(6,25,69)] leading-snug">
                   {activeLawModal === "353"
-                    ? "Федеральный закон № 353-ФЗ «О потребительском кредите (займе)»"
-                    : "Федеральный закон № 152-ФЗ «О персональных данных»"}
+                    ? "Р¤РµРґРµСЂР°Р»СЊРЅС‹Р№ Р·Р°РєРѕРЅ в„– 353-Р¤Р— В«Рћ РїРѕС‚СЂРµР±РёС‚РµР»СЊСЃРєРѕРј РєСЂРµРґРёС‚Рµ (Р·Р°Р№РјРµ)В»"
+                    : "Р¤РµРґРµСЂР°Р»СЊРЅС‹Р№ Р·Р°РєРѕРЅ в„– 152-Р¤Р— В«Рћ РїРµСЂСЃРѕРЅР°Р»СЊРЅС‹С… РґР°РЅРЅС‹С…В»"}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveLawModal(null)}
-                aria-label="Закрыть"
+                aria-label="Р—Р°РєСЂС‹С‚СЊ"
                 className="text-slate-400 hover:text-slate-700 transition shrink-0"
               >
                 <X className="w-5 h-5" />
@@ -1052,43 +1009,43 @@ export default function HomePage() {
               {activeLawModal === "353" ? (
                 <>
                   <p>
-                    <span className="font-semibold text-slate-800">Ст. 7</span> — запрещено
-                    обусловливать выдачу потребительского кредита (займа) обязательным
-                    приобретением платных дополнительных услуг (страхование, сервисные
-                    карты, юридические сертификаты). Заёмщик вправе отказаться от таких
-                    услуг и потребовать возврата уплаченных средств.
+                    <span className="font-semibold text-slate-800">РЎС‚. 7</span> вЂ” Р·Р°РїСЂРµС‰РµРЅРѕ
+                    РѕР±СѓСЃР»РѕРІР»РёРІР°С‚СЊ РІС‹РґР°С‡Сѓ РїРѕС‚СЂРµР±РёС‚РµР»СЊСЃРєРѕРіРѕ РєСЂРµРґРёС‚Р° (Р·Р°Р№РјР°) РѕР±СЏР·Р°С‚РµР»СЊРЅС‹Рј
+                    РїСЂРёРѕР±СЂРµС‚РµРЅРёРµРј РїР»Р°С‚РЅС‹С… РґРѕРїРѕР»РЅРёС‚РµР»СЊРЅС‹С… СѓСЃР»СѓРі (СЃС‚СЂР°С…РѕРІР°РЅРёРµ, СЃРµСЂРІРёСЃРЅС‹Рµ
+                    РєР°СЂС‚С‹, СЋСЂРёРґРёС‡РµСЃРєРёРµ СЃРµСЂС‚РёС„РёРєР°С‚С‹). Р—Р°С‘РјС‰РёРє РІРїСЂР°РІРµ РѕС‚РєР°Р·Р°С‚СЊСЃСЏ РѕС‚ С‚Р°РєРёС…
+                    СѓСЃР»СѓРі Рё РїРѕС‚СЂРµР±РѕРІР°С‚СЊ РІРѕР·РІСЂР°С‚Р° СѓРїР»Р°С‡РµРЅРЅС‹С… СЃСЂРµРґСЃС‚РІ.
                   </p>
                   <p>
-                    <span className="font-semibold text-slate-800">Ст. 7, ч. 2.7</span> —
-                    в течение 30 календарных дней с даты заключения договора
-                    («период охлаждения») заёмщик вправе отказаться от навязанной
-                    страховки и допуслуг с возвратом 100% уплаченной суммы.
+                    <span className="font-semibold text-slate-800">РЎС‚. 7, С‡. 2.7</span> вЂ”
+                    РІ С‚РµС‡РµРЅРёРµ 30 РєР°Р»РµРЅРґР°СЂРЅС‹С… РґРЅРµР№ СЃ РґР°С‚С‹ Р·Р°РєР»СЋС‡РµРЅРёСЏ РґРѕРіРѕРІРѕСЂР°
+                    (В«РїРµСЂРёРѕРґ РѕС…Р»Р°Р¶РґРµРЅРёСЏВ») Р·Р°С‘РјС‰РёРє РІРїСЂР°РІРµ РѕС‚РєР°Р·Р°С‚СЊСЃСЏ РѕС‚ РЅР°РІСЏР·Р°РЅРЅРѕР№
+                    СЃС‚СЂР°С…РѕРІРєРё Рё РґРѕРїСѓСЃР»СѓРі СЃ РІРѕР·РІСЂР°С‚РѕРј 100% СѓРїР»Р°С‡РµРЅРЅРѕР№ СЃСѓРјРјС‹.
                   </p>
                   <p>
-                    <span className="font-semibold text-slate-800">Ст. 11</span> — при
-                    досрочном погашении кредита заёмщик вправе вернуть часть страховой
-                    премии пропорционально неиспользованному сроку страхования.
+                    <span className="font-semibold text-slate-800">РЎС‚. 11</span> вЂ” РїСЂРё
+                    РґРѕСЃСЂРѕС‡РЅРѕРј РїРѕРіР°С€РµРЅРёРё РєСЂРµРґРёС‚Р° Р·Р°С‘РјС‰РёРє РІРїСЂР°РІРµ РІРµСЂРЅСѓС‚СЊ С‡Р°СЃС‚СЊ СЃС‚СЂР°С…РѕРІРѕР№
+                    РїСЂРµРјРёРё РїСЂРѕРїРѕСЂС†РёРѕРЅР°Р»СЊРЅРѕ РЅРµРёСЃРїРѕР»СЊР·РѕРІР°РЅРЅРѕРјСѓ СЃСЂРѕРєСѓ СЃС‚СЂР°С…РѕРІР°РЅРёСЏ.
                   </p>
                 </>
               ) : (
                 <>
                   <p>
-                    <span className="font-semibold text-slate-800">Ст. 6</span> — обработка
-                    персональных данных допускается исключительно с согласия субъекта и
-                    только в целях, для которых они предоставлены, — в нашем случае для
-                    проведения аудита кредитного договора.
+                    <span className="font-semibold text-slate-800">РЎС‚. 6</span> вЂ” РѕР±СЂР°Р±РѕС‚РєР°
+                    РїРµСЂСЃРѕРЅР°Р»СЊРЅС‹С… РґР°РЅРЅС‹С… РґРѕРїСѓСЃРєР°РµС‚СЃСЏ РёСЃРєР»СЋС‡РёС‚РµР»СЊРЅРѕ СЃ СЃРѕРіР»Р°СЃРёСЏ СЃСѓР±СЉРµРєС‚Р° Рё
+                    С‚РѕР»СЊРєРѕ РІ С†РµР»СЏС…, РґР»СЏ РєРѕС‚РѕСЂС‹С… РѕРЅРё РїСЂРµРґРѕСЃС‚Р°РІР»РµРЅС‹, вЂ” РІ РЅР°С€РµРј СЃР»СѓС‡Р°Рµ РґР»СЏ
+                    РїСЂРѕРІРµРґРµРЅРёСЏ Р°СѓРґРёС‚Р° РєСЂРµРґРёС‚РЅРѕРіРѕ РґРѕРіРѕРІРѕСЂР°.
                   </p>
                   <p>
-                    <span className="font-semibold text-slate-800">Ст. 9</span> — согласие
-                    на обработку персональных данных должно быть конкретным,
-                    информированным и сознательным; субъект вправе отозвать его в любой
-                    момент.
+                    <span className="font-semibold text-slate-800">РЎС‚. 9</span> вЂ” СЃРѕРіР»Р°СЃРёРµ
+                    РЅР° РѕР±СЂР°Р±РѕС‚РєСѓ РїРµСЂСЃРѕРЅР°Р»СЊРЅС‹С… РґР°РЅРЅС‹С… РґРѕР»Р¶РЅРѕ Р±С‹С‚СЊ РєРѕРЅРєСЂРµС‚РЅС‹Рј,
+                    РёРЅС„РѕСЂРјРёСЂРѕРІР°РЅРЅС‹Рј Рё СЃРѕР·РЅР°С‚РµР»СЊРЅС‹Рј; СЃСѓР±СЉРµРєС‚ РІРїСЂР°РІРµ РѕС‚РѕР·РІР°С‚СЊ РµРіРѕ РІ Р»СЋР±РѕР№
+                    РјРѕРјРµРЅС‚.
                   </p>
                   <p>
-                    <span className="font-semibold text-slate-800">Ст. 19</span> — оператор
-                    обязан применять правовые, организационные и технические меры защиты
-                    при передаче и хранении документов; передача персональных данных
-                    третьим лицам без законных оснований запрещена.
+                    <span className="font-semibold text-slate-800">РЎС‚. 19</span> вЂ” РѕРїРµСЂР°С‚РѕСЂ
+                    РѕР±СЏР·Р°РЅ РїСЂРёРјРµРЅСЏС‚СЊ РїСЂР°РІРѕРІС‹Рµ, РѕСЂРіР°РЅРёР·Р°С†РёРѕРЅРЅС‹Рµ Рё С‚РµС…РЅРёС‡РµСЃРєРёРµ РјРµСЂС‹ Р·Р°С‰РёС‚С‹
+                    РїСЂРё РїРµСЂРµРґР°С‡Рµ Рё С…СЂР°РЅРµРЅРёРё РґРѕРєСѓРјРµРЅС‚РѕРІ; РїРµСЂРµРґР°С‡Р° РїРµСЂСЃРѕРЅР°Р»СЊРЅС‹С… РґР°РЅРЅС‹С…
+                    С‚СЂРµС‚СЊРёРј Р»РёС†Р°Рј Р±РµР· Р·Р°РєРѕРЅРЅС‹С… РѕСЃРЅРѕРІР°РЅРёР№ Р·Р°РїСЂРµС‰РµРЅР°.
                   </p>
                 </>
               )}
@@ -1100,7 +1057,7 @@ export default function HomePage() {
                 onClick={() => setActiveLawModal(null)}
                 className="w-full bg-[rgb(6,25,69)] hover:bg-[rgb(6,25,69)]/90 text-white font-semibold rounded-xl py-3 px-6 transition-all duration-200"
               >
-                Понятно
+                РџРѕРЅСЏС‚РЅРѕ
               </button>
             </div>
           </div>

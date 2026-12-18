@@ -322,55 +322,6 @@
   animation: animBox 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* Hero H1 highlighter marker: a realistic light-aqua text-marker swipe
-   paints itself left-to-right behind the key benefit phrase. The clip-path inset
-   hides the stroke from the right edge and animates it open, which reads as a
-   marker stroke being drawn. It starts immediately on mount (no delay) because
-   the React side already waits 2.5s before mounting the element. */
-@keyframes heroMarkerSwipe {
-  from {
-    clip-path: inset(0 100% 0 0);
-    opacity: 0.5;
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-    opacity: 1;
-  }
-}
-
-.animate-hero-marker {
-  clip-path: inset(0 100% 0 0);
-  animation: heroMarkerSwipe 680ms cubic-bezier(0.22, 1, 0.36, 1) 0ms forwards;
-}
-
-/* Section heading highlighter marker. Works only inside a revealed
-   `[data-anim-card].is-inview` container: a soft aqua-teal stroke swipes in
-   left-to-right behind the wrapped phrase. */
-.section-marker {
-  position: relative;
-  display: inline-block;
-  z-index: 0;
-}
-
-.section-marker::after {
-  content: "";
-  position: absolute;
-  left: -4px;
-  right: -4px;
-  bottom: 2px;
-  height: 56%;
-  border-radius: 6px;
-  background-color: rgba(92, 234, 239, 0.68); /* #5CEAEF @ 68% — unified Hue 184° marker */
-  transform: rotate(-0.8deg) skewX(-6deg);
-  z-index: -1;
-  pointer-events: none;
-  clip-path: inset(0 100% 0 0);
-}
-
-.is-inview .section-marker::after {
-  animation: heroMarkerSwipe 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
 /* Blinking caret for the hero typewriter line. */
 @keyframes heroCursorBlink {
   0%,
@@ -393,7 +344,7 @@
   animation: heroCursorBlink 0.9s steps(1, end) infinite;
 }
 
-/* Teal card fill: the white cyan-tinted plates fill their brand color from the
+/* Emerald card fill: the white plates fill their brand color from the
    left edge to the right and reveal their outline as they cross the 65% scroll
    line. The fill is painted by a ::before pseudo-element whose clip-path opens
    left-to-right, so the card content always stays readable on top. */
@@ -411,7 +362,7 @@
     border-color: transparent;
   }
   to {
-    border-color: #5CEAEF; /* unified Hue 184° — same as the marker and H1 swipe */
+    border-color: #6ee7b7; /* emerald-300 brand highlight */
   }
 }
 
@@ -420,7 +371,7 @@
     border-color: transparent;
   }
   to {
-    border-color: #5CEAEF; /* unified Hue 184° — same as the marker and H1 swipe */
+    border-color: #6ee7b7; /* emerald-300 brand highlight */
   }
 }
 
@@ -435,13 +386,13 @@
   content: "";
   position: absolute;
   inset: 0;
-  background-color: rgba(236, 254, 255, 0.94); /* #ECFEFF @ 94% — unified Hue 184° card fill */
+  background-color: rgba(236, 253, 245, 0.92); /* soft emerald card fill */
   clip-path: inset(0 100% 0 0);
   z-index: 0;
   pointer-events: none;
 }
 
-/* Reference aqua-teal card aliases: keep the canonical fill in sync when the
+/* Reference emerald card aliases: keep the canonical fill in sync when the
    component uses the `.anim-teal-card` naming. */
 .anim-teal-card {
   position: relative;
@@ -454,7 +405,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background-color: rgba(236, 254, 255, 0.94); /* #ECFEFF @ 94% — unified Hue 184° card fill */
+  background-color: rgba(236, 253, 245, 0.92); /* soft emerald card fill */
   clip-path: inset(0 100% 0 0);
   z-index: 0;
   pointer-events: none;
@@ -490,8 +441,8 @@
   animation: tealCardFill 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* Icon pre-states for the teal cards: before the card enters the viewport the
-   icons keep their neutral/blue look and only tint to teal once `.is-inview`
+/* Icon pre-states for the emerald cards: before the card enters the viewport the
+   icons keep their neutral/blue look and only tint to emerald once `.is-inview`
    fires. The color/background transitions are animated on the same 700ms curve
    as the fill so the whole card morphs as one unit. */
 .anim-cyan-icon {
@@ -501,8 +452,8 @@
     color 700ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Aqua-teal icon badge alias: same neutral pre-state and transition as the
-   canonical `.anim-cyan-icon`, used by the accent aqua-teal cards. */
+/* Emerald icon badge alias: same neutral pre-state and transition as the
+   canonical `.anim-cyan-icon`, used by the accent emerald cards. */
 .anim-teal-icon {
   background-color: #eff6ff; /* blue-50 */
   color: #1d4ed8;
@@ -514,14 +465,14 @@
 .is-inview.anim-cyan-icon,
 .is-inview .anim-teal-icon,
 .is-inview.anim-teal-icon {
-  /* Light Aqua-100 fill paired with a deep H184 teal icon so the badge keeps
+  /* Light emerald fill paired with a deep emerald icon so the badge keeps
      a crisp, readable contrast against the near-white card fill. */
-  background-color: rgba(153, 243, 246, 0.78) !important; /* #99F3F6 @ 78% */
-  color: #18C8D2 !important;
+  background-color: rgba(236, 253, 245, 0.92) !important; /* soft emerald */
+  color: #10B981 !important;
 }
 
 /* Inline icon color pre-state for the in-house legal team line: calm slate
-   before reveal, teal once the line crosses the trigger line. */
+   before reveal, emerald once the line crosses the trigger line. */
 .anim-cyan-text-icon {
   color: #94a3b8; /* slate-400 */
   transition: color 700ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -529,37 +480,14 @@
 
 .is-inview .anim-cyan-text-icon,
 .is-inview.anim-cyan-text-icon {
-  color: #18C8D2 !important; /* pure aqua, matched to the accent badge */
+  color: #10B981 !important; /* emerald accent, matched to the badge */
 }
 
-/* One-shot springy impulse for the primary CTA button. It plays once when the
-   button itself reaches ~40% of the viewport height (see the dedicated
-   IntersectionObserver in page.tsx). */
-@keyframes animButtonPop {
-  0% {
-    transform: scale(1);
-  }
-  40% {
-    transform: scale(1.07);
-  }
-  75% {
-    transform: scale(0.98);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-.anim-btn-pop.is-inview,
-.is-inview.anim-btn-pop {
-  animation: animButtonPop 550ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-/* Solid teal badge for the 4th step once its numeric badge flips to the icon.
+/* Solid emerald badge for the 4th step once its numeric badge flips to the icon.
    Before the reveal the badge keeps the standard look shared with steps 01-03;
-   after the reveal it becomes a dense teal chip with a pure white icon. */
+   after the reveal it becomes a dense emerald chip with a pure white icon. */
 .step-badge-solid-teal {
-  background-color: #18C8D2; /* saturated Hue 184° aqua-cyan */
+  background-color: #10B981; /* saturated emerald accent */
   color: #FFFFFF;
   box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); /* shadow-sm */
 }
@@ -604,47 +532,32 @@
   .is-inview .anim-cyan-card,
   .is-inview.anim-cyan-card::before,
   .is-inview .anim-cyan-card::before,
-  .anim-flip-icon,
-  .anim-btn-pop.is-inview,
-  .is-inview.anim-btn-pop {
+  .anim-flip-icon {
     animation: none;
   }
 
-  /* Keep the aqua fill fully visible without the left-to-right swipe. */
+  /* Keep the emerald fill fully visible without the left-to-right swipe. */
   .anim-cyan-card::before {
     clip-path: inset(0 0 0 0);
   }
   .anim-cyan-card {
-    border-color: #5CEAEF;
+    border-color: #6ee7b7;
   }
 
   /* Snap the icon pre-states straight to their revealed colors. */
   .anim-cyan-icon {
-    background-color: rgba(153, 243, 246, 0.78);
-    color: #18C8D2;
+    background-color: rgba(236, 253, 245, 0.92);
+    color: #10B981;
     transition: none;
   }
   .anim-teal-icon {
-    background-color: rgba(153, 243, 246, 0.78);
-    color: #18C8D2;
+    background-color: rgba(236, 253, 245, 0.92);
+    color: #10B981;
     transition: none;
   }
   .anim-cyan-text-icon {
-    color: #18C8D2;
+    color: #10B981;
     transition: none;
-  }
-
-  /* Show the hero marker swipe instantly, without delay. */
-  .animate-hero-marker {
-    animation: none;
-    clip-path: none !important;
-    opacity: 1 !important;
-  }
-
-  /* Keep the section heading marker fully painted without the swipe. */
-  .section-marker::after {
-    animation: none;
-    clip-path: inset(0 0 0 0);
   }
 }
 

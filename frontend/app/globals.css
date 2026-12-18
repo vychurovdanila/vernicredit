@@ -7,14 +7,18 @@
      keep the document itself scrollable to the full dynamic viewport height.
      This prevents the browser from ever showing a white system strip at the
      bottom edge while rubber-band scrolling on iOS/Android. */
-  html,
-  body {
-    background-color: #F4F7FB;
-    min-height: 100dvh;
+  html {
+    /* Dark footer color on the root element so the browser never flashes a
+       white system strip under the footer while rubber-band scrolling on
+       mobile (address bar hide/show). */
+    background-color: rgb(6, 25, 69);
     overscroll-behavior-y: none;
   }
 
   body {
+    background-color: #F4F7FB;
+    min-height: 100dvh;
+    overscroll-behavior-y: none;
     font-family: var(--font-manrope), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   }
 }
@@ -465,10 +469,10 @@
 .is-inview.anim-cyan-icon,
 .is-inview .anim-teal-icon,
 .is-inview.anim-teal-icon {
-  /* Light emerald fill paired with a deep emerald icon so the badge keeps
-     a crisp, readable contrast against the near-white card fill. */
-  background-color: rgba(236, 253, 245, 0.92) !important; /* soft emerald */
-  color: #10B981 !important;
+  /* Light emerald fill paired with a clean emerald icon so the badge keeps
+     a soft, readable contrast against the near-white card fill. */
+  background-color: #D1FAE5 !important; /* emerald-100 */
+  color: #059669 !important; /* emerald-600 */
 }
 
 /* Inline icon color pre-state for the in-house legal team line: calm slate
@@ -546,13 +550,13 @@
 
   /* Snap the icon pre-states straight to their revealed colors. */
   .anim-cyan-icon {
-    background-color: rgba(236, 253, 245, 0.92);
-    color: #10B981;
+    background-color: #D1FAE5; /* emerald-100 */
+    color: #059669; /* emerald-600 */
     transition: none;
   }
   .anim-teal-icon {
-    background-color: rgba(236, 253, 245, 0.92);
-    color: #10B981;
+    background-color: #D1FAE5; /* emerald-100 */
+    color: #059669; /* emerald-600 */
     transition: none;
   }
   .anim-cyan-text-icon {
